@@ -13,15 +13,15 @@ const fields = (line: RenderLine): Record<string, string[]> =>
 const fingeredPlan = /^((1[xywz]|2[xyw]|3[xy]|4)[GDAE](-(1[xywz]|2[xyw]|3[xy]|4)[GDAE])*)?$/
 const plainPlan = /^(\d[GDAE](-\d[GDAE])*)?$/
 
-// stepwise scales get fingered plans adding up to the shown mode's shifts, the
-// others S-3oc's plain ones
+// all but chromatic get fingered plans adding up to the shown mode's shifts,
+// chromatic S-3oc's plain ones
 const consistent = (line: RenderLine) => {
   const f = fields(line)
   expect(f.tempo).toStrictEqual([`${Number(f.div[0]) * Number(f.metro[0])}`])
   expect(line.contents).not.toMatch(/error|undefined|NaN/)
   const ms = desMS(f.mode[0])
   f.shifts.forEach(plan => {
-    expect(plan).toMatch(['dia', 'hm', 'mm'].includes(ms.scale) ? fingeredPlan : plainPlan)
+    expect(plan).toMatch(['chr', 'chrom'].includes(ms.scale) ? plainPlan : fingeredPlan)
     expect(_.sum(plan.split('-').filter(x => x).map(x => Number(x[0])))).toBe(ms.shifts)
   })
 }
@@ -53,6 +53,16 @@ describe('Fingered3oc', () => {
       expect(f.target[0]).not.toBe('-')
       consistent(line)
     }
+  })
+
+  test('fingers the scales that skip notes', () => {
+    const plans = _.range(10).flatMap(() => {
+      const line = evalRenderLine(card('A', `{ scales: 'pent sus2 sus4' }`))
+      consistent(line)
+      return fields(line).shifts
+    })
+    // a shift of 4 goes without a letter, so not every plan shows one
+    expect(plans.some(plan => /[xywz]/.test(plan))).toBe(true)
   })
 
   test('a re-roll keeps the key and stays consistent', () => {
