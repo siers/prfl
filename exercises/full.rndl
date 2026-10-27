@@ -4,8 +4,10 @@
 # 0/1 1/1 1/2 1/4 3/4 1/3 ⅔
 # Keys
 -=- key-deck
-{allKeysMinMaj({ shuffle: false \})}
+# {pickKeys().flat()}
+{[...pickKeys().flat(), ...pickKeys({ mode: 5 \}).flat()]}
 -=-
+# {keyz=[...shuffle(scheduleBlocks('key-deck').slice(0, 2)).slice(0, 1).map(k=>k.key), ``].filter(a=>a);}
 {keyz=remember('keyz', () => [...shuffle(scheduleBlocks('key-deck').slice(0, 2)).slice(0, 1).map(k=>k.key), ``].filter(a=>a));}
 # RecognitionTasks
 ::FretSearch: [ \[...chunk(chunk(zipT(...ToneLibViolin.strings.map(s => zipT(...shuffle(divide(s.positions.slice(0, 13).map(p => { sen = pick(ToneLibViolin.embedNotePlusMinus(p, \[s.name\])); return \['GDAE'.split('').at(s.index), sen.note, pick(sen.availFingers) || '0'\]}), 2).map(shuffle))).flat() )).flatMap(shuffle).map((\[c, t, f\]) => ToneLib.renderSheet(t, 4, c, f)), 8).map(m => m.join(' ')), 2).map(b => b.join(' | ')), ''\]]examples:hide [fields.examples.at(0)]sheet:computed:hide [s('1n ' + '16f '.repeat(fields.examples.length - 1) + '4r')]next:hide
@@ -32,7 +34,6 @@ BowDistribution4: [zipT(ss(`12345678`), zipLongest(ss(`GDAE`), ss(`(GD) (DA) (AE
 ::BowingRainbow: [zipLongest(ss('33% 50% 66%'), `:`, zipLongest(ss('G Dd Du Ad Au E'), ss(`GD DAu DAd AE`)).flat(), `:`, ss('up down'))]:inline:show-1 [metroS(42, 4)]metro:show-1:inline [ss(`P1 P2 P3 P4 P5`)]:show-1:inline
 ::BowingPendulum
 # Entrances: [zipLongestShuf(ss(`GDAE`), ss(`0/1 1/1 1/2↑ 1/2↓ 1/4↑ 1/4↓ 3/4↑ 3/4↓ 1/3↑ 1/3↓ 2/3↑ 2/3↓`), ss(`Long Marc Spidey Fade SewMach`), ss(`airy crunchy normal ponti`))]:show-4
-# Locations: [zipLongestShuf(pickRotation(zipInterleave(shuffleX(`⁰⁄₁ ¹⁄₁ ¼ ¾ ⅓ ⅔`), ss(`1/2 Flip 1/2 Flip 1/2 Flip`))), ss(`GDAE`))] [`f`]next
 ::Locations: [zipLongest(shuffleX(`0/1 1/1 1/2 1/4 3/4 1/3 2/3`, 4), ss(`GDAE`))] [`f`]next
 ::BowGym: [ss(`lowWrist seesaw minesweep frisbee rotate fwcircle bwcircle zigzaglevels lasso4 touch2 fingerSweep2 highLow tripods LR-in-front`)]
 ::FroschColle: [zipLongest(\[...ss(`GDAE`), ...ss(`(GD) (DA) (AE)`), ...ss(`GD DG DA AD AE EA`)\], ss(`↑↓↑↓`))] [ss(`Sweep, “no T (light)”, Pinky`)]
@@ -41,28 +42,37 @@ BowDistribution4: [zipT(ss(`12345678`), zipLongest(ss(`GDAE`), ss(`(GD) (DA) (AE
 ::ContactCircles: [zipLongestShuf(ss(`n, v`), `:`, ss(`GDAE`), `:`, perm(ss(`P1, P2, P3, P4, P5`),2).map(p=>p.join(``)))] [metroS(42, 4)]metro:show-1:inline
 ::ContactDirections: [zipLongestShuf(ss(`n, v`), `:`, ss(`+, –, +-, –+`), ss(`GDAE`))]
 ::ContactRainbow: [zipLongestShuf(ss(`GE`), `::::`, ss(`nv`), `::::`, ss(`P5 P1`))]
-
-# Scales
-# TODO: build scales map and don’t throw out vln chrom
-# TODO: pick scales info from the whatsapp
--=- Scales3
-S-3oc: [keyz]key:freeze:inline [ExScales3oc.tags(fields, rotating, { scales: 'dia hm mm' })]
-S-3ocSuper: [keyz]key:freeze:inline [ExScales3oc.tags(fields, rotating, { scales: 'holes skips' })]
-S-3ocNear: [keyz]key:freeze:inline [ExScales3oc.tags(fields, rotating, { scales: 'dia,', modulations: '-1, +1, +6, sub' })]
-S-Pos: [keyz]key:freeze:inline [ss(`1234567`)]:computed [`s 28r`]next
+-=- FullBows unscheduled
+FullBows1: [shuffleX(ss(`GDAE`), 15)]:show-3:inline [metroS(60, 25)]metro:show-1:inline:nonrotated [ss(`f`)]next:hide
+FullBowsIncr: [shuffleX(ss(`GDAE`), 15)]:show-3:inline [range(40, 120).flatMap(x => \[x,x,x,x\])]metro:show-1:inline [ss(`f`)]next:hide
+FullBowsRange: [shuffleX(ss(`GDAE`), 15)]:show-3:inline [metroS(60, 25)]metro:show-1:inline:nonrotated [ss(`0-100% 0-50% 50-100% 25-75% 50%±FLIP`)]:show-1:inline:nonrotated [ss(`f`)]next:hide
+FullBowsRangeInc: [shuffleX(ss(`GDAE`), 15)]:show-3:inline [range(40, 120).flatMap(x => \[x,x,x,x\])]metro:show-1:inline [ss(`0-100% 0-50% 50-100% 25-75% 50%±FLIP`)]:show-1:inline:nonrotated [ss(`f`)]next:hide
+FullBowsCue1: try doubling every
+-=- S-Direction
 S-Direction: [keyz]:inline [zip(shuffleX(`uudd`, 8))]:show-1:inline [`4f`]next:inline
 S-Direction2: [keyz]:inline [zipLongestShuf(shuffleX(`uudd`, 8), `/`, ss(`ABCDEFG`)).map(x=>x.join(``))]:show-1:inline [`4f`]next:inline
+S-Direction3: [keyz]:inline [zipLongestShuf(shuffleX(`uudd`, 8), `/`, ss(`ABCDEFG`), `/`, ss(`I II III IV`)).map(x=>x.join(``))]:show-1:inline [`4f`]next:inline
+S-Direction4: [`Gm`]:inline [zipLongestShuf(shuffleX(`uudd`, 8), `/`, ss(`ABCDEFG`), `/`, ss(`1p 2p 3p 4p 5p 6p 7p`)).map(x=>x.join(``))]:show-1:inline [`4f`]next:inline
+# Scales
+-=- Scales3
+S-3oc: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia hm mm' })]
+S-3ocSuper: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'holes skips' })]
+S-3ocNear: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia,', modulations: '-1, +1, +6, sub' })]
+S-Pos: [keyz]key:freeze:inline [ss(`1234567`)]:computed [`s 28r`]next
+S-Direction
 S-String: [keyz]key:freeze [ss(`G D A E`)]string:show-1:inline [s(`-4321, -421, -321, 1233-4, -1, -1-2`)]inventory:show-1:nonrotated:inline [stringShiftsFingered(fields.key.at(0), fields.string.at(0), fields.inventory.at(0))]:computed:show-1:inline add 4 notes
 S-Pos-Chrom: [zipLongest(keys(), ss(`↑↓`))] [ss(`triads 4ads 6bdom`)] [ss(`base inv1 inv2`)] [ss(`straight flips`)] [ss(`p1,p2a,p2b,p3a,p3b,p4,p5a,p5b,p6a,p6b,p7`)] [metroS(50, 8)]metro:show-1:inline
+S-Cue1: play in positions with finger restrictions [zipLongestShuf(...shuffle(range(1,4).map(n => shuffle(perm(`1234`, n).map(p=>p.join(``))))).map(x=>\[...x\])).flat()]
+S-Cue2: with vibrato
 -=- Arps3
-A-3oc: [keyz]key:freeze:inline [ExScales3oc.tags(fields, rotating, { scales: 'dia pent sus2 sus4' })]
-A-3ocTritones: [keyz]key:freeze:inline [ExScales3oc.tags(fields, rotating, { scales: '2m 2M 3m 3M 4' })]
-A-3ocDims: [keyz]key:freeze:inline [ExScales3oc.tags(fields, rotating, { scales: 'dim- dim dim+' })]
+A-3oc: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia pent sus2 sus4' })]
+A-3ocTritones: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: '2m 2M 3m 3M 4' })]
+A-3ocDims: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dim- dim dim+' })]
 ::DblStops: [keyz]:freeze [ss(`thirds fourths sixths octaves tenths harm unisons`)] [zipLongest(ss(`DAE`), ':', ss(`0+H-W+H, 0+W-H`), ss(`1234`))]
 # dia chr arp hm mm +1 -1 +6 sub wT wD pos
 # arps don’t have: positions, chromatics, arps have
 # Warmup Main
-::ThirdsPolyrhythm: [ss(`00, 01, 10, 11`)] [ss(``)]
+::ThirdsPolyrhythm: [ss(`2:3 3:2`)] [ss(`00, 01, 10, 11`)] [ss(`thirds, seventh`)]
 -=- keys
 {keyz}
 -=- warmup-key
@@ -70,7 +80,14 @@ Scales3, Arps3
 -=- warmup-key-tasks
 {zipT(...keyz.map(key => blockLines('warmup-key'))).flat()}
 # Piece Implementations
-::GluckMelodie: [metroS(38, 4)]metro:show-1:inline:stable #br [ss(`1 9 13 16 21 23 25 29`)]
+-=- GluckMelodieTasks 
+GM8-b1: air for the last note
+GM8-b8: every note strong, stop/regroup/shift [ss(`11 12 13 14 21 22 23 24 31 32 33 34`)]:show-1:inline [ss(`offset:+1/2 redistr:LS/2 redistr:SL/2 group:2+1/3 group:1+2/3 offset:+1/3 offset:+2/3`)]:show-1:inline [shiftsDistributed(5, '-3-214', 'GD')]:show-1:inline
+GM8-connect: down+up, b3, b5, b7, b9
+-=- GluckMelodie #unscheduled
+GM8: [metroS(38, 4)]metro:show-1:inline:stable #br [ss(`1 9 13 16 21 23 25 29`)]
+GluckMelodieTasks*
+-=-
 Maple::parts: [ss(`1 2 Trio Finale`)]
 Maple::integration: [pyramid(`1 2 Trio Finale`, 3).map(shuffle).flat().slice(1)]:ordered
 Maple::Problem-Trio-Connect-Eyes
@@ -80,10 +97,13 @@ Maple::Endings: [ss(`A1 A2 B1 B2 B3 T1 T2 F1 F2`)]
 # Main Implementations
 ::FalseTuning: [zipT(s(`GDAE`), `::::`, maybeReverse(maybePolarizeL(s(pick(`0 0 0 0,  -2 0 2 4, -3 0 3 6, -4 0 4 8, -5 0 5 10`))).map(x=>''+x)))]
 ::Flesch: [keyz] [ss(`1234`)]
-::Kayser: [ss(`1234567`)]
+::Kayser: Nr2
 CarlosCues::CueCarlos1: LH shift order before bowchange, audial feedback
-# CarlosCues::CueCarlos2: LH sufficient force on the string
+CarlosCues::CueCarlos2: LH sufficient force on the string
 # CarlosCues::CueCarlos3: LH shift isolate search to finger, record [allKeys()]
+CarlosCues::CueCarlos4: Piano: LH strong, RH: light, resonant
+CarlosCues::CueCarlos5: Detache: almost perfectly equal n/v
+CarlosCues::CueCarlos6: Bent knees
 # Warmups
 -=- Strokes
 AsymDistr: [zipLongest(zipLongest(ss(`GDAE`), ss(`(GD) (DA) (AE)`), ss(`G/D D/G D/A A/D A/E E/A`)).flatMap(x=>shuffle(x)),  ss(`↑↓↑↓`)).map(x=>x.join(``))] 2+1 [metroS(60, 20)]metro:show-1:inline
@@ -92,7 +112,7 @@ Dots: [ss(`4 dots per beat, angle`)]
 Sixer: (3-1) 11
 DominiqueHammonds: flying detache
 -=- BowingTasks
-BowingRainbow, BowingClicks, BowDistribution, Locations, BowGym, FroschColle, Strokes, BowingPendulum
+BowingRainbow, BowingClicks, BowDistribution, Locations, BowGym, FroschColle, Strokes, BowingPendulum, FullBows
 BowBreath: in, out+[ss(`up down`)]
 Bowing5: catch tip LH, look away
 BowingCue6: isolate elbow oscillations
@@ -104,6 +124,7 @@ SemitoneFrame: [ss(`GDEA`)] +[ss(`1 2 3 4 5 6 7`)]sem [zip(ss(`lyd, maj, min, ph
 ThirdsPolyrhythm
 MarijasDubult: [ss(`3/7, 6/4, 86/42`)]
 ViolinHighDrone: [ss(`major minor 5b`)]
+InterleavedSixths: 
 -=- ShiftingTasks
 ShiftingSlides: [(ss(`GDAE`).map(s=>chromaticSlide(key, s))).join(', ')] [ss(`regular, quartertone`)]
 ShiftingSevcik: Sevcik, no gliss [ss(`G D A E`)]
@@ -201,12 +222,13 @@ VL-Drop2-Bass: [ss(`52 25 22 55`)] [ss(`5 +c -c`)]
 VL-Drop2-Treble: [ss(`52 25 22 55`)]
 VL-Drop2-Both: [zipLongestShuf(ss(`B2 B5`), ss(`T5 T2`), ss(`bt, tb`))]
 -=- VL
-VL-Major: [keys()] [ss(`25`)] [ss(`6 6b`)]
-VL-Minor: [keys()] [ss(`25`)]
-VL-Drop2: [keys()] [ss(`25`)] [ss(`6 6b`)]
-VL-BDom: [keys()]
-VL-MinThird: [keys()]
-VL-Sub: [keys()]
+::VL-Sub
+VL-Major: [allKeys()] [ss(`2nd 5th`)] [ss(`fw bw`)] [ss(`6 6b`)]
+VL-Minor: [allKeys()] [ss(`2nd 5th`)] [ss(`fw bw`)]
+VL-Drop2: [allKeys()] [ss(`2nd 5th`)] [ss(`fw bw`)] [ss(`6 6b`)]
+VL-Sub: [allKeys()] [ss(`2th 5th`)] [ss(`fw bw`)]
+VL-BDom: [allKeys()] [ss(`fw bw`)]
+VL-MinThird: [allKeys()] [ss(`fw bw`)]
 VL-P1: 25-comp: recall 5 voicings [allKeys()] [ss(`2th 5th`)] 
 VL-P2: TD: ton to dom(+-1c) [allKeys()]
 VL-P3: I-IVd: [allKeys()] [ss(`2th 5th`)] [ss(`4673 7346`)]
@@ -221,7 +243,6 @@ JustFriends
 # WhenFallLove
 # MomentsNotice
 LazyBird
-
 -=- JazzBowing
 Problem-ListGhostsUntilSimilar
 ghost: [ExBowedTies.gen()]sheet:hide
@@ -237,8 +258,7 @@ list-ghost-phrases: until they start repeating
 Sophie-ghost: release, gliss-down, ghost
 MelodicDirection: [shuffleX(`uudd`, 8)]:show-1 [`8f`]next
 -=- JazzProblems
-Problem-FlatAlts: [ss(`F Bb Eb Ab Db Gb`)]
-Problem-25s: find missing minor/major one [allKeys()]
+Problem-25s: find missing on violin min/maj [allKeys()]
 25s-ChromaticCell: [`1, 7, 7b, 1`] [zipLongestShuf(keys(), ss(`↑c,↓c,doms`))]
 VL
 25s
@@ -252,6 +272,14 @@ Problem-DomMinMaj: [allKeys()]:inline, start [ss(`min maj`)]:inline
 # ThematicDevelopment: Becker, geometry
 # c1-25-1: [jazzKeysPlain] [ss(`+1c -1c`)]
 # PentatonicShifting: [allKeys()]:nonrotated:show-1 [shuffle(perm(`12356`))]:show-1 [`4f `]next
+-=- Altered
+Problem-FlatAlts: [ss(`F Bb Eb Ab Db Gb`)]
+Problem-AltChunk52b7: [shuffle(allKeysMinMaj())]:show-2
+Problem-AltResolve: [allKeys()]:nonrotated:show-1 [ss(`2b 3b 4 5 6b 7b 7`)]:show-1
+Problem-25-alt-2b: [allKeys()]
+Problem-25-alt-2b3b: [allKeys()]
+VL-Sub
+S-Pos-Alt: [keyz]key:freeze:inline [ss(`1234567`)]:computed [`s 28r`]next
 -=- Singing
 Wiegenlied: sing
 ToEdith: [ss(`memorize, text-phrases, metro-pronun, diphtongs`)]
@@ -262,11 +290,18 @@ Attacas: with hand
 Choir: think
 ChestVoice: F#2-A#2
 Problem-IsolateVowels: any text
+Consonant-B: 1353, 123454321
+Emotions: rejection/satisfaction 1234, 5432
 -=- Physio
 ThrowRightArm: [zipLongest(ss(`H0 H45 H90`), `:`, ss(`V0 V45 V90 V135 V180`)).map(x=>x.join(``)).concat(s(`|`))]:show-1
 # Focus
+-=- focus0
+GluckBar1, FSRS-Test20261019
+Altered
+Problem-AllOpen: [zipLongestShuf(shuffle(allKeysMinMaj()), `:`, ss(`5, 6, 64`))]:show-4
+PositionSearch
 -=- focus1
-GluckMelodie, Kayser, FSRS-Test20261019
+GluckMelodie, Kayser
 -=- focus2
 JMB, JKBL, TRN
 Maple, AllThYouAre, JazzProblems, VL-Problems*
@@ -274,9 +309,14 @@ Standards, Composition, Singing
 ProcureNewTunes, Physio
 # Main
 -=- warmup
-CarlosCues*, ThirdsPolyrhythm, GluckBar1, Flesch
+CarlosCues*, ThirdsPolyrhythm, Flesch
 RecognitionTasks, BowingTasks, ContactPoint, StartPlayingSmooth, FrameExercises, ShiftingTasks, warmup-key-tasks*
--=- all
+-=- focuses
 warmup*, ScalesRecord, focus1*, focus2*
+-=- reminders
+R-JKBL: #br fast sections seriously under tempo
+R-TRN: #br a bunch of places fucked
+R-Composition: #br nr1
 -=-
-keys*, FalseTuning, all*
+reminders*
+keys*, FalseTuning, focus0*, focuses*
