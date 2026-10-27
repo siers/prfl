@@ -2,7 +2,8 @@ import { expect, test } from 'vitest'
 // import { flashcardsDegrees } from './ToneLibFlashcards'
 // import { flashcardsPosition } from './ToneLibFlashcards'
 // import { flashcardsNeighbors, flashcardsToCsv } from './ToneLibFlashcards'
-import { fingerShiftInterval, fingerShiftIntervalShort } from './ToneLibFlashcards'
+import { fingerShiftInterval, fingerShiftIntervalShort, extendedIntervals } from './ToneLibFlashcards'
+import { parseNote, render, renderN, semi } from './ToneLib'
 
 test('vacuous', () => { expect(1).toBe(1) })
 
@@ -218,5 +219,51 @@ test('fingerShiftIntervalShort', () => {
     "53:  4 - 2s - fourth  = 3",
     "54:  4 - 2s - fifth   = 2",
     "55:  4 - 3s - fifth   = 3",
+  ])
+})
+
+test('extendedIntervals', () => {
+  const [low, high] = [parseNote('g3')!, parseNote('a6')!]
+  const intervals = extendedIntervals(low, high)
+  const r = (i: (typeof intervals)[number]) => `${renderN(i.from)}${i.up ? '↑' : '↓'}${renderN(i.to)}`
+
+  expect(intervals.length).toEqual(7 * 7 * 2 * 2)
+  expect(new Set(intervals.map(r)).size).toEqual(intervals.length)
+  expect(intervals.filter(i => i.placements.length == 0)).toStrictEqual([])
+  intervals.flatMap(i => i.placements).flat().forEach(n => {
+    expect(semi(n)).toBeGreaterThanOrEqual(semi(low))
+    expect(semi(n)).toBeLessThanOrEqual(semi(high))
+  })
+  intervals.forEach(i => i.placements.forEach(([a, b]) => {
+    expect(renderN(a) + renderN(b)).toEqual(renderN(i.from) + renderN(i.to))
+    expect(i.up ? semi(b) > semi(a) : semi(b) < semi(a)).toBe(true)
+  }))
+
+  const sample = (from: string, to: string, up: boolean) => {
+    const i = intervals.find(i => renderN(i.from) == from && renderN(i.to) == to && i.up == up)!
+    return `${r(i)} ${i.placements.map(p => p.map(n => render(n)).join('-')).join(' ')}`
+  }
+  expect([
+    sample('C#', 'Eb', true),
+    sample('C#', 'Eb', false),
+    sample('Eb', 'C#', true),
+    sample('Eb', 'C#', false),
+    sample('Cb', 'C#', true),
+    sample('C#', 'Cb', true),
+    sample('Cb', 'B#', true),
+    sample('Gb', 'F#', true),
+    sample('B#', 'Fb', true),
+    sample('Fb', 'A#', false),
+  ]).toStrictEqual([
+    "C#↑Eb C#4-Eb4 C#5-Eb5 C#6-Eb6",
+    "C#↓Eb C#5-Eb4 C#6-Eb5",
+    "Eb↑C# Eb4-C#5 Eb5-C#6",
+    "Eb↓C# Eb4-C#4 Eb5-C#5 Eb6-C#6",
+    "Cb↑C# Cb4-C#4 Cb5-C#5 Cb6-C#6",
+    "C#↑Cb C#4-Cb5 C#5-Cb6",
+    "Cb↑B# Cb4-B#4 Cb5-B#5",
+    "Gb↑F# Gb4-F#5 Gb5-F#6",
+    "B#↑Fb B#3-Fb4 B#4-Fb5 B#5-Fb6",
+    "Fb↓A# Fb4-A#3 Fb5-A#4 Fb6-A#5",
   ])
 })

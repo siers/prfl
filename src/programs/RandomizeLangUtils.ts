@@ -10,6 +10,7 @@ import * as ToneLib from '../lib/ToneLib'
 import { frets as fretsLib, modeShifts as modeShiftsLib, deserializeModeShift } from '../lib/ToneLibViolin'
 import * as ToneLibViolin from '../lib/ToneLibViolin'
 import { Fingering, sketchesFingeringGen } from '../lib/ToneLibViolinFingerizator'
+import { extendedIntervals as extendedIntervalsLib } from '../lib/ToneLibFlashcards'
 import { roundToNaive } from '../lib/Math'
 import { jitter } from '../lib/Jitter'
 import { inventoryFromString, shiftFormat, shifts as shiftsLib, shiftsDistributed } from '../lib/Combinatorics'
@@ -565,6 +566,16 @@ export function stringShiftsFingeredGen(keyIn: string, string: ToneLibViolin.Str
 // The plans of `stringShiftsFingeredGen`: `1xD-4D-2yD`.
 export function stringShiftsFingered(keyIn: string, string: ToneLibViolin.StringName, inv: string): string[] {
   return stringShiftsFingeredGen(keyIn, string, inv).fingerings.map(f => f.plan)
+}
+
+// Every extended interval (`extendedIntervals`) once, shuffled, each in a random octave
+// within the violin's G3–A6, as a sheet: `fis'2 bes'2`.
+export function extendedIntervals(low: string = 'g3', high: string = 'a6'): string[] {
+  const intervals = extendedIntervalsLib(ToneLib.parseNote(low)!, ToneLib.parseNote(high)!)
+  return shuffle(intervals.map(i => {
+    const [a, b] = pickArray(i.placements)
+    return `${ToneLib.renderSheet(a, 2)} ${ToneLib.renderSheet(b, 2)}`
+  }))
 }
 
 // Tempos rising from..to (inclusive) by `+step`, each repeated `xReps` times;

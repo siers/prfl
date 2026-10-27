@@ -1,7 +1,7 @@
 import _ from 'lodash'
-import { renderN, addInterval, majorKey, parseNote, nameInterval, names, Note } from './ToneLib'
+import { renderN, addInterval, majorKey, parseNote, nameInterval, names, Note, rebase, semi } from './ToneLib'
 import { strings } from './ToneLibViolin'
-import { transpose } from './Array'
+import { directRange, transpose } from './Array'
 import * as Comb from 'ts-combinatorics'
 
 const c = majorKey(parseNote('c')!)!
@@ -127,7 +127,36 @@ export function fingerShiftIntervalShort(): string[] {
   })
 }
 
-// Extended intervals:
-// similar to Fb - A (altered scale): all of the end accidentals: Fb/Cb/E#/B# + all other notes
-// all #+b, all b+#, both directions
-//
+// Extended intervals: every sharp against every flat, #→b and b→#, up and down. Up is the
+// nearest `to` above `from` by letter (a same-letter pair a unison if it rises, else an
+// octave), down is the up of the swapped pair, played backwards.
+export type ExtendedInterval = {
+  from: Note,
+  to: Note,
+  up: boolean,
+  placements: [Note, Note][], // every octave of [from, to] within the range
+}
+
+export function extendedIntervals(low: Note, high: Note): ExtendedInterval[] {
+  const sharps = names.map(name => ({ name, alter: 1, octave: 4 }))
+  const flats = names.map(name => ({ name, alter: -1, octave: 4 }))
+  const pairs = [
+    ...sharps.flatMap(s => flats.map((f): [Note, Note] => [s, f])),
+    ...flats.flatMap(f => sharps.map((s): [Note, Note] => [f, s])),
+  ]
+
+  const upwards = (lower: Note, upperIn: Note): [Note, Note] => {
+    const upper = rebase(upperIn, lower)
+    return [lower, semi(upper) > semi(lower) ? upper : { ...upper, octave: upper.octave + 1 }]
+  }
+
+  return pairs.flatMap(([from, to]) => [true, false].map(up => {
+    const [lower, upper] = up ? upwards(from, to) : upwards(to, from)
+    const placements = directRange(low.octave - 1, high.octave + 1)
+      .map(octave => upwards({ ...lower, octave }, upper))
+      .filter(([l, u]) => semi(l) >= semi(low) && semi(u) <= semi(high))
+      .map(([l, u]): [Note, Note] => up ? [l, u] : [u, l])
+
+    return { from, to, up, placements }
+  }))
+}
