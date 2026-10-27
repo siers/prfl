@@ -1080,6 +1080,47 @@ describe('definitions — a card without a pointer', () => {
     expect(contents(s)).toStrictEqual(['Scales: three octaves', 'Arps: broken'])
   })
 
+  test('a tagged key points at the definition, not replacing it', () => {
+    const s = evaluated("-=-\nScales [`1h/week`]quota, Arps\n::Scales: three octaves\n::Arps: broken")
+    expect(contents(s)).toStrictEqual(['Scales: three octaves', 'Arps: broken'])
+    const t = evaluated("-=-\nScales: three octaves\nScales [`1h/week`]quota")
+    expect(contents(t)).toStrictEqual(['Scales: three octaves', 'Scales: three octaves'])
+  })
+
+  test('a key list joins a tagged key and an untagged one', () => {
+    const s = evaluated("-=-\nScales3 [`1h/3days`]quota, Arps3\n::Arps3: broken")
+
+    expect(resolveDecks(s)[DEFAULT_DECK]).toStrictEqual([
+      {
+        kind: 'renderline',
+        contents: 'Scales3 [1h/3days]',
+        key: 'Scales3',
+        separator: null,
+        source: {
+          kind: 'interpolable-line',
+          contents: 'Scales3 !!1!!',
+          interpols: [
+            { kind: 'interpolate', command: '`1h/3days`', marker: '!!1!!', tag: 'quota', tags: null },
+          ],
+          substitutions: [
+            { kind: 'substitution', contents: ['1h/3days'], marker: '!!1!!', tag: 'quota', tags: null },
+          ],
+        },
+        done: undefined,
+        dropped: 0,
+        timer: { kind: 'stopped', length: 0, running: false },
+      },
+      {
+        kind: 'renderline',
+        contents: 'Arps3: broken',
+        key: 'Arps3',
+        separator: null,
+        source: null,
+        timer: { kind: 'stopped', length: 0, running: false },
+      },
+    ])
+  })
+
   test('a definition alone stores the line and places nothing', () => {
     const s = evaluated("-=-\nother\n::Scales: three octaves")
     expect(contents(s)).toStrictEqual(['other'])

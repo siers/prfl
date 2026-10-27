@@ -1,6 +1,7 @@
-import { BlockOrder, RenderLine, errorLine } from './RandomizeLangTypes'
+import { BlockOrder, RenderLine, errorLine, quotaField, renderLine } from './RandomizeLangTypes'
 import { cardMemory } from './RandomizeTypes'
 import { fsrsDue } from './RandomizeFsrs'
+import { parseQuota, quotaMet } from './RandomizeQuota'
 import type { ImageEntry } from '../lib/PrflAssets'
 
 import { pick as pickArray, randInt, shuffleArray, shuffleMinDistance } from '../lib/Random'
@@ -674,17 +675,38 @@ export function randomizeLangUtils(context: Map<string, any>, memory: Map<string
 
     const cards = cardMemory(memory)
     const now = Date.now()
-    const dues = new Map(items.map(item => [item, fsrsDue(cards[item.key || ''])]))
-    const [fsrsItems, rest] = _.partition(items, item => dues.get(item) != null)
+
+    // Items short of their `quota` go first, the furthest behind first; the
+    // ones that met it go last, least-recently-reviewed first.
+    const met = new Map(items.map(item => [item, quotaMetOf(item, cards, now)]))
+    const [behind, notBehind] = _.partition(items, item => (met.get(item) ?? 1) < 1)
+    const [done, rest] = _.partition(notBehind, item => met.get(item) != null)
+
+    const dues = new Map(rest.map(item => [item, fsrsDue(cards[item.key || ''])]))
+    const [fsrsItems, unscheduled] = _.partition(rest, item => dues.get(item) != null)
     const [due, waiting] = _.partition(_.sortBy(fsrsItems, item => dues.get(item)), item => dues.get(item)! <= now)
 
-    const sorted = (_.sortBy(rest, item => {
+    const byReviewed = (as: A[]) => _.sortBy(as, item => {
       const otherwiseOrder = murmur.x86.hash32(item.contents)
       // c.l(`${item.key}.reviewed = ${(cards[item.key || '']?.reviewed || -otherwiseOrder)}`)
       return (cards[item.key || '']?.reviewed || -otherwiseOrder)
-    }))
+    })
 
-    return [...due, ...jitter(sorted, shuffleFactor), ...waiting]
+    return [..._.sortBy(behind, item => met.get(item)), ...due, ...jitter(byReviewed(unscheduled), shuffleFactor), ...waiting, ...byReviewed(done)]
+  }
+
+  // How much of its `quota` an item has met, 0 to 1, or null without one.
+  function quotaMetOf(item: RenderLine, cards = cardMemory(memory), now = Date.now()): number | null {
+    const quota = parseQuota(quotaField(item) ?? '')
+    return quota === null ? null : quotaMet(cards[item.key || ''], quota, now)
+  }
+
+  // A card before the first item that has met its quota, which the
+  // scheduler has put last: everything after it is extra.
+  function withQuotaMetDivider(lines: RenderLine[]): RenderLine[] {
+    const at = lines.findIndex(rl => quotaMetOf(rl) === 1)
+    if (at === -1) return lines
+    return [...lines.slice(0, at), renderLine('VictoryLap: quotas hit, lap the rest', 'VictoryLap', null), ...lines.slice(at)]
   }
 
   // pickTasksStateless, but the never-reviewed items go first, as given.
@@ -724,7 +746,7 @@ export function randomizeLangUtils(context: Map<string, any>, memory: Map<string
     const lines = blockLines(name)
     const order: BlockOrder | null = context.get(`order-${name}`)?.() ?? null
     if (order === 'shuffled' || order === 'unscheduled') return lines
-    return order === 'unscheduleNew' ? pickTasksKeepNew(lines) : pickTasksStateless(lines)
+    return withQuotaMetDivider(order === 'unscheduleNew' ? pickTasksKeepNew(lines) : pickTasksStateless(lines))
   }
 
   function zipBlocksDiv(names: string, div: number, ...args: any): any[string] {
@@ -804,7 +826,7 @@ export function randomizeLangUtils(context: Map<string, any>, memory: Map<string
       // Prefix before scheduling: reviews are recorded under the rendered
       // (prefixed) key, so the cards handed to the scheduler must carry it too.
       const cards = prefix === null ? lines : lines.map(rl => prefixRenderLine(prefix, rl))
-      return pickLinesStateless(cards, amount, shuffleFactor)
+      return withQuotaMetDivider(pickLinesStateless(cards, amount, shuffleFactor))
     })
   }
 

@@ -1,0 +1,36 @@
+import type { CardData } from './RandomizeTypes'
+
+// How much practice a card asks for: `amount` ms logged within the trailing
+// `window` ms.
+export type Quota = { amount: number, window: number }
+
+const SECOND = 1000
+const MINUTE = 60 * SECOND
+const HOUR = 60 * MINUTE
+const DAY = 24 * HOUR
+const AMOUNT_UNITS: Record<string, number> = { s: SECOND, m: MINUTE, h: HOUR }
+const WINDOW_UNITS: Record<string, number> = { second: SECOND, minute: MINUTE, hour: HOUR, day: DAY, week: 7 * DAY, month: 30 * DAY }
+// `m` is a minute, as in the amount; a month is `mo`.
+const WINDOW_SHORTHANDS: Record<string, string> = { s: 'second', m: 'minute', h: 'hour', d: 'day', w: 'week', mo: 'month' }
+
+// `1h/month`, `30m/week`, `1.5h/2weeks`, `10s/2minutes`, or with the window
+// shortened: `1h/mo`, `30m/2w`, `10s/2m`. A month is 30 days.
+export function parseQuota(s: string): Quota | null {
+  const m = s.trim().match(/^(\d+(?:\.\d+)?)(s|m|h)\/(\d*)(?:(second|minute|hour|day|week|month)s?|(mo|s|m|h|d|w))$/)
+  if (!m) return null
+  const amount = parseFloat(m[1]) * AMOUNT_UNITS[m[2]]
+  const window = (m[3] === '' ? 1 : parseInt(m[3], 10)) * WINDOW_UNITS[m[4] ?? WINDOW_SHORTHANDS[m[5]]]
+  return amount > 0 && window > 0 ? { amount, window } : null
+}
+
+// The ms logged on the card's reviews within the quota's window.
+export function quotaLogged(card: CardData | undefined, quota: Quota, now: number): number {
+  return (card?.reviews || [])
+    .filter(r => r.time > now - quota.window)
+    .reduce((sum, r) => sum + r.length, 0)
+}
+
+// How much of the quota is met, 0 to 1.
+export function quotaMet(card: CardData | undefined, quota: Quota, now: number): number {
+  return Math.min(1, quotaLogged(card, quota, now) / quota.amount)
+}

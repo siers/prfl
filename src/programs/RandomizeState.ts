@@ -145,9 +145,11 @@ export function excludeFor(hideDone: boolean, lines: Lines): Exclude<ItemRef> {
 // ── pointers ─────────────────────────────────────────────────────────────────
 
 // A line that is only its key (`Scales:`, `Scales`) points at a card defined
-// elsewhere rather than being one.
+// elsewhere rather than being one. So does a key list's tagged key
+// (`Scales3 [`1h/week`]quota`): its template is the key and its markers.
 function isBare(line: RenderLine): boolean {
-  return !line.source && line.contents.trim().replace(/:$/, '') === line.key
+  if (!line.source) return line.contents.trim().replace(/:$/, '') === line.key
+  return line.source.contents.replaceAll(/!![0-9-]+!!/g, '').trim() === line.key
 }
 
 // Store lines under their keys and point at them. Within a batch the first line

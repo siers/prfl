@@ -146,9 +146,12 @@ function parseLine(lineRaw: string): Item[] {
     const lineRawUntimed = lineRaw.replace(/^\d+x /, '')
 
     const keyList = lineRawUntimed.match(KeyListPattern)
-    if (keyList && (keyList[2].includes(',') || keyList[2].endsWith('*'))) {
+    if (keyList) {
       const [, relocation = '', keys] = keyList
-      return keys.split(',').map(k => keyLine(relocation, k.trim(), times))
+      const entries = [...keys.matchAll(KeyEntryPattern)].map(m => [m[1], m[2]?.trim() ?? ''] satisfies [string, string])
+      const tagsAfterSuffix = entries.some(([key, tags]) => /[:*]$/.test(key) && tags !== '')
+      if (!tagsAfterSuffix && (entries.length > 1 || keys.endsWith('*') || entries[0][1] !== ''))
+        return entries.map(([key, tags]) => keyLine(relocation, key, tags, times))
     }
 
     const [contents, evals] = extractEvals(lineRawUntimed)
@@ -158,13 +161,21 @@ function parseLine(lineRaw: string): Item[] {
 
 // `A, B:, C` — a line of nothing but keys is one line per key, each pointing at
 // its card. A `name::` prefix and a multiplier apply to every key. `name*`
-// stands for the block `name`'s lines, ordered as its subdeck would be.
-const KeyListPattern = /^([a-zA-Z0-9\-#]*::)?([a-zA-Z0-9\-#]+[:*]?(?: *, *[a-zA-Z0-9\-#]+[:*]?)*) *$/
+// stands for the block `name`'s lines, ordered as its subdeck would be. A key
+// without a `:` can carry tags — `Scales3 [`1h/3days`]quota, Arps3` — which
+// ride on its pointer and leave the key alone. Anything else after a key
+// (`Scales: slow, legato`) keeps the line whole.
+const KeyTag = String.raw`(?:\[(?:[^\]\\]|\\.)+\][^\], ]*|#[^\s\[\]{},]+)`
+const KeyEntry = String.raw`[a-zA-Z0-9\-#]+[:*]?(?: +${KeyTag})*`
+// Each entry: its key, then its tags.
+const KeyEntryPattern = new RegExp(String.raw`(?:^|, *)([a-zA-Z0-9\-#]+[:*]?)((?: +${KeyTag})*)`, 'g')
+const KeyListPattern = new RegExp(String.raw`^([a-zA-Z0-9\-#]*::)?(${KeyEntry}(?: *, *${KeyEntry})*) *$`)
 
-function keyLine(relocation: string, key: string, times: number): Line {
+function keyLine(relocation: string, key: string, tags: string, times: number): Line {
   const deck = key.match(/^(.*)\*$/)
-  if (!deck) return line(`${relocation}${key}`, [], times)
-  return line(...extractEvals(`${relocation}{blockDeck('${deck[1]}')}`), times)
+  if (deck) return line(...extractEvals(`${relocation}{blockDeck('${deck[1]}')}`), times)
+  if (tags === '') return line(`${relocation}${key}`, [], times)
+  return { ...line(...extractEvals(`${relocation}${key} ${tags}`), times), key }
 }
 
 function parseBlock(items: Item[]): Block {
@@ -437,7 +448,7 @@ function evalItem(item: Item, context: Context): RenderLine[] {
       }),
       lines => lines.map(line => {
         const key = line.contents.match(LineKeyPattern)
-        return { ...line, key: key ? key[1] : line.key }
+        return { ...line, key: thisLine.key ?? (key ? key[1] : line.key) }
       }),
     )
   }

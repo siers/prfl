@@ -210,6 +210,33 @@ describe('scheduleBlocks', () => {
     for (let i = 0; i < 20; i++) expect(evalContentsS(text)).toStrictEqual(first)
   })
 
+  test('a quota puts the tickets short of it first, the furthest behind first, and the met ones last behind a VictoryLap card', () => {
+    const now = Date.now()
+    const day = 24 * 60 * 60 * 1000
+    const review = (time, minutes) => ({ time, length: minutes * 60 * 1000, accepted: true })
+    const memory = new Map([['cards', {
+      t1: { reviewed: now - 3 * day },
+      t2: { reviewed: now - day, reviews: [review(now - day, 30)] },
+      t3: { reviewed: now - 2 * day, reviews: [review(now - 2 * day, 60)] },
+      // Logged plenty, but outside the window.
+      t4: { reviewed: now - 40 * day, reviews: [review(now - 40 * day, 120)] },
+      t5: { reviewed: now, reviews: [review(now, 60)] },
+    }]])
+    const text = `
+      -=- tasks
+      t1: task one
+      t2: task two [\`1h/month\`]quota
+      t3: task three [\`1h/month\`]quota
+      t4: task four [\`1h/month\`]quota
+      t5: task five [\`1h/month\`]quota
+      -=-
+      {scheduleBlocks('tasks%0')}
+    `.replaceAll(/^ */mg, '')
+
+    const lines = evalContentsMem(text, memory)[0]
+    expect(lines.map(l => l.key)).toStrictEqual(['t4', 't2', 't1', 'VictoryLap', 't3', 't5'])
+  })
+
   test('digits without dash are part of name', () => {
     const text = `
       -=- tasks2
@@ -465,6 +492,21 @@ describe('block subdecks', () => {
     expect(evalContentsS("-=-\nA, B:,C\n2x D, E")).toStrictEqual(['A', 'B:', 'C', 'D', 'D', 'E', 'E'])
     expect(evalContentsS("-=-\nA: one, two")).toStrictEqual(['A: one, two'])
     expect(deckS("-=- w: #unscheduled\nX\n-=-\nw::A, B", 'w')).toStrictEqual(['X', 'A', 'B'])
+  })
+
+  test('a key without a colon can carry tags in a key list, keeping its key', () => {
+    const lines = evalContents("-=-\nScales3 [`1h/3days`]quota, Arps3\nSolo [`30m/week`]quota")
+    expect(lines.map(l => l.key)).toStrictEqual(['Scales3', 'Arps3', 'Solo'])
+    expect(lines[0].source.substitutions.map(s => [s.tag, s.contents])).toStrictEqual([['quota', ['1h/3days']]])
+    expect(lines[2].source.substitutions.map(s => [s.tag, s.contents])).toStrictEqual([['quota', ['30m/week']]])
+    // Commas inside a tag don't split; anything after a `:` keeps the line whole.
+    expect(evalContents("-=-\nA [s('x, y')]t, B").map(l => l.key)).toStrictEqual(['A', 'B'])
+    expect(evalContents("-=-\nA: [s('x')]t, B").map(l => l.key)).toStrictEqual(['A'])
+  })
+
+  test('a tagged key schedules by its quota', () => {
+    const memory = new Map([['cards', { A: { reviewed: 1 }, B: { reviewed: 2 } }]])
+    expect(withoutJitter(() => deckS("-=- warmup\nA, B [`1h/month`]quota", 'warmup', memory))[0]).toStrictEqual('B [1h/month]')
   })
 
   test('a #unscheduled header instantiates in written order, not schedule-sorted', () => {
@@ -1185,7 +1227,12 @@ test('hide tag', () => {
   // only the text rendering opts out.
   expect(subst.contents).toStrictEqual(['c4 d4 e8 f8'])
   expect(isHidden(subst)).toBe(true)
-  expect(isHidden({ tags: null })).toBe(false)
+  expect(isHidden({ tag: null, tags: null })).toBe(false)
+})
+
+test('a quota field is hidden', () => {
+  const line = evalContents("Line: [`1h/month`]quota").flat()[0]
+  expect(isHidden(line.source.substitutions.find(s => s.tag == 'quota'))).toBe(true)
 })
 
 test('covered tag', () => {

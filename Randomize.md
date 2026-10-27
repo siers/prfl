@@ -128,8 +128,12 @@ Scales                       # the same card
 
 Several pointers fit on one line: a line of nothing but comma-separated keys
 — `Scales, Arps:, Bowing` — is one line per key, in that order. A multiplier
-and a `name::` prefix apply to each (`2x warmup::Scales, Arps`). Anything else
-on the line (`Scales: slow, legato`) keeps it a single ordinary line.
+and a `name::` prefix apply to each (`2x warmup::Scales, Arps`). A key without
+a `:` can carry tags, which ride on its pointer and leave the key alone:
+``Scales3 [`1h/3days`]quota, Arps3`` is `Scales3` with a [quota](#scheduleblocks-sentence-syntax)
+and a plain `Arps3`. A tagged key never replaces a stored card, and needs no
+card behind it. Anything else on the line (`Scales: slow, legato`) keeps it a
+single ordinary line.
 
 A bare key never replaces a stored card; it's only a card of its own while its
 key has none. A definition replaces any line with its key, wherever either is
@@ -259,6 +263,16 @@ The default is 100: in a 20-item block items move about 1.6 places on average,
 at most 8. Blocks under about 8 items get a boost that fades with size, so a
 4-item block still reorders about half the time. `%0` is strict
 oldest-first; `%50` is calmer.
+
+A line's `quota` field asks for practice logged on it — the timer length of
+its reviews — per window: `` t1: etude [`1h/month`]quota ``. The value is
+`<amount><s|m|h>/[n]<second|minute|hour|day|week|month>` (`30m/week`,
+`1.5h/2weeks`, `10s/2minutes`; a month is 30 days). The window shortens to
+`s`, `m`, `h`, `d`, `w` and `mo` — `m` is a minute, as in the amount:
+`1h/mo`, `30m/2w`, `10s/2m`. Lines short of their quota go before everything else, the furthest
+behind first. Lines that met it go after everything else, least-recently-reviewed
+first, behind an `VictoryLap` card.
+The field never renders.
 
 ### The expression language
 

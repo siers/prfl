@@ -23,6 +23,9 @@ export type LineT<E> = {
   contents: string,
   evals: E[],
   times: number,
+  // Set on a key list's tagged key (`Scales3 [`1h/week`]quota`): the key its
+  // tags don't change, which the contents alone wouldn't yield.
+  key?: string,
 }
 
 export type Line = LineT<Eval>
@@ -142,6 +145,12 @@ export function orderField(l: RenderLine | null): BlockOrder | null {
   return BlockOrders.find(o => o === field) ?? null
 }
 
+// A line's `quota` field (`[`1h/month`]quota`): the practice it asks to have
+// logged per window, raw — see parseQuota. Null without one.
+export function quotaField(l: RenderLine | null): string | null {
+  return l?.source?.substitutions?.find(s => s.tag === 'quota')?.contents[0] ?? null
+}
+
 // Whether a block's lines are shuffled: by its order, else by the marker —
 // `---` shuffles, `-=-` doesn't.
 export function orderShuffles(order: BlockOrder | null, h: Header): boolean {
@@ -197,7 +206,8 @@ export const linkHref = (value: string): string | null => {
 }
 export const isCutSemi = (x: Tagged): boolean => (x.tags || []).includes('cut-semi')
 // Feeds the sheet/image displays and stays re-rollable, but renders no text.
-export const isHidden = (x: Tagged): boolean => (x.tags || []).includes('hide')
+// A `quota` field is always hidden: it's for the scheduler, not the reader.
+export const isHidden = (x: Tagged & { tag: string | null }): boolean => x.tag === 'quota' || (x.tags || []).includes('hide')
 // A tag named `br` (`#br`) renders nothing but still ends the visual line.
 export const isLineBreak = (x: { tag: string | null }): boolean => x.tag === 'br'
 // Prints a label in place of the value, which stays live for sheet/image displays
