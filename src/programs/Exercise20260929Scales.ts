@@ -13,9 +13,11 @@ export function gen(fieldsIn: any = undefined) {
   const flip = ((fields.flip || []).at(0) || '') as string
   const scramble = ((fields.scramble || []).at(0) || '') as string
   const pos = ((fields.pos || []).map((x: string) => parseInt(x) - 1).at(0) || 0) as number
-  const spelling = ((fields.spelling || []).at(0) || '') as string
+  const spellingField = ((fields.spelling || []).at(0) || '') as string
 
-  const psAll = positionsForKey(findMajor(parseNote(key)!)!)
+  const keyNotes = findMajor(parseNote(key)!)!
+  const spelling = spellingField == 'opp' ? opposite(keyNotes) : spellingField
+  const psAll = positionsForKey(keyNotes)
 
   const psRaw = psAll[pos]
 
@@ -36,11 +38,20 @@ export function gen(fieldsIn: any = undefined) {
 
 // `#`: every note spelled with alter >= 0, `b`: with alter <= 0, keeping its pitch — any
 // key fits, though its letters come out wrong (Gb major with `#` is F# G# A# B C# D# F).
-// `rand#b` takes `#` or `b` at random per note. Anything else (`♮`) leaves the key's own
+// `rand#b` takes `#` or `b` at random per note; `opp` (see `opposite`) is resolved by the
+// caller. Anything else (`♮`) leaves the key's own
 // spelling, to compare against.
 export function respell(n: Note, spellingIn: string): Note {
   const spelling = spellingIn == 'rand#b' ? pick(['#', 'b']) : spellingIn
   const allowed = (alter: number) => spelling == '#' ? alter >= 0 : spelling == 'b' ? alter <= 0 : true
   if (allowed(n.alter)) return n
   return enharmonics(semi(n)).find(e => allowed(e.alter))!
+}
+
+// The side a key isn't written on: `b` for a sharp key, `#` for a flat one, so D major
+// comes out D E Gb G A B Db. C major has no side and stays `♮`.
+export function opposite(key: Note[]): string {
+  if (key.some(n => n.alter > 0)) return 'b'
+  if (key.some(n => n.alter < 0)) return '#'
+  return '♮'
 }

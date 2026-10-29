@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { gen, respell } from './Exercise20260929Scales'
+import { gen, opposite, respell } from './Exercise20260929Scales'
 import { findMajor, parseNote, render } from '../lib/ToneLib'
 
 test('Exercise20260929Scales', () => {
@@ -29,4 +29,16 @@ test('gen with a spelling keeps to its side', () => {
 test('respell rand#b mixes sides per note', () => {
   const spellings = new Set(Array.from({ length: 50 }, () => render(respell(parseNote('eb4')!, 'rand#b'))))
   expect(spellings).toStrictEqual(new Set(['Eb4', 'D#4']))
+})
+
+test('opp writes a key on the other side', () => {
+  const key = (k: string) => {
+    const notes = findMajor(parseNote(k)!)!
+    return notes.map(n => render(respell(n, opposite(notes)), false)).join(' ')
+  }
+
+  expect(key('d')).toBe('D E Gb G A B Db')
+  expect(key('eb')).toBe('D# F G G# A# C D')
+  expect(key('c')).toBe('C D E F G A B')
+  expect(gen({ key: ['a'], spelling: ['opp'], pos: ['3'] })).not.toMatch(/is/)
 })
