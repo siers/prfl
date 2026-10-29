@@ -1,4 +1,5 @@
 import { directRangeClamp, zipWithIndex } from './Array'
+import { Picker } from 'bentools-picker'
 
 export function randInt(from: number, to: number) {
   return from + Math.floor(Math.random() * (to - from + 1))
@@ -84,10 +85,14 @@ export type ChoiceStats<K, A> = Map<K, A[]>
 // Fair, non-repeating preference order for `key`: least-picked first, the
 // previous pick last (unless it is the only option), ties shuffled.
 export function balanceOrder<K, A>(stats: ChoiceStats<K, A>, key: K, available: A[]): A[] {
+  const rank = balanceRank(stats, key, available)
+  return shuffleArray([...available]).sort((a, b) => rank(a) - rank(b))
+}
+
+function balanceRank<K, A>(stats: ChoiceStats<K, A>, key: K, available: A[]): (a: A) => number {
   const past = stats.get(key) ?? []
   const count = (a: A) => past.filter(p => p === a).length
-  const rank = (a: A) => (available.length > 1 && a === past.at(-1) ? Infinity : count(a))
-  return shuffleArray([...available]).sort((a, b) => rank(a) - rank(b))
+  return (a: A) => (available.length > 1 && a === past.at(-1) ? Infinity : count(a))
 }
 
 export function recordChoice<K, A>(stats: ChoiceStats<K, A>, key: K, choice: A): ChoiceStats<K, A> {
@@ -98,5 +103,18 @@ export function recordChoice<K, A>(stats: ChoiceStats<K, A>, key: K, choice: A):
 // the stats with it recorded; `stats` is left untouched.
 export function balance<K, A>(stats: ChoiceStats<K, A>, key: K, available: A[]): [A, ChoiceStats<K, A>] {
   const choice = balanceOrder(stats, key, available)[0]
+  return [choice, recordChoice(stats, key, choice)]
+}
+
+// `balance` with a floor: every option's weight is 1 if `balance` could pick it, else 0,
+// plus `baseline` — so an over-picked or just-picked option still comes up now and then,
+// as often after a hundred picks as after two.
+export function balanceWeighted<K, A>(stats: ChoiceStats<K, A>, key: K, available: A[], baseline: number): [A, ChoiceStats<K, A>] {
+  const rank = balanceRank(stats, key, available)
+  const best = Math.min(...available.map(rank))
+  const weights: [A, number][] = available
+    .map((a): [A, number] => [a, (rank(a) == best ? 1 : 0) + baseline])
+    .filter(([, weight]) => weight > 0)
+  const choice = new Picker(weights.map(([a]) => a), { weights }).pick() as A
   return [choice, recordChoice(stats, key, choice)]
 }

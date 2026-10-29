@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 // import { flashcardsDegrees } from './ToneLibFlashcards'
 // import { flashcardsPosition } from './ToneLibFlashcards'
 // import { flashcardsNeighbors, flashcardsToCsv } from './ToneLibFlashcards'
-import { fingerShiftInterval, fingerShiftIntervalShort, extendedIntervals } from './ToneLibFlashcards'
+import { fingerShiftInterval, fingerShiftIntervalShort, extendedIntervals, chromaticRun, spellings, Spelling } from './ToneLibFlashcards'
 import { parseNote, render, renderN, semi } from './ToneLib'
 
 test('vacuous', () => { expect(1).toBe(1) })
@@ -266,4 +266,21 @@ test('extendedIntervals', () => {
     "B#↑Fb B#3-Fb4 B#4-Fb5 B#5-Fb6",
     "Fb↓A# Fb4-A#3 Fb5-A#4 Fb6-A#5",
   ])
+})
+
+test('spellings', () => {
+  const r = (n: string) => spellings(semi(parseNote(n)!)).map(s => `${s.spelling}:${render(s.note)}`).join(' ')
+
+  expect([r('d4'), r('e4'), r('eb4'), r('c5'), r('b4')]).toStrictEqual([
+    'neutral:D4', 'neutral:E4 flat:Fb4', 'sharp:D#4 flat:Eb4', 'neutral:C5 sharp:B#4', 'flat:Cb5 neutral:B4',
+  ])
+})
+
+test('chromaticRun', () => {
+  const run = (start: string, up: boolean, prefer: Spelling[]) =>
+    chromaticRun(semi(parseNote(start)!), up, (_, available) => prefer.find(p => available.includes(p))!)
+      .map(s => render(s.note)).join(' ')
+
+  expect(run('ab5', true, ['sharp', 'neutral'])).toEqual('G#5 A5 A#5 B5 B#5 C#6 D6 D#6 E6 E#6 F#6 G6')
+  expect(run('c5', false, ['flat', 'neutral'])).toEqual('C5 Cb5 Bb4 A4 Ab4 G4 Gb4 F4 Fb4 Eb4 D4 Db4')
 })

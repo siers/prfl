@@ -4,14 +4,14 @@ import { fsrsDue } from './RandomizeFsrs'
 import { parseQuota, quotaMet } from './RandomizeQuota'
 import type { ImageEntry } from '../lib/PrflAssets'
 
-import { pick as pickArray, randInt, shuffleArray, shuffleMinDistance } from '../lib/Random'
+import { balanceWeighted, ChoiceStats, pick as pickArray, randInt, shuffleArray, shuffleMinDistance } from '../lib/Random'
 import { zipT, zipLongest as zipLongestLib, timesUntil as timesUntilLib, directRange, arrayShift, arrayMove, indices as arrayIndices } from '../lib/Array'
 import { keyCenters, keyChunkWeights, majorKeyCentersWeighted, Note, rebase, renderN, renderModalKey, semi } from '../lib/ToneLib'
 import * as ToneLib from '../lib/ToneLib'
 import { frets as fretsLib, modeShifts as modeShiftsLib, deserializeModeShift } from '../lib/ToneLibViolin'
 import * as ToneLibViolin from '../lib/ToneLibViolin'
 import { Fingering, sketchesFingeringGen } from '../lib/ToneLibViolinFingerizator'
-import { extendedIntervals as extendedIntervalsLib } from '../lib/ToneLibFlashcards'
+import { chromaticRun, extendedIntervals as extendedIntervalsLib, Spelling } from '../lib/ToneLibFlashcards'
 import { roundToNaive } from '../lib/Math'
 import { jitter } from '../lib/Jitter'
 import { inventoryFromString, shiftFormat, shifts as shiftsLib, shiftsDistributed } from '../lib/Combinatorics'
@@ -577,6 +577,34 @@ export function extendedIntervals(low: string = 'g3', high: string = 'a6'): stri
     const [a, b] = pickArray(i.placements)
     return `${ToneLib.renderSheet(a, 2)} ${ToneLib.renderSheet(b, 2)}`
   }))
+}
+
+// Chromatic spelling cards, question then answer, for a `show-1` field whose click flips
+// to the next: `+ Ab5 n b b …`, then `+ Ab5 A5 Bb5 Cb6 …`, the 11 notes after Ab5 up to
+// G6, each spelled as asked. Each note's spelling is a `balanceWeighted` pick among those
+// its pitch has, balanced within the card — a G's forced n counts too, so the signs even
+// out. Directions come from `shuffleX(\`uudd\`)`, so up and down even out too. The run
+// stays within low–high.
+export function chromaticCards(n: number = 12, baseline: number = 0.125, low: string = 'g3', high: string = 'a6'): string[] {
+  const [lowS, highS] = [semi(ToneLib.parseNote(low)!), semi(ToneLib.parseNote(high)!)]
+  const signs: Record<Spelling, string> = { neutral: 'n', flat: 'b', sharp: '#' }
+
+  return shuffleX('uudd', Math.ceil(n / 4)).slice(0, n).flatMap(direction => {
+    const up = direction == 'u'
+    let stats: ChoiceStats<string, Spelling> = new Map()
+    const choose = (_target: number, available: Spelling[]) => {
+      const [choice, next] = balanceWeighted(stats, 'spelling', available, baseline)
+      stats = next
+      return choice
+    }
+    const [start, ...run] = chromaticRun(up ? randInt(lowS, highS - 11) : randInt(lowS + 11, highS), up, choose)
+
+    const head = `${up ? '+' : '-'} ${ToneLib.render(start.note)}`
+    return [
+      `${head} ${run.map(s => signs[s.spelling]).join(' ')}`,
+      `${head} ${run.map(s => ToneLib.render(s.note)).join(' ')}`,
+    ]
+  })
 }
 
 // Tempos rising from..to (inclusive) by `+step`, each repeated `xReps` times;

@@ -1,6 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import {
   glob,
+  chromaticCards,
   s,
   cross,
   times,
@@ -597,4 +598,14 @@ test('stringShiftsFingeredGen: two octaves from the first key note on or above t
       expect([last.name, last.alter, last.octave], label).toStrictEqual([first.name, first.alter, first.octave + 2])
       expect(ToneLib.semi(last) - ToneLib.semi(first), label).toBe(24)
     }
+})
+
+test('chromaticCards stays within G3–A6', () => {
+  const [low, high] = [ToneLib.semi(ToneLib.parseNote('g3')!), ToneLib.semi(ToneLib.parseNote('a6')!)]
+  const answers = chromaticCards(400).filter((_, i) => i % 2 == 1)
+  const notes = answers.flatMap(a => a.split(' ').slice(1)).map(n => ToneLib.semi(ToneLib.parseNote(n)!))
+
+  expect(notes.length).toBe(400 * 12)
+  expect(Math.min(...notes)).toBeGreaterThanOrEqual(low)
+  expect(Math.max(...notes)).toBeLessThanOrEqual(high)
 })

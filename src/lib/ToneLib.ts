@@ -56,7 +56,6 @@ const octave = 7
 const ninth = 8
 
 const c4: Note = parseNote('c')!
-const c1: Note = parseNote('c1')!
 
 // === § Notes
 
@@ -160,15 +159,12 @@ export function noteToNatural(note: Note): Note {
   return { ...note, alter: 0 }
 }
 
-function semiOctaves(semiIn: number): number {
-  return Math.floor((semiIn - semi(c1)) / 12) + 1
-}
-
 export function enharmonics(semiTarget: number): Note[] {
   const spectrum = uniqueNotes([...allNotesGenerated].map(normalize))
   const found = spectrum.filter(n => semi(n) % 12 == semiTarget % 12)
 
-  return found.map(n => ({ ...n, octave: semiOctaves(semiTarget) }))
+  // every spelling sounds semiTarget: B# of C5 is B#4
+  return found.map(n => ({ ...n, octave: n.octave + (semiTarget - semi(n)) / 12 }))
 }
 
 // unsafe function

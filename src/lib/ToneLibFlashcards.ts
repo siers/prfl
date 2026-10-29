@@ -1,5 +1,5 @@
 import _ from 'lodash'
-import { renderN, addInterval, majorKey, parseNote, nameInterval, names, Note, rebase, semi } from './ToneLib'
+import { renderN, addInterval, enharmonics, majorKey, parseNote, nameInterval, names, Note, rebase, semi } from './ToneLib'
 import { strings } from './ToneLibViolin'
 import { directRange, transpose } from './Array'
 import * as Comb from 'ts-combinatorics'
@@ -159,4 +159,27 @@ export function extendedIntervals(low: Note, high: Note): ExtendedInterval[] {
 
     return { from, to, up, placements }
   }))
+}
+
+// Chromatic spelling: a run's notes, each in one of the spellings its pitch has. G has
+// only neutral, E neutral and flat (Fb), Eb sharp and flat.
+export type Spelling = 'neutral' | 'flat' | 'sharp'
+export type Spelled = { spelling: Spelling, note: Note }
+
+export function spellings(target: number): Spelled[] {
+  return enharmonics(target).map(note => ({
+    spelling: note.alter > 0 ? 'sharp' : note.alter < 0 ? 'flat' : 'neutral',
+    note,
+  }))
+}
+
+// `start` and the 11 notes after it, up or down to the note before its octave; `choose`
+// picks each one's spelling from those it has.
+export function chromaticRun(start: number, up: boolean, choose: (target: number, available: Spelling[]) => Spelling): Spelled[] {
+  return directRange(0, 11).map(step => {
+    const target = start + (up ? step : -step)
+    const available = spellings(target)
+    const spelling = choose(target, available.map(s => s.spelling))
+    return available.find(s => s.spelling == spelling)!
+  })
 }

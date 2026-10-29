@@ -29,7 +29,7 @@ describe('ToneLib', () => {
     const range = directRange(semi(parseNote('c4')!), semi(parseNote('c5')!))
     expect(range.map(s => enharmonics(s).map(n => render(n)).join(' '))).toStrictEqual(
       [
-        "C4 B#4",
+        "C4 B#3",
         "C#4 Db4",
         "D4",
         "D#4 Eb4",
@@ -40,8 +40,8 @@ describe('ToneLib', () => {
         "G#4 Ab4",
         "A4",
         "A#4 Bb4",
-        "Cb4 B4",
-        "C5 B#5",
+        "Cb5 B4",
+        "C5 B#4",
       ]
     )
   })
