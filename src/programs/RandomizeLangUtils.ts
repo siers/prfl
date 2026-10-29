@@ -11,7 +11,7 @@ import * as ToneLib from '../lib/ToneLib'
 import { frets as fretsLib, modeShifts as modeShiftsLib, deserializeModeShift } from '../lib/ToneLibViolin'
 import * as ToneLibViolin from '../lib/ToneLibViolin'
 import { Fingering, sketchesFingeringGen } from '../lib/ToneLibViolinFingerizator'
-import { chromaticRun, extendedIntervals as extendedIntervalsLib, Spelling } from '../lib/ToneLibFlashcards'
+import { chromaticRun, extendedIntervals as extendedIntervalsLib, Spelled, Spelling } from '../lib/ToneLibFlashcards'
 import { roundToNaive } from '../lib/Math'
 import { jitter } from '../lib/Jitter'
 import { inventoryFromString, shiftFormat, shifts as shiftsLib, shiftsDistributed } from '../lib/Combinatorics'
@@ -569,27 +569,28 @@ export function stringShiftsFingered(keyIn: string, string: ToneLibViolin.String
   return stringShiftsFingeredGen(keyIn, string, inv).fingerings.map(f => f.plan)
 }
 
-// Every extended interval (`extendedIntervals`) once, shuffled, each in a random octave
-// within the violin's G3–A6, as a sheet: `fis'2 bes'2`.
-export function extendedIntervals(low: string = 'g3', high: string = 'a6'): string[] {
+// Every extended interval (`extendedIntervals`) once, each in a random octave within the
+// violin's G3–A6, as sheets of `bars` bars: `fis'2 bes'2 | …`. A sheet takes the same
+// number of each kind — up #→b, up b→#, down #→b, down b→# — so with 8 bars, two of each;
+// the leftovers make a last, shorter sheet.
+export function extendedIntervals(bars: number = 8, low: string = 'g3', high: string = 'a6'): string[] {
   const intervals = extendedIntervalsLib(ToneLib.parseNote(low)!, ToneLib.parseNote(high)!)
-  return shuffle(intervals.map(i => {
+  const kinds = Object.values(_.groupBy(intervals, i => `${i.up} ${i.from.alter}`)).map(kind => _.chunk(shuffle(kind), bars / 4))
+
+  return _.zip(...kinds).map(perKind => shuffle(perKind.flatMap(group => group ?? [])).map(i => {
     const [a, b] = pickArray(i.placements)
     return `${ToneLib.renderSheet(a, 2)} ${ToneLib.renderSheet(b, 2)}`
-  }))
+  }).join(' | '))
 }
 
-// Chromatic spelling cards, question then answer, for a `show-1` field whose click flips
-// to the next: `+ Ab5 n b b …`, then `+ Ab5 A5 Bb5 Cb6 …`, the 11 notes after Ab5 up to
-// G6, each spelled as asked. Each note's spelling is a `balanceWeighted` pick among those
-// its pitch has, balanced within the card — a G's forced n counts too, so the signs even
-// out. Directions come from `shuffleX(\`uudd\`)`, so up and down even out too. The run
-// stays within low–high.
-export function chromaticCards(n: number = 12, baseline: number = 0.125, low: string = 'g3', high: string = 'a6'): string[] {
+// Chromatic runs from G3–A6 by default: a start and the 11 notes after it, up or down to
+// the note before its octave. Each note's spelling is a `balanceWeighted` pick among
+// those its pitch has, balanced within the run — a G's forced n counts too, so the signs
+// even out. Directions come from `shuffleX(\`uudd\`)`, so up and down even out too.
+function chromaticRuns(n: number, baseline: number, low: string, high: string): { up: boolean, run: Spelled[] }[] {
   const [lowS, highS] = [semi(ToneLib.parseNote(low)!), semi(ToneLib.parseNote(high)!)]
-  const signs: Record<Spelling, string> = { neutral: 'n', flat: 'b', sharp: '#' }
 
-  return shuffleX('uudd', Math.ceil(n / 4)).slice(0, n).flatMap(direction => {
+  return shuffleX('uudd', Math.ceil(n / 4)).slice(0, n).map(direction => {
     const up = direction == 'u'
     let stats: ChoiceStats<string, Spelling> = new Map()
     const choose = (_target: number, available: Spelling[]) => {
@@ -597,14 +598,28 @@ export function chromaticCards(n: number = 12, baseline: number = 0.125, low: st
       stats = next
       return choice
     }
-    const [start, ...run] = chromaticRun(up ? randInt(lowS, highS - 11) : randInt(lowS + 11, highS), up, choose)
-
-    const head = `${up ? '+' : '-'} ${ToneLib.render(start.note)}`
-    return [
-      `${head} ${run.map(s => signs[s.spelling]).join(' ')}`,
-      `${head} ${run.map(s => ToneLib.render(s.note)).join(' ')}`,
-    ]
+    return { up, run: chromaticRun(up ? randInt(lowS, highS - 11) : randInt(lowS + 11, highS), up, choose) }
   })
+}
+
+const chromaticAnswer = (up: boolean, run: Spelled[]) => `${up ? '+' : '-'} ${run.map(s => ToneLib.render(s.note)).join(' ')}`
+
+// Chromatic spelling cards (`chromaticRuns`), question then answer, for a `show-1` field
+// whose click flips to the next: `+ Ab5 n b b …`, then `+ Ab5 A5 Bb5 Cb6 …`, each note
+// spelled as asked.
+export function chromaticCards(n: number = 12, baseline: number = 0.125, low: string = 'g3', high: string = 'a6'): string[] {
+  const signs: Record<Spelling, string> = { neutral: 'n', flat: 'b', sharp: '#' }
+
+  return chromaticRuns(n, baseline, low, high).flatMap(({ up, run: [start, ...run] }) => [
+    `${up ? '+' : '-'} ${ToneLib.render(start.note)} ${run.map(s => signs[s.spelling]).join(' ')}`,
+    chromaticAnswer(up, [start, ...run]),
+  ])
+}
+
+// Chromatic runs (`chromaticRuns`) as sheets to read off the staff: `c'4 cis'4 d'4 ees'4 | …`.
+export function chromaticSheets(n: number = 12, baseline: number = 0.125, low: string = 'g3', high: string = 'a6'): string[] {
+  return chromaticRuns(n, baseline, low, high).map(({ run }) =>
+    _.chunk(run.map(s => ToneLib.renderSheet(s.note)), 4).map(bar => bar.join(' ')).join(' | '))
 }
 
 // Tempos rising from..to (inclusive) by `+step`, each repeated `xReps` times;

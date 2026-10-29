@@ -2,6 +2,8 @@ import { expect, test, vi } from 'vitest'
 import {
   glob,
   chromaticCards,
+  chromaticSheets,
+  extendedIntervals,
   s,
   cross,
   times,
@@ -45,6 +47,7 @@ import {
   maybePolarizeL,
 } from './RandomizeLangUtils'
 import _ from 'lodash'
+import { parseSheet } from '../lib/SheetNotation'
 import { expectPlays } from '../lib/ToneLibViolinFingerizator.expect'
 import * as ToneLib from '../lib/ToneLib'
 import * as ToneLibViolin from '../lib/ToneLibViolin'
@@ -608,4 +611,25 @@ test('chromaticCards stays within G3–A6', () => {
   expect(notes.length).toBe(400 * 12)
   expect(Math.min(...notes)).toBeGreaterThanOrEqual(low)
   expect(Math.max(...notes)).toBeLessThanOrEqual(high)
+})
+
+test('chromaticSheets: each run as three bars of four quarters', () => {
+  const sheets = chromaticSheets(20)
+  expect(sheets.length).toBe(20)
+  sheets.forEach(sheet => {
+    expect(sheet.split(' | ').map(bar => bar.split(' ').length)).toStrictEqual([4, 4, 4])
+  })
+})
+
+test('extendedIntervals: every interval once, as 8-bar sheets with two of each kind', () => {
+  const sheets = extendedIntervals().map(sheet => parseSheet(sheet))
+  sheets.forEach(sheet => expect(sheet.errors).toStrictEqual([]))
+  const bars = sheets.map(sheet => sheet.measures.map(([a, b]) => [a.note!, b.note!]))
+  expect(bars.map(b => b.length)).toStrictEqual([...Array(24).fill(8), 4])
+
+  const name = ([a, b]: ToneLib.Note[]) => `${ToneLib.renderN(a)}${ToneLib.semi(b) > ToneLib.semi(a) ? '↑' : '↓'}${ToneLib.renderN(b)}`
+  expect(new Set(bars.flat().map(name)).size).toBe(7 * 7 * 2 * 2)
+
+  const kind = ([a, b]: ToneLib.Note[]) => `${a.alter > 0 ? '#' : 'b'}${ToneLib.semi(b) > ToneLib.semi(a) ? 'up' : 'down'}`
+  bars.slice(0, 24).forEach(sheet => expect(_.countBy(sheet, kind)).toStrictEqual({ '#up': 2, '#down': 2, 'bup': 2, 'bdown': 2 }))
 })
