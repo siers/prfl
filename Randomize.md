@@ -270,8 +270,8 @@ its reviews — per window: `` t1: etude [`1h/month`]quota ``. The value is
 `1.5h/2weeks`, `10s/2minutes`; a month is 30 days). The window shortens to
 `s`, `m`, `h`, `d`, `w` and `mo` — `m` is a minute, as in the amount:
 `1h/mo`, `30m/2w`, `10s/2m`. Lines short of their quota go before everything else, the furthest
-behind first. Lines that met it go after everything else, least-recently-reviewed
-first, behind an `VictoryLap` card.
+behind first. Lines that met it start done, like a banned card, so they're
+hidden while done items are; they're scheduled last.
 The field never renders.
 
 ### The expression language

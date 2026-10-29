@@ -1121,6 +1121,21 @@ describe('definitions — a card without a pointer', () => {
     ])
   })
 
+  test('a card that met its quota starts done, the quota read off its tagged key', () => {
+    const now = Date.now()
+    const hour = 60 * 60 * 1000
+    const memory = JSON.stringify([['cards', {
+      Scales3: { reviewed: now, reviews: [{ time: now - hour, length: hour, accepted: true }] },
+    }]])
+    const text = "-=-\nScales3 [`1h/4d`]quota, Arps3 [`1h/4d`]quota\n::Scales3: three octaves"
+    const s = reduceRecalc({ version: 8, memory, session: { text } }, { eval: true }, deps())
+
+    expect(s.session!.items![DEFAULT_DECK]).toStrictEqual([
+      { key: 'Scales3', done: true, dropped: 0, timer: { kind: 'stopped', length: 0, running: false } },
+      { key: 'Arps3', timer: { kind: 'stopped', length: 0, running: false } },
+    ])
+  })
+
   test('a definition alone stores the line and places nothing', () => {
     const s = evaluated("-=-\nother\n::Scales: three octaves")
     expect(contents(s)).toStrictEqual(['other'])

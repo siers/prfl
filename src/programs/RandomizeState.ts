@@ -293,7 +293,7 @@ function itemsAndTimer(
   const [pointedLines, refs] = storeLines({}, evaluated)
   const [newLines, newDefined] = storeDefinitions(pointedLines, definitions)
 
-  return [decksOf(markStartsDone(memory, refs)), newLines, zeroedStoppedTimer(), [], newHeaders, newDefined, mapSerialize(memory)]
+  return [decksOf(markStartsDone(memory, refs, Date.now(), evaluated)), newLines, zeroedStoppedTimer(), [], newHeaders, newDefined, mapSerialize(memory)]
 }
 
 // How long a card must have been worked on for a review to be recorded: a ✅
@@ -610,9 +610,10 @@ export function reduceSpawn(s: RState | undefined, mode: SpawnMode, now: number,
   const deckName = spawnDeckName(parent, mode)
   const existing = ss.items?.[deckName]
   const reusable = existing && existing.some(i => !refSkipped(ss.lines || {})(i))
-  const [lines, scheduled] = reusable ? [ss.lines || {}, existing] : storeLines(ss.lines || {}, scheduler(children, s.memory))
+  const ordered = reusable ? [] : scheduler(children, s.memory)
+  const [lines, scheduled] = reusable ? [ss.lines || {}, existing] : storeLines(ss.lines || {}, ordered)
 
-  const items: Decks<ItemRef> = { ...(ss.items || {}), [deckName]: markStartsDone(memoryFromString(s.memory), scheduled, now) }
+  const items: Decks<ItemRef> = { ...(ss.items || {}), [deckName]: markStartsDone(memoryFromString(s.memory), scheduled, now, ordered) }
   const newCursor: DeckCursor = descendCursor(s.hideDone, lines, items, deckName)
 
   const newState: RState = withSession({ ...s, version: currentStateVersion }, {
@@ -671,7 +672,7 @@ export function reduceEnterSubdeck(s: RState | undefined, item: UserItem, now: n
 
   const deckName = blockDeckName(name)
   const [stored, refs] = storeLines(ss.lines || {}, lines)
-  const items: Decks<ItemRef> = { ...(ss.items || {}), [deckName]: markStartsDone(memoryFromString(s.memory), refs, now) }
+  const items: Decks<ItemRef> = { ...(ss.items || {}), [deckName]: markStartsDone(memoryFromString(s.memory), refs, now, lines) }
   return reduceEnterDeck(withSession(s, { items, lines: stored }), deckName, now)
 }
 
@@ -710,7 +711,7 @@ export function reduceRefresh(s: RState | undefined, contents: string, now: numb
   const [pointedLines, refs] = storeLines(ss.lines || {}, evaluated)
   const [fresh, defined] = storeDefinitions(pointedLines, definitions)
   const [carried, sources] = carryProgress(deckItems(ss.items || {}, DEFAULT_DECK), refs)
-  const root = markStartsDone(memory, carried, now)
+  const root = markStartsDone(memory, carried, now, evaluated)
 
   const items: Decks<ItemRef> = { ...(ss.items || {}), [DEFAULT_DECK]: root }
   const lines = pruneLines(fresh, items, defined)
@@ -758,7 +759,7 @@ export function reduceInsertItem(s: RState | undefined, dsl: string, now: number
   const [deck, index] = ss.current || [DEFAULT_DECK, 0]
   const deckList = deckItems(ss.items || {}, deck)
   const at = index + 1
-  const newDeckList = [...deckList.slice(0, at), ...markStartsDone(memoryFromString(s.memory), inserted, now), ...deckList.slice(at)]
+  const newDeckList = [...deckList.slice(0, at), ...markStartsDone(memoryFromString(s.memory), inserted, now, evaluated), ...deckList.slice(at)]
 
   const newState: RState = withSession(s, {
     items: { ...(ss.items || {}), [deck]: newDeckList },

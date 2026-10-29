@@ -1,6 +1,7 @@
 import { Timer } from './Timers.ts'
 import { RenderLine } from './RandomizeLangTypes.js'
 import { fsrsWaiting } from './RandomizeFsrs'
+import { lineQuotaMet } from './RandomizeQuota'
 
 type UserItemData = {
   timer?: Timer,
@@ -72,8 +73,12 @@ export function findCard(memory: any, key: string): CardData | null {
   return cardMemory(memory)[key]
 }
 
-// Banned cards come back already done, and so do FSRS cards not due yet.
-export function markStartsDone(memory: any, refs: ItemRef[], now: number = Date.now()): ItemRef[] {
+// Banned cards come back already done, and so do FSRS cards not due yet, and
+// cards whose quota is met. The quota is read off `lines`, the evaluated lines
+// the refs were stored from, index for index: a tagged key's quota rides on
+// its pointer, which isn't what gets stored when its card is defined.
+export function markStartsDone(memory: any, refs: ItemRef[], now: number = Date.now(), lines: RenderLine[] = []): ItemRef[] {
   const cards = cardMemory(memory)
-  return refs.map(ref => cards[ref.key]?.banned || fsrsWaiting(cards[ref.key], now) ? { ...ref, done: true } : ref)
+  const quotaDone = (i: number) => lines[i] !== undefined && lineQuotaMet(lines[i], cards[refs[i].key], now) === 1
+  return refs.map((ref, i) => cards[ref.key]?.banned || fsrsWaiting(cards[ref.key], now) || quotaDone(i) ? { ...ref, done: true } : ref)
 }

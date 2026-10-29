@@ -1,4 +1,5 @@
 import type { CardData } from './RandomizeTypes'
+import { RenderLine, quotaField } from './RandomizeLangTypes'
 
 // How much practice a card asks for: `amount` ms logged within the trailing
 // `window` ms.
@@ -33,4 +34,11 @@ export function quotaLogged(card: CardData | undefined, quota: Quota, now: numbe
 // How much of the quota is met, 0 to 1.
 export function quotaMet(card: CardData | undefined, quota: Quota, now: number): number {
   return Math.min(1, quotaLogged(card, quota, now) / quota.amount)
+}
+
+// How much of its `quota` field a line has met, 0 to 1, or null without a
+// quota that parses.
+export function lineQuotaMet(line: RenderLine, card: CardData | undefined, now: number): number | null {
+  const quota = parseQuota(quotaField(line) ?? '')
+  return quota === null ? null : quotaMet(card, quota, now)
 }

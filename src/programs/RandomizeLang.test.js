@@ -210,7 +210,7 @@ describe('scheduleBlocks', () => {
     for (let i = 0; i < 20; i++) expect(evalContentsS(text)).toStrictEqual(first)
   })
 
-  test('a quota puts the tickets short of it first, the furthest behind first, and the met ones last behind a VictoryLap card', () => {
+  test('a quota puts the tickets short of it first, the furthest behind first, and the met ones last', () => {
     const now = Date.now()
     const day = 24 * 60 * 60 * 1000
     const review = (time, minutes) => ({ time, length: minutes * 60 * 1000, accepted: true })
@@ -234,7 +234,7 @@ describe('scheduleBlocks', () => {
     `.replaceAll(/^ */mg, '')
 
     const lines = evalContentsMem(text, memory)[0]
-    expect(lines.map(l => l.key)).toStrictEqual(['t4', 't2', 't1', 'VictoryLap', 't3', 't5'])
+    expect(lines.map(l => l.key)).toStrictEqual(['t4', 't2', 't1', 't3', 't5'])
   })
 
   test('digits without dash are part of name', () => {
