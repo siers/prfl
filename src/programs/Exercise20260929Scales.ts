@@ -1,6 +1,6 @@
 import { identity } from "lodash";
 import { pipe } from "../lib/Function";
-import { findMajor, parseNote, renderSheet } from "../lib/ToneLib";
+import { enharmonics, findMajor, Note, parseNote, renderSheet, semi } from "../lib/ToneLib";
 import { positionsForKey } from "../lib/ToneLibViolin";
 import { pick, shuffleArray } from "../lib/Random";
 import { transpose } from "../lib/Array";
@@ -13,6 +13,7 @@ export function gen(fieldsIn: any = undefined) {
   const flip = ((fields.flip || []).at(0) || '') as string
   const scramble = ((fields.scramble || []).at(0) || '') as string
   const pos = ((fields.pos || []).map((x: string) => parseInt(x) - 1).at(0) || 0) as number
+  const spelling = ((fields.spelling || []).at(0) || '') as string
 
   const psAll = positionsForKey(findMajor(parseNote(key)!)!)
 
@@ -30,5 +31,16 @@ export function gen(fieldsIn: any = undefined) {
     scramble.match(/hor/) ? a => transpose(transpose(a).map(shuffleArray)) : identity,
   )
 
-  return ps.map(p => p.map(n => renderSheet(n, 16)).join(' ')).join(' | ')
+  return ps.map(p => p.map(n => renderSheet(respell(n, spelling), 16)).join(' ')).join(' | ')
+}
+
+// `#`: every note spelled with alter >= 0, `b`: with alter <= 0, keeping its pitch — any
+// key fits, though its letters come out wrong (Gb major with `#` is F# G# A# B C# D# F).
+// `rand#b` takes `#` or `b` at random per note. Anything else (`♮`) leaves the key's own
+// spelling, to compare against.
+export function respell(n: Note, spellingIn: string): Note {
+  const spelling = spellingIn == 'rand#b' ? pick(['#', 'b']) : spellingIn
+  const allowed = (alter: number) => spelling == '#' ? alter >= 0 : spelling == 'b' ? alter <= 0 : true
+  if (allowed(n.alter)) return n
+  return enharmonics(semi(n)).find(e => allowed(e.alter))!
 }

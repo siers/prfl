@@ -19,6 +19,7 @@
 ::FindAllVln: [allKeys()] [ss(`GDAE`)]:computed
 ::FindAllVln2: [shuffle(range(40, 40+11).map(s => ToneLib.render(pick(ToneLib.enharmonics(s)),false)))]
 ::PositionSearch: [allKeys()]key:show-1:inline:nonrotated:covered [ss(`1234567`)]pos:show-1:inline:covered [ss(`seqBlocks mixBlocks`)]blocks:show-1:inline [ss(`norm ver rand`)]scramble:show-1:inline [ss(`fw bw rand`)]flip:show-1:inline #br [ExScales.gen(fields)]sheet:hide:computed
+::PositionSearchSharpFlat: [allKeys()]key:show-1:inline:nonrotated:covered [ss(`1234567`)]pos:show-1:inline:covered [ss(`seqBlocks mixBlocks`)]blocks:show-1:inline [ss(`norm ver rand`)]scramble:show-1:inline [ss(`fw bw rand`)]flip:show-1:inline [ss(`♮ # b rand#b`)]spelling:show-1:inline #br [ExScales.gen(fields)]sheet:hide:computed
 ::BassAgainstStatic: [allKeys()]:show-1 against [allKeys()]:stable:computed
 # BowDistribution
 -=- BowDistribution #unscheduled
@@ -136,7 +137,7 @@ UnisonShifts: [ss(`GDAE`)] +[ss(`3 4 5 6 7`)]sem
 -=- VibratoTasks
 Vibrato: [ss(`12345678`)]:computed [zipT(zipT(...divide(frets(10), 4).map(shuffle)).map(shuffle).flat(), shuffleX(ss(`↑↓↑↓`), 4)).map(x=>x.join(''))]:show-4 spitze narrow [metroS(42, 4)]metro:show-1:inline [`14f`]nextDisable:hide
 -=- RecognitionTasks
-ToneDiff, Directions, FindAllVln, FindAllVln2, PositionSearch, FretSearch, ExtendedIntervalsSheet, BassAgainstStatic
+ToneDiff, Directions, FindAllVln, FindAllVln2, PositionSearch, PositionSearchSharpFlat, FretSearch, ExtendedIntervalsSheet, BassAgainstStatic
 ExtendedIntervals: [ss(`3-3, 3-2, 3-1, 3=0, 3+1, 3+2, 3+3, 4-3, 4-2, 4-1, 4=0, 4+1, 4+2, 4+3`)]
 ChromaticSpelling: [chromaticCards()]:show-1:maxlen-200
 ChromaticSheet: [chromaticSheets()]runs:hide [fields.runs.at(0)]sheet:computed:hide
