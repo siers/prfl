@@ -2,16 +2,30 @@ import { directRangeClamp, zipWithIndex } from './Array'
 import { Picker } from 'bentools-picker'
 
 export function randInt(from: number, to: number) {
-  return from + Math.floor(Math.random() * (to - from + 1))
+  return randIntWith(from, to, Math.random)
 }
 
 export function pick<A>(array: A[]): A {
-  return array[randInt(0, array.length - 1)]
+  return pickWith(array, Math.random)
 }
 
 export function shuffleArray<A>(array: A[]) {
+  return shuffleArrayWith(array, Math.random)
+}
+
+// The above with a given `random` in place of Math.random, e.g. `seededRandom(n)` for a
+// fixed sequence. Separate, so the plain ones stay safe to pass to `.map`.
+export function randIntWith(from: number, to: number, random: () => number) {
+  return from + Math.floor(random() * (to - from + 1))
+}
+
+export function pickWith<A>(array: A[], random: () => number): A {
+  return array[randIntWith(0, array.length - 1, random)]
+}
+
+export function shuffleArrayWith<A>(array: A[], random: () => number) {
   for (var i = array.length - 1; i > 0; i--) {
-    var j = Math.floor(Math.random() * (i + 1))
+    var j = Math.floor(random() * (i + 1))
     var temp = array[i]
     array[i] = array[j]
     array[j] = temp

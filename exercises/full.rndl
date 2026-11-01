@@ -20,6 +20,7 @@
 ::FindAllVln2: [shuffle(range(40, 40+11).map(s => ToneLib.render(pick(ToneLib.enharmonics(s)),false)))]
 ::PositionSearch: [allKeys()]key:show-1:inline:nonrotated:covered [ss(`1234567`)]pos:show-1:inline:covered [ss(`seqBlocks mixBlocks`)]blocks:show-1:inline [ss(`norm ver rand`)]scramble:show-1:inline [ss(`fw bw rand`)]flip:show-1:inline #br [ExScales.gen(fields)]sheet:hide:computed
 ::PositionSearchSharpFlat: [allKeys()]key:show-1:inline:nonrotated:covered [ss(`1234567`)]pos:show-1:inline:covered [ss(`seqBlocks mixBlocks`)]blocks:show-1:inline [ss(`norm ver rand`)]scramble:show-1:inline [ss(`fw bw rand`)]flip:show-1:inline [ss(`♮ # b rand#b opp`)]spelling:show-1:inline #br [ExScales.gen(fields)]sheet:hide:computed
+::PositionChromatics: [ss(`GD DA AE ALL`)]string:show-1:inline:nonrotated [s(`1a 1b 2a 2b 3a 3b 4 5a 5b 6a 6b 7`)]position:show-1:inline:nonrotated [ss(`forwards backwards dirRand`)]dir:show-1:inline:nonrotated [ss(`01`)]flip:hide [ExPositionChromatics.gen(fields)]sheet:computed:hide
 ::BassAgainstStatic: [allKeys()]:show-1 against [allKeys()]:stable:computed
 # BowDistribution
 -=- BowDistribution #unscheduled
@@ -62,6 +63,8 @@ S-3oc: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: '
 S-3ocSuper: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'holes skips' })]
 S-3ocNear: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia,', modulations: '-1, +1, +6, sub' })]
 S-Pos: [keyz]key:freeze:inline [ss(`1234567`)]:computed [`s 28r`]next
+S-PosBlues: [keyz]key:freeze:inline [ss(`1234567`)]:computed [`s 28r`]next
+S-PosConnect: [keyz]key:freeze:inline [ss(`12 13 14 15 23 24 25 26 34 35 36 37`).map(maybeReverse)]
 S-Direction
 S-String: [keyz]key:freeze [ss(`G D A E`)]string:show-1:inline [s(`-4321, -421, -321, 1233-4, -1, -1-2`)]inventory:show-1:nonrotated:inline [stringShiftsFingered(fields.key.at(0), fields.string.at(0), fields.inventory.at(0))]:computed:show-1:inline add 4 notes
 S-Pos-Chrom: [zipLongest(keys(), ss(`↑↓`))] [ss(`triads 4ads 6bdom`)] [ss(`base inv1 inv2`)] [ss(`straight flips`)] [ss(`p1,p2a,p2b,p3a,p3b,p4,p5a,p5b,p6a,p6b,p7`)] [metroS(50, 8)]metro:show-1:inline
@@ -71,6 +74,7 @@ S-Cue2: with vibrato
 A-3oc: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia pent sus2 sus4' })]
 A-3ocTritones: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: '2m 2M 3m 3M 4' })]
 A-3ocDims: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dim- dim dim+' })]
+S-Direction
 ::DblStops: [keyz]:freeze [ss(`thirds fourths sixths octaves tenths harm unisons`)] [zipLongest(ss(`DAE`), ':', ss(`0+H-W+H, 0+W-H`), ss(`1234`))]
 # dia chr arp hm mm +1 -1 +6 sub wT wD pos
 # arps don’t have: positions, chromatics, arps have
@@ -107,6 +111,7 @@ CarlosCues::CueCarlos2: LH sufficient force on the string
 CarlosCues::CueCarlos4: Piano: LH strong, RH: light, resonant
 CarlosCues::CueCarlos5: Detache: almost perfectly equal n/v
 CarlosCues::CueCarlos6: Bent knees
+CarlosCues::CueCarlos7: Count Accidental String Touches
 # Warmups
 -=- Strokes
 AsymDistr: [zipLongest(zipLongest(ss(`GDAE`), ss(`(GD) (DA) (AE)`), ss(`G/D D/G D/A A/D A/E E/A`)).flatMap(x=>shuffle(x)),  ss(`↑↓↑↓`)).map(x=>x.join(``))] 2+1 [metroS(60, 20)]metro:show-1:inline
@@ -137,7 +142,7 @@ UnisonShifts: [ss(`GDAE`)] +[ss(`3 4 5 6 7`)]sem
 -=- VibratoTasks
 Vibrato: [ss(`12345678`)]:computed [zipT(zipT(...divide(frets(10), 4).map(shuffle)).map(shuffle).flat(), shuffleX(ss(`↑↓↑↓`), 4)).map(x=>x.join(''))]:show-4 spitze narrow [metroS(42, 4)]metro:show-1:inline [`14f`]nextDisable:hide
 -=- RecognitionTasks
-ToneDiff, Directions, FindAllVln, FindAllVln2, PositionSearch, PositionSearchSharpFlat, FretSearch, ExtendedIntervalsSheet, BassAgainstStatic
+ToneDiff, Directions, FindAllVln, FindAllVln2, PositionSearch, PositionSearchSharpFlat, PositionChromatics, FretSearch, ExtendedIntervalsSheet, BassAgainstStatic
 ExtendedIntervals: [ss(`3-3, 3-2, 3-1, 3=0, 3+1, 3+2, 3+3, 4-3, 4-2, 4-1, 4=0, 4+1, 4+2, 4+3`)]
 ChromaticSpelling: [chromaticCards()]:show-1:maxlen-200
 ChromaticSheet: [chromaticSheets()]runs:hide [fields.runs.at(0)]sheet:computed:hide
@@ -174,14 +179,21 @@ Elgar
 Gregson
 # Jazz 
 -=- jazz-piece
-basics: [shuffle(comb(`BCM`, 2)).map(c=>c.join(``)).concat(s(`Drop Locked B+Quarters Foot13 Foot24`))]
+# also, Bass, Comp(rootless), Melody, Guides (37s), Shells (17, 13)
+basics: [shuffle(comb(`BCMGS`, 2)).map(c=>c.join(``)).concat(s(`Drop Locked B+Quarters Foot13 Foot24`))]
 recall: [ss(`bass linear 37 73 thirds letters`)]
 melody: [ss(`connect linear`)]
-comp-sketch: [ss(`tension-points 25 licks tonics chromatics highlight altered mysterious highlight rewrite`)]
+comp-sketch: [ss(`backwards tension-points 25s highlight`)]
+# ideas: rewrite, highlight
+# implementation details: 25s, altered, chromatics
+# moods: mysterious altered
 shoehorn: [ss(`subs lyddom chromatics diminished nurbles enclosures lick`)]
 brush: [ss(`cut-descending, zigzags, interleaved, 3b, approach, static-linear-interleave, straight-16, double-time-nurble`)]
 -JazzViolin
 # cells: [shuffle(perm(s('1235'))).map(x=>x.join(''))]:show-4
+-=- JustYouJustMe
+{scheduleBlocks(`JYJM:jazz-piece`)}
+FB-head
 -=- FiveBrothers
 {scheduleBlocks(`FB:jazz-piece`)}
 FB-head
@@ -266,6 +278,7 @@ Problem-25s: find missing on violin min/maj [allKeys()]
 Dominants: play the melody [allKeys()] 
 Problem-HalfDim: piano, doms, chunk [ss(`2 3 4 5 6b 7b 7 1#`)]:show-1 [allKeys()]:show-1
 Problem-DomMinMaj: [allKeys()]:inline, start [ss(`min maj`)]:inline
+Problem-MovingFourthVoicings: [zipLongest(allKeysMinMaj(), ss(`1234567`), ss(`↑↓`)).map(x=>x.join(` `))]:show-1
 # Problem-SentimentalMood: comp
 # enclosures: [jazzKeysPlain] [ss(`1234567`)]
 # altered: [jazzKeysPlain] [ss(`1234567`)]
@@ -306,14 +319,14 @@ PositionSearch
 GluckMelodie, Kayser
 -=- focus2
 JMB, JKBL, TRN
-Maple, AllThYouAre, JazzProblems, VL-Problems*
+Maple, JustYouJustMe, JazzProblems, VL-Problems*
 Standards, Singing
 VL: for violin
 ProcureNewTunes, Physio
 # Main
 -=- warmup
 CarlosCues*, ThirdsPolyrhythm, Flesch
-RecognitionTasks [`30m/week`]quota, BowingTasks [`30m/week`]quota, ContactPoint [`30m/week`]quota, StartPlayingSmooth, FrameExercises [`30m/2weeks`]quota, warmup-key-tasks*
+RecognitionTasks [`30m/week`]quota, BowingTasks [`30m/week`]quota, ContactPoint [`15m/week`]quota, StartPlayingSmooth, FrameExercises [`15m/2weeks`]quota, warmup-key-tasks*
 # ShiftingTasks
 -=- focuses
 warmup*, ScalesRecord, focus1*, focus2*
