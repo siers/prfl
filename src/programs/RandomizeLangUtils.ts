@@ -584,12 +584,13 @@ export function extendedIntervals(bars: number = 8, low: string = 'g3', high: st
   }).join(' | '))
 }
 
-// Chromatic runs from G3–A6 by default: a start and the 11 notes after it, up or down to
-// the note before its octave. Each note's spelling is a `balanceWeighted` pick among
+// Chromatic runs from G3–A6 by default: a start and the notes after it, up or down to
+// the note before its octave (`octaves` octaves). Each note's spelling is a `balanceWeighted` pick among
 // those its pitch has, balanced within the run — a G's forced n counts too, so the signs
 // even out. Directions come from `shuffleX(\`uudd\`)`, so up and down even out too.
-function chromaticRuns(n: number, baseline: number, low: string, high: string): { up: boolean, run: Spelled[] }[] {
+function chromaticRuns(n: number, baseline: number, low: string, high: string, octaves: number = 1): { up: boolean, run: Spelled[] }[] {
   const [lowS, highS] = [semi(ToneLib.parseNote(low)!), semi(ToneLib.parseNote(high)!)]
+  const span = 12 * octaves - 1
 
   return shuffleX('uudd', Math.ceil(n / 4)).slice(0, n).map(direction => {
     const up = direction == 'u'
@@ -599,7 +600,7 @@ function chromaticRuns(n: number, baseline: number, low: string, high: string): 
       stats = next
       return choice
     }
-    return { up, run: chromaticRun(up ? randInt(lowS, highS - 11) : randInt(lowS + 11, highS), up, choose) }
+    return { up, run: chromaticRun(up ? randInt(lowS, highS - span) : randInt(lowS + span, highS), up, choose, octaves) }
   })
 }
 
@@ -617,9 +618,10 @@ export function chromaticCards(n: number = 12, baseline: number = 0.125, low: st
   ])
 }
 
-// Chromatic runs (`chromaticRuns`) as sheets to read off the staff: `c'4 cis'4 d'4 ees'4 | …`.
-export function chromaticSheets(n: number = 12, baseline: number = 0.125, low: string = 'g3', high: string = 'a6'): string[] {
-  return chromaticRuns(n, baseline, low, high).map(({ run }) =>
+// Chromatic runs (`chromaticRuns`) as sheets to read off the staff, two octaves by
+// default: `c'4 cis'4 d'4 ees'4 | …`, 6 bars of 4.
+export function chromaticSheets(n: number = 12, baseline: number = 0.125, low: string = 'g3', high: string = 'a6', octaves: number = 2): string[] {
+  return chromaticRuns(n, baseline, low, high, octaves).map(({ run }) =>
     _.chunk(run.map(s => ToneLib.renderSheet(s.note)), 4).map(bar => bar.join(' ')).join(' | '))
 }
 

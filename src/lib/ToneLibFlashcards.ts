@@ -173,10 +173,10 @@ export function spellings(target: number): Spelled[] {
   }))
 }
 
-// `start` and the 11 notes after it, up or down to the note before its octave; `choose`
-// picks each one's spelling from those it has.
-export function chromaticRun(start: number, up: boolean, choose: (target: number, available: Spelling[]) => Spelling): Spelled[] {
-  return directRange(0, 11).map(step => {
+// `start` and the notes after it, up or down to the note before its octave (or, with
+// `octaves`, before that many octaves); `choose` picks each one's spelling from those it has.
+export function chromaticRun(start: number, up: boolean, choose: (target: number, available: Spelling[]) => Spelling, octaves: number = 1): Spelled[] {
+  return directRange(0, 12 * octaves - 1).map(step => {
     const target = start + (up ? step : -step)
     const available = spellings(target)
     const spelling = choose(target, available.map(s => s.spelling))

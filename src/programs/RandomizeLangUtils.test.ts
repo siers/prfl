@@ -613,11 +613,15 @@ test('chromaticCards stays within G3–A6', () => {
   expect(Math.max(...notes)).toBeLessThanOrEqual(high)
 })
 
-test('chromaticSheets: each run as three bars of four quarters', () => {
-  const sheets = chromaticSheets(20)
-  expect(sheets.length).toBe(20)
+test('chromaticSheets: two octaves, six bars of four quarters, within G3–A6', () => {
+  const sheets = chromaticSheets(100)
+  expect(sheets.length).toBe(100)
+  const [low, high] = [ToneLib.semi(ToneLib.parseNote('g3')!), ToneLib.semi(ToneLib.parseNote('a6')!)]
   sheets.forEach(sheet => {
-    expect(sheet.split(' | ').map(bar => bar.split(' ').length)).toStrictEqual([4, 4, 4])
+    expect(sheet.split(' | ').map(bar => bar.split(' ').length)).toStrictEqual([4, 4, 4, 4, 4, 4])
+    const semis = parseSheet(sheet).measures.flat().map(n => ToneLib.semi(n.note!))
+    expect(Math.abs(semis.at(-1)! - semis[0])).toBe(23)
+    semis.forEach(s => { expect(s).toBeGreaterThanOrEqual(low); expect(s).toBeLessThanOrEqual(high) })
   })
 })
 
