@@ -15,25 +15,25 @@ import _ from 'lodash'
  *    4, 2nd,           2b,      F#
  *    5, 3rd,           3a,      G
  *    6, high 3rd,      3b,      G#
- *    7, 4th,           4a,      A
- *    8, low 5th,       4b,      A#/Bb
- *    9, 5th,           5a,      B
- *   10, low 6th,       5b,      C
- *   11, 6th,           6a,      C#
- *   12, 7th,           6b,      D
+ *    7, 4th,           4,      A
+ *    8, low 5th,       5a,      A#/Bb
+ *    9, 5th,           5b,      B
+ *   10, low 6th,       6a,      C
+ *   11, 6th,           6b,      C#
+ *   12, 7th,           7,      D
  *
- *   13, 8th,           7a,      D#/Eb
- *   14, ,              7b,      E
- *   15, 9th,           8a,      F
- *   16, 10th,          8b,      F#
- *   17, ,              9a,      G
- *   18, 11th,          9b,      G#
- *   19, 12th,          10a,     A
- *   20, ,              10b,     A#/Bb
- *   21, 13th,          11a,     B
- *   22, ,              11b,     C
- *   23, 14th,          12a,     C#
- *   24, 15th,          12b,     D
+ *   13, 8th,                    D#/Eb
+ *   14, ,                       E
+ *   15, 9th,                    F
+ *   16, 10th,                   F#
+ *   17, ,                       G
+ *   18, 11th,                   G#
+ *   19, 12th,                   A
+ *   20, ,                       A#/Bb
+ *   21, 13th,                   B
+ *   22, ,                       C
+ *   23, 14th,                   C#
+ *   24, 15th,                   D
  *
  *   Note that there is only one fourth position in this case.
  */
