@@ -70,8 +70,10 @@ S-String: [keyz]key:freeze [ss(`G D A E`)]string:show-1:inline [s(`-4321, -421, 
 S-Pos-Chrom: [zipLongest(keys(), ss(`↑↓`))] [ss(`triads 4ads 6bdom`)] [ss(`base inv1 inv2`)] [ss(`straight flips`)] [ss(`p1,p2a,p2b,p3a,p3b,p4,p5a,p5b,p6a,p6b,p7`)] [metroS(50, 8)]metro:show-1:inline
 S-Cue1: play in positions with finger restrictions [zipLongestShuf(...shuffle(range(1,4).map(n => shuffle(perm(`1234`, n).map(p=>p.join(``))))).map(x=>\[...x\])).flat()]
 S-Cue2: with vibrato
+ChromaticSlide: [ExChromaticSlide.slides(shuffleX(`GDAE`, 4))]:show-4
 -=- Arps3
-A-3oc: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia pent sus2 sus4' })]
+A-3oc: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia' })]
+A-3ocSuper: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia pent sus2 sus4' })]
 A-3ocTritones: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: '2m 2M 3m 3M 4' })]
 A-3ocDims: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dim- dim dim+' })]
 S-Direction
@@ -83,7 +85,7 @@ S-Direction
 -=- keys
 {keyz}
 -=- warmup-key
-Scales3 [`1h/4days`]quota, Arps3 [`1h/4days`]quota
+Scales3 [`30m/4days`]quota, Arps3 [`30m/4days`]quota
 -=- warmup-key-tasks
 {zipT(...keyz.map(key => blockLines('warmup-key'))).flat()}
 # Piece Implementations
@@ -113,6 +115,10 @@ CarlosCues::CueCarlos5: Detache: almost perfectly equal n/v
 CarlosCues::CueCarlos6: Bent knees
 CarlosCues::CueCarlos7: Count Accidental String Touches
 # Warmups
+-=- RhythmicalChains
+OffsetsInto8SubDiv: [ss(`1 2 3 4 5 6 7`)]:show-1
+Chains7Of4: [ss(`0+7 1+7 2+7 3+7 4+7 5+7 6+7 7+7`)]:show-1
+ChainsAgainst4: [ss(`3 5 6 7 8`)]:show-1
 -=- Strokes
 AsymDistr: [zipLongest(zipLongest(ss(`GDAE`), ss(`(GD) (DA) (AE)`), ss(`G/D D/G D/A A/D A/E E/A`)).flatMap(x=>shuffle(x)),  ss(`↑↓↑↓`)).map(x=>x.join(``))] 2+1 [metroS(60, 20)]metro:show-1:inline
 Ta-tada: over scale
@@ -222,6 +228,14 @@ SYMD-head
 -=- JustFriends
 {scheduleBlocks(`JF:jazz-piece`)}
 JF-head
+-=- HoneySuckleRose
+{scheduleBlocks(`HSR:jazz-piece`)}
+-=- Swing48
+{scheduleBlocks(`S48:jazz-piece`)}
+-=- DouceAmbiance
+{scheduleBlocks(`DA:jazz-piece`)}
+-=- TeaForTwo
+{scheduleBlocks(`TFT:jazz-piece`)}
 --- 25s-Subs
 25s-Subs: resolve to other dominant
 25s-OutsideNotes: name [pickKeysShuf().flat()]
@@ -245,8 +259,8 @@ VL-MinThird: [allKeys()] [ss(`fw bw`)]
 VL-P2: TD: ton to dom(+-1c) [allKeys()]
 VL-P3: I-IVd: [allKeys()] [ss(`2th 5th`)] [ss(`4673 7346`)]
 VL-P4: I-2bm: [allKeys()] [ss(`2th 5th`)] [ss(`fw bw`)]
--=- VL-Problems
 VL-P1: 25-comp: recall 5 minor voicings, then switch [allKeys()] [ss(`2th 5th`)] 
+-=- VL-Problems
 -=- Standards
 AllOfMe
 ILoveYou
@@ -256,6 +270,12 @@ JustFriends
 # WhenFallLove
 # MomentsNotice
 LazyBird
+-=- JazzWorkshop
+HoneySuckleRose
+Swing48
+DouceAmbiance
+TeaForTwo
+JustYouJustMe
 -=- JazzViolin
 Problem-ListGhostsUntilSimilar
 ghost: [ExBowedTies.gen()]sheet:hide
@@ -295,7 +315,7 @@ Problem-25-alt-2b: [allKeys()]
 Problem-25-alt-2b3b: [allKeys()]
 VL-Sub
 S-Pos-Alt: [keyz]key:freeze:inline [ss(`1234567`)]:computed [`s 28r`]next
--=- Singing
+-=- Voice
 Wiegenlied: sing
 ToEdith: [ss(`memorize, text-phrases, metro-pronun, diphtongs`)]
 Breath: 4 out, (4 in / 2 in)
@@ -314,25 +334,28 @@ ThrowRightArm: [zipLongest(ss(`H0 H45 H90`), `:`, ss(`V0 V45 V90 V135 V180`)).ma
 GluckBar1, FSRS-Test20261019
 Altered [`30m/2d`]quota
 Problem-AllOpen: [zipLongestShuf(shuffle(allKeysMinMaj()), `:`, ss(`5, 6, 64`))]:show-4
-PositionSearch
+# PositionSearch
 -=- focus1
 GluckMelodie, Kayser
 -=- focus2
 JMB, JKBL, TRN
-Maple, JustYouJustMe, JazzProblems, VL-Problems*
-Standards, Singing
-VL: for violin
-ProcureNewTunes, Physio
+# Maple, 
+Voice: learn the accomp
+JazzWorkshop
+# JazzProblems, VL: for violin
+# Standards, Physio
 # Main
 -=- warmup
-CarlosCues*, ThirdsPolyrhythm, Flesch
-RecognitionTasks [`30m/week`]quota, BowingTasks [`30m/week`]quota, ContactPoint [`15m/week`]quota, StartPlayingSmooth, FrameExercises [`15m/2weeks`]quota, warmup-key-tasks*
+CarlosCues*, ThirdsPolyrhythm
+# , Flesch
+RecognitionTasks [`30m/week`]quota, BowingTasks [`15m/week`]quota, ContactPoint [`15m/week`]quota, StartPlayingSmooth, FrameExercises [`15m/2weeks`]quota, warmup-key-tasks*
+RhythmicalChains [`10m/2weeks`]quota
 # ShiftingTasks
 -=- focuses
 warmup*, ScalesRecord, focus1*, focus2*
 -=- reminders
-R-JKBL: #br fast sections seriously under tempo
-R-TRN: #br a bunch of places fucked
+# R-JKBL: #br fast sections seriously under tempo
+# R-TRN: #br a bunch of places fucked
 # R-Composition: #br nr1
 -=-
 reminders*
