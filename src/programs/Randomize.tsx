@@ -13,7 +13,7 @@ import { linearSeekPast } from './LinearSeek.ts'
 import { DeckCursor, Decks, DEFAULT_DECK, deckItems, deckGet } from './Decks.ts'
 import { Synth, unlockAudio } from './Synth.tsx'
 import SheetOSMD from './SheetOSMD.tsx'
-import TypeField from './Typer.tsx'
+import TypeField, { Typing } from './Typer.tsx'
 import { ErrorBoundary } from 'react-error-boundary'
 import {
   Args, Metro, RState, RStateV6, RStateV7, RecalcDeps, TimerCommand,
@@ -23,6 +23,7 @@ import {
 import { SpawnMode, isSpawnable } from './RandomizeDecks.ts'
 import { findNextSubstitution, nextAction, parseNextSteps } from './RandomizeNext.ts'
 import { useWipe } from './SwipeHandlers.tsx'
+import { burstEmojiNotif } from './Burst.tsx'
 import { DrivePicker } from './DrivePicker.tsx'
 import { DriveFile, fetchFileText } from '../lib/GoogleDrive.ts'
 
@@ -48,6 +49,8 @@ function Randomize(controls: any): JSX.Element {
   const [switcherOpen, setSwitcherOpen] = useState(false)
   // Clicking the sheet swaps the whole UI for the slim sheet view.
   const [sheetFocus, setSheetFocus] = useState(false)
+  // Bumped by 🔄 so the typer starts over even when the re-roll keeps its text.
+  const [typerRound, setTyperRound] = useState(0)
 
   const state: RState = controls.state || defaultState // this is no longer possibly any, so there are a lot of question marks still scattered around
   const stateVersion = state && state.version || 0
@@ -161,7 +164,12 @@ function Randomize(controls: any): JSX.Element {
 
     const action = nextAction(items[currentIndex])
     if (action === 'f') recalc({ item: { regenerate: 'next' } })
-    if (action === 'r') recalc({ item: { regenerate: 'new' } })
+    if (action === 'r') reroll()
+  }
+
+  function reroll() {
+    setTyperRound(r => r + 1)
+    recalc({ item: { regenerate: 'new' } })
   }
 
   function newText(text: string) {
@@ -322,7 +330,7 @@ function Randomize(controls: any): JSX.Element {
           // `hide` feeds the sheet/image displays without printing the value.
           if (tag && isHidden(subst!)) return null
           const TagName = string || (subst && isInline(subst)) ? 'span' : 'div'
-          const fontFamily = subst && (monospace(subst) || isTyped(subst)) ? { fontFamily: 'monospace' } : {}
+          const fontFamily = subst && monospace(subst) ? { fontFamily: 'monospace' } : {}
           const fontSize = isCurrent ? string ? '2rem' : '1.5rem' : ''
 
           // `link` turns each value into its own link; the brackets around them
@@ -379,7 +387,7 @@ function Randomize(controls: any): JSX.Element {
           {
             showCheckmark ? <>✅</> : <>
               {renderContentWithTags(item, isCurrent)}
-              {showReeval && <a className="pl-3 select-none" onClick={() => recalc({ item: { regenerate: 'new' } })}>🔄</a>}
+              {showReeval && <a className="pl-3 select-none" onClick={reroll}>🔄</a>}
               {showReeval && <a className="pl-3 select-none" onClick={() => recalc({ item: { regenerate: 'next' } })}>⏩</a>}
               {showSpawn && <a className="pl-3 select-none" title="spawn zipped deck" onClick={e => { e.stopPropagation(); spawn('zip') }}>⛓️</a>}
               {showSpawn && <a className="pl-3 select-none" title="spawn cartesian deck" onClick={e => { e.stopPropagation(); spawn('cartesian') }}>🧬</a>}
@@ -428,6 +436,13 @@ function Randomize(controls: any): JSX.Element {
 
   function itemReview() {
     recalc({ item: { reviewed: true, done: true, bury: false } })
+  }
+
+  // A key has no swipe to burst the ✅ on, so it bursts here. A finished
+  // typing passage also records its speed and typing time on the card.
+  function itemReviewBurst(typing: Typing | null = null) {
+    burstEmojiNotif('✅')
+    recalc({ item: { reviewed: true, done: true, bury: false, ...(typing && { typing }) } })
   }
 
   // A review that also opts the card into FSRS scheduling. Only the opt-in
@@ -583,12 +598,15 @@ function Randomize(controls: any): JSX.Element {
   }
 
   // Typer block, sibling of sheetDisplay: the first `type`-flagged field becomes
-  // the passage. Keyed by the text so a re-roll starts a fresh passage.
+  // the passage. Keyed by the text and 🔄's round, so a re-roll always starts
+  // the passage afresh. Typing starts the card's timer; Enter accepts the card
+  // like ✅.
   function typeDisplay(tags: Substitution[]) {
     const typed = tags.find(isTyped)
     if (!typed) return null
     const text = interpolateSubtToStringPlain(typed.contents)
-    return <TypeField key={text} text={text} />
+    const onStart = () => { if (!localTimer?.running) modifyTimer('start') }
+    return <TypeField key={`${typerRound}:${text}`} text={text} onStart={onStart} onEnter={itemReviewBurst} />
   }
 
   // `scale` picks a built-in generator, `sheet` carries serialized notation.
@@ -617,7 +635,7 @@ function Randomize(controls: any): JSX.Element {
     return <div className="w-[100dvw] flex-grow flex flex-col select-none">
       <div className="w-full shrink-0 pt-2 text-center text-wrap rendered-item current-item">
         {item && renderContentWithTags(item, true)}
-        <a className="pl-3" onClick={() => recalc({ item: { regenerate: 'new' } })}>🔄</a>
+        <a className="pl-3" onClick={reroll}>🔄</a>
         <a className="pl-3" onClick={() => recalc({ item: { regenerate: 'next' } })}>⏩</a>
       </div>
 

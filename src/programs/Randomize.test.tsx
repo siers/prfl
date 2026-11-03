@@ -294,11 +294,11 @@ describe('Randomize — link tag', () => {
 describe('Randomize — type flag', () => {
   const TYPED = "-=-\nQuote [`the  quick   brown fox `]q:type\nnext"
 
-  test('the passage renders under the cards, whitespace collapsed to single spaces', () => {
+  test('the passage renders under the cards, not on the card, whitespace collapsed to single spaces', () => {
     const { container } = setupExecuting(TYPED)
     expect(container.querySelector('div.current-item .typer')).toBe(null)
     expect(container.querySelector('.typer .smooth-line')!.textContent).toBe('the quick brown fox')
-    expect(currentItemText(container)).toBe('Quote [the  quick   brown fox ]🔄⏩')
+    expect(currentItemText(container)).toBe('Quote 🔄⏩')
   })
 
   test('typing a word and its space marks it correct and clears the box', () => {
@@ -310,6 +310,51 @@ describe('Randomize — type flag', () => {
 
     expect(input.value).toBe('')
     expect(container.querySelector('.typer .smooth-line .correct')!.textContent).toBe('the ')
+  })
+
+  test('the first keystroke restarts a paused card timer', () => {
+    const { container, getByText, queryByText } = setupExecuting(TYPED)
+    act(() => { fireEvent.click(getByText('⏸️')) })
+    expect(queryByText('⏸️')).toBe(null)
+
+    act(() => { fireEvent.change(container.querySelector('div.typer input')!, { target: { value: 't' } }) })
+
+    expect(getByText('⏸️').textContent).toBe('⏸️')
+  })
+
+  test('a finished passage keeps the box, ignores further typing, and Enter accepts', () => {
+    const { container } = setupExecuting(TYPED)
+    const input = () => container.querySelector('div.typer input') as HTMLInputElement
+
+    for (const value of ['t', 'the', 'the ', 'q', 'quick', 'quick ', 'b', 'brown', 'brown ', 'f', 'fox'])
+      act(() => { fireEvent.change(input(), { target: { value } }) })
+    act(() => { fireEvent.change(input(), { target: { value: 'x' } }) })
+
+    expect(input().value).toBe('')
+    expect(container.querySelector('.typer .smooth-line .correct')!.textContent).toBe('the quick brown ')
+
+    act(() => { fireEvent.keyDown(input(), { key: 'Enter' }) })
+    expect(currentItemText(container)).toBe('next')
+  })
+
+  test('Enter accepts the card and moves on', () => {
+    const { container } = setupExecuting(TYPED)
+
+    act(() => { fireEvent.keyDown(container.querySelector('div.typer input')!, { key: 'Enter' }) })
+
+    expect(currentItemText(container)).toBe('next')
+  })
+
+  test('🔄 starts the passage over, even when the text stays the same', () => {
+    const { container } = setupExecuting(TYPED)
+    const input = () => container.querySelector('div.typer input') as HTMLInputElement
+    act(() => { fireEvent.change(input(), { target: { value: 'the' } }) })
+    act(() => { fireEvent.change(input(), { target: { value: 'the ' } }) })
+
+    const reroll = [...container.querySelectorAll('div.current-item a')].find(a => a.textContent === '🔄')!
+    act(() => { fireEvent.click(reroll) })
+
+    expect(container.querySelector('.typer .smooth-line .correct')!.textContent).toBe('')
   })
 
   test('clicking into the typer does not rotate the field', () => {

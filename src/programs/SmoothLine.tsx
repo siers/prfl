@@ -6,6 +6,8 @@ const SPEED_MEMORY = 3;
 // How strongly the line is pulled back towards the caret. Lower = smoother,
 // but the current word drifts further from the centre.
 const PULL = 1;
+// Once the text is finished, the seconds it takes the line's speed to fade.
+const FINISHED_FADE = 0.5;
 const STEP = 1 / 240;
 
 // Shows the text on a single line that keeps the caret near the centre. The
@@ -33,9 +35,17 @@ function SmoothLine({ children }: { children: ReactNode }) {
 
       const caret = line.querySelector<HTMLElement>(".blinker");
       const target = caret ? caret.offsetLeft : line.scrollWidth;
+      // No caret means the text is finished: no more pull, the line just
+      // slows to a stop from wherever it is.
+      const finished = !caret;
 
       if (position === null) {
         position = target;
+      } else if (finished) {
+        const dt = Math.min((now - lastTime) / 1000, 0.1);
+        acceleration = 0;
+        velocity -= (velocity * dt) / FINISHED_FADE;
+        position += velocity * dt;
       } else {
         let moved = target - lastTarget;
         let remaining = Math.min((now - lastTime) / 1000, 0.1);

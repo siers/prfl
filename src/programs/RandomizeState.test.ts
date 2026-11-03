@@ -167,6 +167,17 @@ describe('reduceRecalc — item actions', () => {
     expect(reviewsAfter({ reviewed: false, bury: true }, minutes(2))).toBeUndefined()
   })
 
+  test('a ✅ with a finished typing passage stores its wpm and typing time beside the timer', () => {
+    const s = stateOf(['a', 'b'])
+    s.session!.items![DEFAULT_DECK][0].timer = { kind: 'stopped', length: 60 * 1000, running: false }
+    const after = reduceRecalc(s, { item: { reviewed: true, done: true, typing: { wpm: 71, ms: 23500 } } }, deps({ now: 42 }))
+
+    expect(Object.fromEntries(JSON.parse(after.memory!)).cards['a']).toStrictEqual({
+      reviewed: 42, bpm: defaultBpm, wpm: 71, typingMs: 23500,
+      reviews: [{ time: 42, length: 60 * 1000, accepted: true }],
+    })
+  })
+
   test('the far → swipe opts a card into FSRS once, and reviews it', () => {
     const cardAfter = (s: RState) => Object.fromEntries(JSON.parse(s.memory!)).cards['a']
     const fsrsReview: ItemActions = { reviewed: true, done: true, fsrs: true }

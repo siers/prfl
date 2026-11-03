@@ -7,11 +7,14 @@ interface Pulse {
   progress: number;
   accuracy: number;
   time: string;
+  ms: number; // first keystroke to finish; 0 until finished
 }
 
 interface TyperProps {
   handlePulse: (stats: Pulse) => void;
   text: string;
+  onStart?: () => void;
+  onEnter?: () => void;
 }
 
 function getDisplayData(
@@ -155,7 +158,7 @@ function TextSpans({
   );
 }
 
-function Typer({ handlePulse, text }: TyperProps) {
+function Typer({ handlePulse, text, onStart, onEnter }: TyperProps) {
   const [textBoxInput, setTextBoxInput] = useState("");
   const [wordIndex, setWordIndex] = useState(0);
 
@@ -177,6 +180,7 @@ function Typer({ handlePulse, text }: TyperProps) {
 
   function startTimer() {
     if (timerRef.current) return;
+    onStart?.();
     startTimeRef.current = Date.now();
     timerRef.current = setInterval(() => {
       timeRef.current += 1;
@@ -187,6 +191,7 @@ function Typer({ handlePulse, text }: TyperProps) {
         progress: progressRef.current,
         accuracy: 0,
         time: "",
+        ms: 0,
       });
     }, 1000);
   }
@@ -209,6 +214,7 @@ function Typer({ handlePulse, text }: TyperProps) {
       progress: progressRef.current,
       time: formattedTime,
       accuracy: Math.round((text.length / keyStrokesRef.current) * 100),
+      ms: Date.now() - startTimeRef.current,
     });
   }, [handlePulse, text]);
 
@@ -227,10 +233,13 @@ function Typer({ handlePulse, text }: TyperProps) {
       progress: progressRef.current,
       time: "",
       accuracy: 0,
+      ms: 0,
     });
   }, [handlePulse]);
 
   function HandleChange(e: React.ChangeEvent<HTMLInputElement>) {
+    // Finished: the box stays for Enter, but typing on would un-finish it.
+    if (displayData.progress == 1) return;
     const value = e.target.value;
     const isCurrentWordCorrect =
       displayData.incorrectWords.length +
@@ -271,10 +280,7 @@ function Typer({ handlePulse, text }: TyperProps) {
   }
 
   return (
-    <div
-      className="typer-box"
-      style={{ display: displayData.progress == 1 ? "none" : "flex" }}
-    >
+    <div className="typer-box">
       <SmoothLine>
         <TextSpans displayData={displayData} />
       </SmoothLine>
@@ -290,13 +296,15 @@ function Typer({ handlePulse, text }: TyperProps) {
         value={displayData.progress === 1 ? "" : textBoxInput}
         onChange={HandleChange}
         // Escape hands the keyboard back to the card's next/prev keys.
-        onKeyDown={(e) => e.key === "Escape" && e.currentTarget.blur()}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") e.currentTarget.blur();
+          if (e.key === "Enter") onEnter?.();
+        }}
         onCopy={(e) => e.preventDefault()}
         onPaste={(e) => e.preventDefault()}
         onCut={(e) => e.preventDefault()}
         autoComplete="off"
         autoFocus
-        disabled={displayData.progress == 1}
       />
     </div>
   );
@@ -304,13 +312,22 @@ function Typer({ handlePulse, text }: TyperProps) {
 
 // The text arrives as one string; Typer splits words on single spaces, so a
 // newline or a double space would be a word it can never match.
-export default function TypeField({ text }: { text: string }) {
+export type Typing = { wpm: number; ms: number };
+
+// `onStart` fires on the first keystroke, `onEnter` on Enter — with the
+// passage's speed and typing time once it is finished, else null.
+export default function TypeField({ text, onStart, onEnter }: { text: string; onStart?: () => void; onEnter?: (typing: Typing | null) => void }) {
   const typed = useMemo(() => text.trim().split(/\s+/).join(" "), [text]);
   const [stats, setStats] = useState<Pulse | null>(null);
 
   return (
     <div className="typer">
-      <Typer handlePulse={setStats} text={typed} />
+      <Typer
+        handlePulse={setStats}
+        text={typed}
+        onStart={onStart}
+        onEnter={() => onEnter?.(stats?.progress == 1 ? { wpm: stats.wpm, ms: stats.ms } : null)}
+      />
       {stats && stats.wpm > 0 && (
         <div className="typer-stats">
           {stats.wpm} WPM

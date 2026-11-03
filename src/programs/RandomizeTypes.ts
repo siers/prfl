@@ -44,6 +44,8 @@ export type Review = {
 export type CardData = {
   reviewed?: number, // Date.now()
   bpm?: number,
+  wpm?: number, // the last finished `type` passage's speed
+  typingMs?: number, // and its typing time, first keystroke to finish — not the item's timer
   banned?: boolean, // starts out done wherever it shows up again
   reviews?: Review[], // oldest first
   fsrs?: number, // Date.now() of the opt-in: scheduled by FSRS from then on
@@ -54,7 +56,7 @@ export function cardMemory(memory: any): Record<string, CardData> {
 }
 
 // `review` is appended to the card's reviews.
-export function cardSet(memory: any, key: string, settings: { reviewed?: number, bpm?: number, banned?: boolean, review?: Review, fsrs?: number }) {
+export function cardSet(memory: any, key: string, settings: { reviewed?: number, bpm?: number, wpm?: number, typingMs?: number, banned?: boolean, review?: Review, fsrs?: number }) {
   const cards = cardMemory(memory)
   // Unbanning drops the flag instead of storing `banned: false`.
   const { banned, ...card } = { ...cards[key], ...(settings.banned !== undefined && { banned: settings.banned }) }
@@ -63,6 +65,8 @@ export function cardSet(memory: any, key: string, settings: { reviewed?: number,
     ...(banned && { banned }),
     ...(settings.reviewed ? { reviewed: settings.reviewed } : {}),
     ...(settings.bpm ? { bpm: settings.bpm } : {}),
+    ...(settings.wpm !== undefined ? { wpm: settings.wpm } : {}),
+    ...(settings.typingMs !== undefined ? { typingMs: settings.typingMs } : {}),
     ...(settings.review ? { reviews: [...(card.reviews || []), settings.review] } : {}),
     ...(settings.fsrs && !card.fsrs ? { fsrs: settings.fsrs } : {}),
   }

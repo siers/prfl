@@ -111,6 +111,7 @@ export type ItemActions = {
   last?: boolean,
   ban?: boolean, // false lifts a ban
   fsrs?: boolean, // opts the card into FSRS scheduling; only the first counts
+  typing?: { wpm: number, ms: number }, // a finished `type` passage, stored with the review
 }
 
 export type TimerCommand = 'start' | 'stop' | 'restart' | 'local-as-global' | 'subtract-and-restart'
@@ -327,6 +328,7 @@ export function modifyItemState(
     if (controls.reviewed === true && items[current].key)
       cardSet(memory, items[current].key, {
         reviewed: now, bpm: currentMetro,
+        ...(controls.typing && { wpm: controls.typing.wpm, typingMs: controls.typing.ms }),
         ...(length >= ACCEPTED_REVIEW_MIN_MS && { review: { time: now, length, accepted: true } }),
       })
 
