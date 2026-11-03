@@ -29,7 +29,12 @@ function App() {
   const advanceRef = useRef(null)
 
   useEffect(() => {
-    const handleKey = (e) => button(e, e.key)
+    // Keys typed into a field are text, not next/prev.
+    const handleKey = (e) => {
+      const t = e.target
+      if (t instanceof HTMLElement && (t.isContentEditable || t.matches('input, textarea, select'))) return
+      button(e, e.key)
+    }
     addEventListener('keydown', handleKey)
 
     return () => {

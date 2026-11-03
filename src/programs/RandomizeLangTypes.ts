@@ -204,6 +204,8 @@ export const linkHref = (value: string): string | null => {
   if (/^[a-z][a-z0-9+.-]*:/i.test(value)) return null
   return value.length > 0 ? `https://${value}` : null
 }
+// Renders the value as a typing passage (the ported TypeRacer typer) instead of text.
+export const isTyped = (x: Tagged): boolean => (x.tags || []).includes('type')
 export const isCutSemi = (x: Tagged): boolean => (x.tags || []).includes('cut-semi')
 // Feeds the sheet/image displays and stays re-rollable, but renders no text.
 // A `quota` field is always hidden: it's for the scheduler, not the reader.

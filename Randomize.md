@@ -466,6 +466,7 @@ back-compat alias for the same map.)
 | `covered` / `covered-xyz` | prints `[name]` (or `[xyz]`) instead of the value — which still feeds sheet/tones/image and stays re-rollable |
 | `inline` | `<span>` instead of `<div>` — stays on the same visual line |
 | `mono` | monospace |
+| `type` | a typing passage (ported from TypeRacer), shown under the cards like sheet/image: the value slides past a caret on one line as you type it into the box below. The field itself prints in monospace. Escape leaves the box so the arrow/space keys step the deck again |
 | `br` | a tag *name*, not a flag — `[…]br` or `#br` prints nothing but ends the visual line |
 | `cut-semi` | each value cut at the first `;` for display |
 | `show-N` | show the first N upcoming values — a peek at the rotation queue |

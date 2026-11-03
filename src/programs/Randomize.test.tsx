@@ -290,3 +290,34 @@ describe('Randomize — link tag', () => {
     expect(currentItemText(container)).toBe(before)
   })
 })
+
+describe('Randomize — type flag', () => {
+  const TYPED = "-=-\nQuote [`the  quick   brown fox `]q:type\nnext"
+
+  test('the passage renders under the cards, whitespace collapsed to single spaces', () => {
+    const { container } = setupExecuting(TYPED)
+    expect(container.querySelector('div.current-item .typer')).toBe(null)
+    expect(container.querySelector('.typer .smooth-line')!.textContent).toBe('the quick brown fox')
+    expect(currentItemText(container)).toBe('Quote [the  quick   brown fox ]🔄⏩')
+  })
+
+  test('typing a word and its space marks it correct and clears the box', () => {
+    const { container } = setupExecuting(TYPED)
+    const input = container.querySelector('div.typer input') as HTMLInputElement
+
+    act(() => { fireEvent.change(input, { target: { value: 'the' } }) })
+    act(() => { fireEvent.change(input, { target: { value: 'the ' } }) })
+
+    expect(input.value).toBe('')
+    expect(container.querySelector('.typer .smooth-line .correct')!.textContent).toBe('the ')
+  })
+
+  test('clicking into the typer does not rotate the field', () => {
+    const { container } = setupExecuting(TYPED)
+    const before = currentItemText(container)
+
+    act(() => { fireEvent.click(container.querySelector('div.typer input')!) })
+
+    expect(currentItemText(container)).toBe(before)
+  })
+})

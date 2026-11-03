@@ -2,7 +2,7 @@ import { renderToString } from 'react-dom/server'
 import React, { JSX, MouseEventHandler, RefObject, useEffect, useRef, useState } from 'react'
 
 import { interpolateSubtToString, interpolateSubtToStringPlain, renderLineContentWithTags } from './RandomizeLang.js'
-import { ContentOrTag, coverLabel, isCutSemi, isHidden, isInline, isLineBreak, isLink, linkHref, makeEmptyMemory, maxLen, monospace, RenderLine, Substitution } from './RandomizeLangTypes.js'
+import { ContentOrTag, coverLabel, isCutSemi, isHidden, isInline, isLineBreak, isLink, isTyped, linkHref, makeEmptyMemory, maxLen, monospace, RenderLine, Substitution } from './RandomizeLangTypes.js'
 import { CardData, UserItem, findCard } from './RandomizeTypes.js'
 import { Timer, padRight, timerLength, hm_ms, ms, hoursBetweenNow } from './Timers.ts'
 
@@ -13,6 +13,7 @@ import { linearSeekPast } from './LinearSeek.ts'
 import { DeckCursor, Decks, DEFAULT_DECK, deckItems, deckGet } from './Decks.ts'
 import { Synth, unlockAudio } from './Synth.tsx'
 import SheetOSMD from './SheetOSMD.tsx'
+import TypeField from './Typer.tsx'
 import { ErrorBoundary } from 'react-error-boundary'
 import {
   Args, Metro, RState, RStateV6, RStateV7, RecalcDeps, TimerCommand,
@@ -321,7 +322,7 @@ function Randomize(controls: any): JSX.Element {
           // `hide` feeds the sheet/image displays without printing the value.
           if (tag && isHidden(subst!)) return null
           const TagName = string || (subst && isInline(subst)) ? 'span' : 'div'
-          const fontFamily = subst && monospace(subst) ? { fontFamily: 'monospace' } : {}
+          const fontFamily = subst && (monospace(subst) || isTyped(subst)) ? { fontFamily: 'monospace' } : {}
           const fontSize = isCurrent ? string ? '2rem' : '1.5rem' : ''
 
           // `link` turns each value into its own link; the brackets around them
@@ -581,6 +582,15 @@ function Randomize(controls: any): JSX.Element {
     </div>
   }
 
+  // Typer block, sibling of sheetDisplay: the first `type`-flagged field becomes
+  // the passage. Keyed by the text so a re-roll starts a fresh passage.
+  function typeDisplay(tags: Substitution[]) {
+    const typed = tags.find(isTyped)
+    if (!typed) return null
+    const text = interpolateSubtToStringPlain(typed.contents)
+    return <TypeField key={text} text={text} />
+  }
+
   // `scale` picks a built-in generator, `sheet` carries serialized notation.
   function sheetDisplay(tags: Substitution[]) {
     const tagged = tags.filter(t => t.tag)
@@ -641,6 +651,8 @@ function Randomize(controls: any): JSX.Element {
               {sheetDisplay(items[currentIndex]?.source?.substitutions || [])}
 
               {imageDisplay(items[currentIndex]?.source?.substitutions || [])}
+
+              {typeDisplay(items[currentIndex]?.source?.substitutions || [])}
 
               {metro.opened && metroUI()}
             </div>

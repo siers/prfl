@@ -57,3 +57,31 @@ a { color: #4796e6; }
   0%   { transform: translate(-50%, -50%) scale(0.2); }
   100% { transform: translate(-50%, -50%) scale(1.4); }
 }
+
+/* typer — the `type` flag, ported from TypeRacer */
+
+.typer { display: flex; flex-direction: column; align-items: center; width: 100%; font-weight: 400; }
+.typer-box { flex-direction: column; width: 100%; gap: 0.5rem; }
+.typer .smooth-line-container {
+  width: 100vw; padding: 0.75rem 0; overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent);
+}
+.typer .smooth-line { position: relative; margin: 0; width: max-content; white-space: pre; will-change: transform; }
+.typer .smooth-line > * { font-family: monospace; position: relative; }
+.typer input {
+  align-self: center; width: min(30em, 90%); padding: 0.5rem; font-family: monospace; font-size: 1rem;
+  border: 2px solid #ccc; background: transparent; user-select: text; -webkit-user-select: text;
+}
+.typer input:focus { border-color: #888; outline: none; }
+.typer input.incorrect { background-color: #f0a3a3; }
+.typer .correct { color: #4caf50; }
+.typer .incorrect { color: #803333; background-color: #f0a3a3; }
+.typer .underline { text-decoration: underline; }
+.typer .untyped { color: black; }
+.typer .blinker::before {
+  content: ""; position: absolute; left: -1px; height: 100%; width: 2px;
+  background-color: black; border-radius: 25px;
+  animation: typer-blink 1s ease infinite; animation-delay: 1s;
+}
+@keyframes typer-blink { from, to { opacity: 1; } 50% { opacity: 0; } }
+.typer-stats { font-size: 1rem; color: #666; }
