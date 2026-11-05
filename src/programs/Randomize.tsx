@@ -597,7 +597,7 @@ function Randomize(controls: any): JSX.Element {
     </div>
   }
 
-  // Typer block, sibling of sheetDisplay: the first `type`-flagged field becomes
+  // Typer block, sibling of sheetDisplay and sized like it: the first `type`-flagged field becomes
   // the passage. Keyed by the text and 🔄's round, so a re-roll always starts
   // the passage afresh. Typing starts the card's timer; Enter accepts the card
   // like ✅.
@@ -606,7 +606,9 @@ function Randomize(controls: any): JSX.Element {
     if (!typed) return null
     const text = interpolateSubtToStringPlain(typed.contents)
     const onStart = () => { if (!localTimer?.running) modifyTimer('start') }
-    return <TypeField key={`${typerRound}:${text}`} text={text} onStart={onStart} onEnter={itemReviewBurst} />
+    return <div className="flex flex-col justify-center grow min-h-0">
+      <TypeField key={`${typerRound}:${text}`} text={text} onStart={onStart} onEnter={itemReviewBurst} />
+    </div>
   }
 
   // `scale` picks a built-in generator, `sheet` carries serialized notation.
