@@ -118,7 +118,7 @@ CarlosCues::CueCarlos7: Count Accidental String Touches
 -=- RhythmicalChains
 OffsetsInto8SubDiv: [ss(`1 2 3 4 5 6 7`)]:show-1
 Chains7Of4: [ss(`0+7 1+7 2+7 3+7 4+7 5+7 6+7 7+7`)]:show-1
-ChainsAgainst4: [ss(`3 5 6 7 8`)]:show-1
+ChainsAgainst4: [ss(`3 5 6 7 8`)]chain:show-1 on [ss(`1 2 3 4`)]:show-1 starting from [shuffle(range(1, Number(fields.chain.at(0)) - 1))]offset:computed:show-1
 -=- Strokes
 AsymDistr: [zipLongest(zipLongest(ss(`GDAE`), ss(`(GD) (DA) (AE)`), ss(`G/D D/G D/A A/D A/E E/A`)).flatMap(x=>shuffle(x)),  ss(`↑↓↑↓`)).map(x=>x.join(``))] 2+1 [metroS(60, 20)]metro:show-1:inline
 Ta-tada: over scale
