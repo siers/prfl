@@ -9,7 +9,7 @@ import {
   RState, RecalcDeps, ItemActions,
   reduceRecalc, reduceTimer, reduceSetBpm, reduceMetro, reduceMetroClick, reduceSpawn, reduceCleanSubdeck, reduceEnterDeck, reduceEnterSubdeck, hasSubdeck, liveSubdeckName, reducePopOne, reducePopTo, deckPath,
   defaultBpm, defaultState, Scheduler, itemMetroBpm, itemMetroTones, recalcMetro,
-  RStateV6, Session, migrateV5, migrateV6, migrateV7, withSession, reduceOpenPicker, reduceLoadSession, reduceDeleteSession, reduceLoadDrive, sessionStamp, resolveDecks, resolveAt, reduceRefresh, reduceNewText, reduceInsertItem,
+  RStateV6, Session, migrateV5, migrateV6, migrateV7, migrateV8, withSession, reduceOpenPicker, reduceLoadSession, reduceDeleteSession, reduceLoadDrive, sessionStamp, resolveDecks, resolveAt, reduceRefresh, reduceNewText, reduceInsertItem,
 } from './RandomizeState.ts'
 
 const keepOrder: Scheduler = items => items
@@ -167,14 +167,25 @@ describe('reduceRecalc — item actions', () => {
     expect(reviewsAfter({ reviewed: false, bury: true }, minutes(2))).toBeUndefined()
   })
 
-  test('a ✅ with a finished typing passage stores its wpm and typing time beside the timer', () => {
+  test('a ✅ with a finished typing passage stores its wpm and typing time on the review', () => {
     const s = stateOf(['a', 'b'])
     s.session!.items![DEFAULT_DECK][0].timer = { kind: 'stopped', length: 60 * 1000, running: false }
     const after = reduceRecalc(s, { item: { reviewed: true, done: true, typing: { wpm: 71, ms: 23500 } } }, deps({ now: 42 }))
 
     expect(Object.fromEntries(JSON.parse(after.memory!)).cards['a']).toStrictEqual({
-      reviewed: 42, bpm: defaultBpm, wpm: 71, typingMs: 23500,
-      reviews: [{ time: 42, length: 60 * 1000, accepted: true }],
+      reviewed: 42, bpm: defaultBpm,
+      reviews: [{ time: 42, length: 60 * 1000, accepted: true, wpm: 71, typingMs: 23500 }],
+    })
+  })
+
+  test('a ✅ on a typing passage is recorded however short its timer', () => {
+    const s = stateOf(['a', 'b'])
+    s.session!.items![DEFAULT_DECK][0].timer = { kind: 'stopped', length: 9000, running: false }
+    const after = reduceRecalc(s, { item: { reviewed: true, done: true, typing: { wpm: 90, ms: 8000 } } }, deps({ now: 42 }))
+
+    expect(Object.fromEntries(JSON.parse(after.memory!)).cards['a']).toStrictEqual({
+      reviewed: 42, bpm: defaultBpm,
+      reviews: [{ time: 42, length: 9000, accepted: true, wpm: 90, typingMs: 8000 }],
     })
   })
 
@@ -240,7 +251,7 @@ describe('reduceRecalc — eval & deck wiring', () => {
   })
 
   test('reads text/execute/hideDone from the passed state, not a stale closure', () => {
-    const s: RState = { version: 8, session: { text: '-=-\nx\ny' }, execute: true, hideDone: false }
+    const s: RState = { version: 9, session: { text: '-=-\nx\ny' }, execute: true, hideDone: false }
     const out = reduceRecalc(s, { eval: true }, deps({ hideDone: false }))
     expect(labels(out)).toStrictEqual(['x', 'y'])
     expect(out.execute).toBe(true)
@@ -403,7 +414,7 @@ describe('reduceTimer', () => {
   })
 
   test('undefined state returns the default state, no throw', () => {
-    expect(reduceTimer(undefined, 'start', null, NOW).version).toBe(8)
+    expect(reduceTimer(undefined, 'start', null, NOW).version).toBe(9)
   })
 
   test('stop/start while nested propagates up the cursorStack chain, not just the leaf', () => {
@@ -827,7 +838,7 @@ describe('defaultState eval', () => {
     expect(defaultItems.length).toBe(3)
     expect(defaultItems.map(i => i.contents).sort()).toStrictEqual(['Juggling: do it', 'Lullaby: play it', 'Squats: do it'])
     expect(out.session?.current).toStrictEqual([DEFAULT_DECK, 0])
-    expect(out.version).toBe(8)
+    expect(out.version).toBe(9)
     expect(out.session?.text).toBe(defaultState.session?.text)
   })
 })
@@ -995,7 +1006,7 @@ describe('reduceMetroClick — the `next` tag counting off the metronome', () =>
 })
 
 describe('pointers', () => {
-  const evaluated = (text: string) => reduceRecalc({ version: 8, session: { text } }, { eval: true }, deps())
+  const evaluated = (text: string) => reduceRecalc({ version: 9, session: { text } }, { eval: true }, deps())
 
   test('decks hold only keys and progress; the line lives once under its key', () => {
     const s = evaluated("-=-\nFoo: do it\nBar: do that")
@@ -1077,7 +1088,7 @@ describe('pointers', () => {
 })
 
 describe('definitions — a card without a pointer', () => {
-  const evaluated = (text: string) => reduceRecalc({ version: 8, session: { text } }, { eval: true }, deps())
+  const evaluated = (text: string) => reduceRecalc({ version: 9, session: { text } }, { eval: true }, deps())
   const contents = (s: RState) => resolveDecks(s)[DEFAULT_DECK].map(i => i.contents)
 
   test('a bare key points at the definition, wherever it is written', () => {
@@ -1139,7 +1150,7 @@ describe('definitions — a card without a pointer', () => {
       Scales3: { reviewed: now, reviews: [{ time: now - hour, length: hour, accepted: true }] },
     }]])
     const text = "-=-\nScales3 [`1h/4d`]quota, Arps3 [`1h/4d`]quota\n::Scales3: three octaves"
-    const s = reduceRecalc({ version: 8, memory, session: { text } }, { eval: true }, deps())
+    const s = reduceRecalc({ version: 9, memory, session: { text } }, { eval: true }, deps())
 
     expect(s.session!.items![DEFAULT_DECK]).toStrictEqual([
       { key: 'Scales3', done: true, dropped: 0, timer: { kind: 'stopped', length: 0, running: false } },
@@ -1196,7 +1207,7 @@ describe('definitions — a card without a pointer', () => {
 })
 
 describe('reduceRefresh', () => {
-  const evaluated = (text: string) => reduceRecalc({ version: 8, session: { text } }, { eval: true }, deps())
+  const evaluated = (text: string) => reduceRecalc({ version: 9, session: { text } }, { eval: true }, deps())
   const keys = (s: RState) => s.session!.items![DEFAULT_DECK].map(r => r.key)
 
   test('progress carries over by key, in the new text order', () => {
@@ -1254,7 +1265,7 @@ describe('reduceRefresh', () => {
 })
 
 describe('reduceNewText', () => {
-  const evaluated = (text: string) => reduceRecalc({ version: 8, session: { text } }, { eval: true }, deps())
+  const evaluated = (text: string) => reduceRecalc({ version: 9, session: { text } }, { eval: true }, deps())
   const doneA = () => reduceRecalc(evaluated("-=-\nA: a\nB: b"), { item: { done: true } }, deps())
 
   test('within the first 10 seconds new text starts over', () => {
@@ -1283,7 +1294,7 @@ describe('reduceNewText', () => {
 
 describe('sessions — stashing, the picker, loading', () => {
   const T = new Date(2026, 9, 24, 14, 7).getTime()
-  const evaluated = (text: string, over: Partial<RState> = {}) => reduceRecalc({ version: 8, ...over }, { eval: true, contents: text }, deps({ now: T }))
+  const evaluated = (text: string, over: Partial<RState> = {}) => reduceRecalc({ version: 9, ...over }, { eval: true, contents: text }, deps({ now: T }))
   // The session key each picker row's buttons carry, top to bottom.
   const rows = (s: RState) => (resolveDecks(s)[DEFAULT_DECK] || []).map(i => i.source?.substitutions?.map(t => [t.tag, t.contents[0]]))
   const keys = (s: RState) => rows(s).map(r => r?.[0]?.[1])
@@ -1356,7 +1367,7 @@ describe('sessions — stashing, the picker, loading', () => {
 
   test('deleting in the picker rebuilds it, the cursor on the row that took its place', () => {
     const stash = Object.fromEntries(['x', 'y', 'z'].map((k, i) => [k, { text: k, opened: T - i }]))
-    let s = reduceOpenPicker({ version: 8, sessions: stash }, deps({ now: T }))
+    let s = reduceOpenPicker({ version: 9, sessions: stash }, deps({ now: T }))
     s = reduceRecalc(s, { advance: ['seek', 1] }, deps({ now: T }))
     s = reduceDeleteSession(s, 'y', deps({ now: T }))
     expect(Object.keys(s.sessions!)).toStrictEqual(['x', 'z'])
@@ -1415,6 +1426,26 @@ describe('sessions — stashing, the picker, loading', () => {
       expect(labels(s)).toStrictEqual(['b'])
       expect(Object.keys(s.sessions!)).toStrictEqual(['A.rndl'])
     })
+  })
+
+  test('a version 8 state moves each card\'s typing speed onto its ✅', () => {
+    const memory = JSON.stringify([['cards', {
+      // The ✅ was recorded: the speed joins it.
+      recorded: { reviewed: 50, wpm: 71, typingMs: 23500, reviews: [{ time: 50, length: 60000, accepted: true }, { time: 90, length: 200000, accepted: false }] },
+      // Too short to be recorded: a review is added for it, in time order.
+      short: { reviewed: 50, wpm: 90, typingMs: 8000, reviews: [{ time: 10, length: 60000, accepted: true }, { time: 90, length: 200000, accepted: false }] },
+      // Unreviewed since: nothing to anchor it to.
+      unreviewed: { reviewed: 0, wpm: 60, typingMs: 30000 },
+      untyped: { reviewed: 50, bpm: 80 },
+    }]])
+
+    expect(Object.fromEntries(JSON.parse(migrateV8({ version: 8, memory }).memory!)).cards).toStrictEqual({
+      recorded: { reviewed: 50, reviews: [{ time: 50, length: 60000, accepted: true, wpm: 71, typingMs: 23500 }, { time: 90, length: 200000, accepted: false }] },
+      short: { reviewed: 50, reviews: [{ time: 10, length: 60000, accepted: true }, { time: 50, length: 8000, accepted: true, wpm: 90, typingMs: 8000 }, { time: 90, length: 200000, accepted: false }] },
+      unreviewed: { reviewed: 0 },
+      untyped: { reviewed: 50, bpm: 80 },
+    })
+    expect(migrateV8({ version: 8, session: { text: 't' } })).toStrictEqual({ version: 9, session: { text: 't' } })
   })
 
   test('a version 7 state moves its text into the session', () => {

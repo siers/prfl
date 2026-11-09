@@ -18,7 +18,7 @@ import { ErrorBoundary } from 'react-error-boundary'
 import {
   Args, Metro, RState, RStateV6, RStateV7, RecalcDeps, TimerCommand,
   currentStateVersion, defaultBpm, defaultState,
-  deckPath, hasSubdeck, liveSubdeckName, migrateV5, migrateV6, migrateV7, reduceLoadDrive, reduceOpenPicker, reduceLoadSession, reduceDeleteSession, resolveDecks, reduceRefresh, reduceNewText, itemMetroTones, itemSkipped, reduceMetro, reduceMetroClick, reducePopOne, reducePopTo, reduceRecalc, reduceSpawn, reduceCleanSubdeck, reduceEnterSubdeck, reduceInsertItem, reduceTimer,
+  deckPath, hasSubdeck, liveSubdeckName, migrateV5, migrateV6, migrateV7, migrateV8, reduceLoadDrive, reduceOpenPicker, reduceLoadSession, reduceDeleteSession, resolveDecks, reduceRefresh, reduceNewText, itemMetroTones, itemSkipped, reduceMetro, reduceMetroClick, reducePopOne, reducePopTo, reduceRecalc, reduceSpawn, reduceCleanSubdeck, reduceEnterSubdeck, reduceInsertItem, reduceTimer,
 } from './RandomizeState.ts'
 import { SpawnMode, isSpawnable } from './RandomizeDecks.ts'
 import { findNextSubstitution, nextAction, parseNextSteps } from './RandomizeNext.ts'
@@ -57,9 +57,10 @@ function Randomize(controls: any): JSX.Element {
 
   useEffect(() => {
     if (!controls.state) { setState((_: any) => defaultState); return }
-    if (stateVersion == 5) setState((s: Parameters<typeof migrateV5>[0]) => migrateV7(migrateV6(migrateV5(s))))
-    else if (stateVersion == 6) setState((s: RStateV6) => migrateV7(migrateV6(s)))
-    else if (stateVersion == 7) setState((s: RStateV7) => migrateV7(s))
+    if (stateVersion == 5) setState((s: Parameters<typeof migrateV5>[0]) => migrateV8(migrateV7(migrateV6(migrateV5(s)))))
+    else if (stateVersion == 6) setState((s: RStateV6) => migrateV8(migrateV7(migrateV6(s))))
+    else if (stateVersion == 7) setState((s: RStateV7) => migrateV8(migrateV7(s)))
+    else if (stateVersion == 8) setState((s: RState) => migrateV8(s))
     else if (stateVersion != 0 && stateVersion != currentStateVersion) setState((_: any) => null)
   }, [controls.state, stateVersion])
 

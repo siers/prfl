@@ -8,14 +8,14 @@ import { mapParse, mapSerialize } from '../lib/Map.js'
 import { SheetNote, parseSheet } from '../lib/SheetNotation.ts'
 import type { ImageEntry } from '../lib/PrflAssets.ts'
 import type { DriveFile } from '../lib/GoogleDrive.ts'
-import { clamp, union } from 'lodash'
+import { clamp, sortBy, union } from 'lodash'
 import { Direction } from './LinearSeek.ts'
 import { ListState, dropThree, bottomOfQueue, toTop, toBottom, Exclude } from './GenericList.ts'
 import { Decks, DeckCursor, DEFAULT_DECK, decksOf, deckItems, deckGet, deckMapAt, deckSeek, deckSetCurrent } from './Decks.ts'
 import { SpawnMode, spawnChildren, spawnDeckName } from './RandomizeDecks.ts'
 import { NextAction, findNextSubstitution, parseNextSteps, renderNextSteps, stepNext } from './RandomizeNext.ts'
 
-export const currentStateVersion = 8
+export const currentStateVersion = 9
 export const defaultBpm = 60
 
 export type DeckIndex = DeckCursor
@@ -84,7 +84,7 @@ export type RState = {
 }
 
 export const defaultState: RState = {
-  version: 8,
+  version: 9,
 
   session: { text: "Lullaby: play it\nJuggling: do it\nSquats: do it" },
 }
@@ -202,6 +202,28 @@ function pruneLines(lines: Lines, decks: Decks<ItemRef>, defined: string[] = [])
   return Object.fromEntries(Object.entries(lines).filter(([key]) => used.has(key)))
 }
 
+// Version 8 kept only the last typing passage's speed, on the card itself.
+// It moves onto the ✅ it came with — the accepted review stamped at the
+// card's `reviewed` — or, where that ✅ was too short to be recorded, onto a
+// review added for it, its typing time standing in for the timer. A card
+// unreviewed since has nothing to anchor it to, and drops it.
+export function migrateV8(s: RState): RState {
+  if (!s.memory) return { ...s, version: 9 }
+  const memory = mapParse<string, any>(s.memory)
+  const cards: Record<string, CardData & { wpm?: number, typingMs?: number }> = memory.get('cards') || {}
+  memory.set('cards', Object.fromEntries(Object.entries(cards).map(([key, { wpm, typingMs, ...card }]) => {
+    if (wpm === undefined || typingMs === undefined || !card.reviewed) return [key, card]
+    const typing = { wpm, typingMs }
+    const reviews = card.reviews || []
+    const at = reviews.findIndex(r => r.accepted && r.time === card.reviewed)
+    const moved = at >= 0
+      ? reviews.map((r, i) => i === at ? { ...r, ...typing } : r)
+      : sortBy([...reviews, { time: card.reviewed, length: typingMs, accepted: true, ...typing }], r => r.time)
+    return [key, { ...card, reviews: moved }]
+  })))
+  return { ...s, version: 9, memory: mapSerialize(memory) }
+}
+
 // Version 7 kept the text at the top level.
 export type RStateV7 = Omit<RState, 'session'> & { text?: string, session?: Omit<Session, 'text'> }
 
@@ -298,7 +320,8 @@ function itemsAndTimer(
 }
 
 // How long a card must have been worked on for a review to be recorded: a ✅
-// as accepted, leaving it unreviewed as unaccepted.
+// as accepted, leaving it unreviewed as unaccepted. A ✅ on a finished typing
+// passage is always recorded, its speed with it.
 const ACCEPTED_REVIEW_MIN_MS = 10 * 1000
 const UNACCEPTED_REVIEW_MIN_MS = 3 * 60 * 1000
 
@@ -328,8 +351,9 @@ export function modifyItemState(
     if (controls.reviewed === true && items[current].key)
       cardSet(memory, items[current].key, {
         reviewed: now, bpm: currentMetro,
-        ...(controls.typing && { wpm: controls.typing.wpm, typingMs: controls.typing.ms }),
-        ...(length >= ACCEPTED_REVIEW_MIN_MS && { review: { time: now, length, accepted: true } }),
+        ...((length >= ACCEPTED_REVIEW_MIN_MS || controls.typing) && {
+          review: { time: now, length, accepted: true, ...(controls.typing && { wpm: controls.typing.wpm, typingMs: controls.typing.ms }) },
+        }),
       })
 
     // Bury and suspend leave it unreviewed: only a long try is worth recording.
