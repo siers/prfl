@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import _ from 'lodash'
-import { parseNote, render, renderSheet, rebase, rebaseSemiByLetter, rebaseSemiByPitch, Note, major, keysMajor, majorKey, semi, enharmonics, pointwiseInterval, rename, findMajor, equalNote, addInterval, majorKeyCentersPerLetter, majorKeyCentersWeighted, majorKeyCentersWeights, chromaticScale, chromaticScaleZipMin, normalize, renderN, allNotes, pitchClass, keyHasSemi, keyCenter, Key, addAccidental, noteToHertz, herzToSemi, semiToHertz, canonicalEnharmonic, hertzCanonical, keyCenters, modulateModalKeySemi, renderModalKey, parseModalKey, modulateModalKeyString } from './ToneLib.ts'
+import { parseNote, render, renderSheet, rebase, rebaseSemiByLetter, rebaseSemiByPitch, Note, major, keysMajor, majorKey, semi, enharmonics, pointwiseInterval, rename, findMajor, equalNote, addInterval, majorKeyCentersPerLetter, majorKeyCentersWeighted, majorKeyCentersWeights, chromaticScale, chromaticScaleZipMin, normalize, renderN, allNotes, pitchClass, keyHasSemi, keyCenter, Key, addAccidental, noteToHertz, herzToSemi, semiToHertz, canonicalEnharmonic, hertzCanonical, keyCenters, modulateModalKeySemi, renderModalKey, parseModalKey, modulateModalKeyString, modeScale, scaleSemis, minorMode, lydianMode } from './ToneLib.ts'
 import { directRange, zipT } from './Array.ts'
 import { parseSheet, resolveColor } from './SheetNotation.ts'
 
@@ -596,6 +596,18 @@ describe('ToneLib', () => {
     expect(rel('D', 0, 12)).toStrictEqual(['D'])
     expect(rel('A', 5, -1)).toStrictEqual(['G#', 'Ab'])
     expect(modulateModalKeySemi(keyCenters(1)[0], 3).every(k => k.mode === 1)).toBe(true)
+  })
+
+  test('modeScale / scaleSemis — the key read from the mode root, and its semitones above it', () => {
+    const scale = (s: string) => modeScale(parseModalKey(s)!)
+
+    expect(scale('Cm').map(renderN).join(' ')).toBe('C D Eb F G Ab Bb')
+    expect(scaleSemis(scale('Cm')).join(' ')).toBe('0 2 3 5 7 8 10')
+    expect(scale('DbM3').map(renderN).join(' ')).toBe('Db Eb F G Ab Bb C')
+    expect(scaleSemis(scale('DbM3')).join(' ')).toBe('0 2 4 6 7 9 11')
+    // the key itself is left as it was
+    expect(parseModalKey('Cm')!.key.map(renderN).join(' ')).toBe('Eb F G Ab Bb C D')
+    expect([minorMode, lydianMode].join(' ')).toBe('5 3')
   })
 
   test('renderModalKey / parseModalKey round trip', () => {

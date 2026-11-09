@@ -41,19 +41,21 @@ export type ModalKey = {
 }
 type Notes = Note[]
 
-const sharp = 1
-const flat = -1
+export const sharp = 1
+export const flat = -1
 
 // steps in key
 // const unison = 0
-const second = 1
-const third = 2
-const fourth = 3
-const fifth = 4
+export const second = 1
+export const third = 2
+export const fourth = 3
+export const fifth = 4
 // const sixth = 5
-const seventh = 6
-const octave = 7
-const ninth = 8
+export const seventh = 6
+export const octave = 7
+export const ninth = 8
+export const eleventh = 10
+export const thirteenth = 12
 
 const c4: Note = parseNote('c')!
 
@@ -284,7 +286,7 @@ export function pointwiseInterval(a: Note, b: Note, ...cs: Note[]): Note[] {
 
 // === § Keys
 
-function keyAddAccidental(key_: Key, n: number, sign: number): Key {
+export function keyAddAccidental(key_: Key, n: number, sign: number): Key {
   const key = structuredClone(key_)
   if (key[n]) key[n] = addAccidental(key[n], sign)
   return key
@@ -346,8 +348,20 @@ export function modulateModalKeySemi(mk: ModalKey, semis: number): ModalKey[] {
   return _.sortBy(found, k => keyAccidentals(k.key))
 }
 
-const majorMode = 0
-const minorMode = 5
+export const majorMode = 0
+export const lydianMode = 3
+export const mixolydianMode = 4
+export const minorMode = 5
+
+// the key read from the mode's root: D dorian = D E F G A B C
+export function modeScale(mk: ModalKey): Note[] {
+  return arrayShift([...mk.key], mk.mode)
+}
+
+// how many semitones each note sits above the scale's first, in [0,11]: C aeolian = 0 2 3 5 7 8 10
+export function scaleSemis(scale: Note[]): number[] {
+  return scale.map(n => ((pitchClass(n) - pitchClass(scale[0])) % 12 + 12) % 12)
+}
 
 // root, then the mode: none for major, `m` for minor, `M${mode}` otherwise — D, Bm, EM1
 export function renderModalKey(mk: ModalKey): string {

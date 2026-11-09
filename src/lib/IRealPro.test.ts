@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { keyCenters, keyAccidentals, ModalKey, modulateModalKey, parseNote, pitchClass, renderModalKey } from './ToneLib.ts'
-import { irealbookUrl, Line, renderHtml, Song } from './IRealPro.ts'
+import { eleventh, fifth, flat, keyAccidentals, keyAddAccidental, keyCenters, ModalKey, modeScale, modulateModalKey, ninth, parseModalKey, parseNote, pitchClass, renderModalKey, fourth, seventh, third, thirteenth } from './ToneLib.ts'
+import { irealbookUrl, Line, renderChord, renderHtml, Song } from './IRealPro.ts'
 
 // every test composes songs and reads the whole import URL back, decoded so it stays legible
 const song = (title: string, lines: Line[]): Song => ({ title, composer: 'perflab', style: 'Medium Swing', key: 'C', lines })
@@ -75,6 +75,28 @@ describe('IRealPro', () => {
 <li><a href="irealbook://One=perflab=Medium%20Swing=C=n=T44%5BF%23%20%20%20Z=One=perflab=Medium%20Swing=C=n=T44%5BF%23%20%20%20Z">Playlist</a></li>
 </ul>
 `)
+  })
+
+  test('chords stacked from a scale, named by how far each step sits above the root', () => {
+    const scale = (s: string) => modeScale(parseModalKey(s)!)
+    const lydianDominant = keyAddAccidental(scale('DbM3'), seventh, flat)
+
+    expect([
+      renderChord(scale('C'), [third, fifth]),
+      renderChord(scale('Cm'), [third, fifth]),
+      renderChord(scale('BM6'), [third, fifth]),
+      renderChord(scale('C'), [third, fifth, seventh]),
+      renderChord(scale('DM1'), [third, fifth, seventh]),
+      renderChord(scale('GM4'), [third, fifth, seventh]),
+      renderChord(scale('BM6'), [third, fifth, seventh]),
+      renderChord(lydianDominant, [third, fifth, seventh, eleventh]),
+      renderChord(scale('EM2'), [third, fifth, seventh, ninth, thirteenth]),
+    ].join(' ')).toBe('C C- Bo C^7 D-7 G7 Bh7 Db7#11 E-7b9b13')
+
+    expect(() => renderChord(scale('C'), [third, fifth, seventh, ninth]))
+      .toThrow(new Error('no tension for step 8 of C,D,E,F,G,A,B'))
+    expect(() => renderChord(scale('C'), [fourth, fifth]))
+      .toThrow(new Error('no quality for steps 3,4 of C,D,E,F,G,A,B'))
   })
 
   test('what does not compose: a crowded bar, a long line, a long chart, an = in a field', () => {

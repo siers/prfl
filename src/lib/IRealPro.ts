@@ -9,6 +9,8 @@
 // space takes a cell, barlines, time signatures and section marks take none, so a
 // 4/4 bar is 4 cells and a line is 4 bars. `x` repeats the previous bar.
 
+import { eleventh, ninth, Note, octave, renderN, scaleSemis, thirteenth } from './ToneLib.ts'
+
 export type Chord = string  // root, quality, bass, as iReal spells them: C, F#-7, Bb7/D, C^7
 export type Bar = Chord[] | 'x'
 export type Section = 'A' | 'B' | 'C' | 'D' | 'V' | 'i'
@@ -27,6 +29,37 @@ export interface Song {
   key: string,    // Ab, or D- for minor
   time?: string,  // 44, 34, 68
   lines: Line[],
+}
+
+// qualities by the semitones of the third, fifth and (if stacked) seventh above the root
+const qualities: Record<string, string> = {
+  '4,7': '', '3,7': '-', '3,6': 'o', '4,8': '+',
+  '4,7,10': '7', '4,7,11': '^7', '3,7,10': '-7', '3,7,11': '-^7', '3,6,10': 'h7', '3,6,9': 'o7', '4,8,10': '7#5',
+}
+
+// tensions are named only when altered: a natural 9, 11 or 13 has no name here yet
+const tensions: Record<number, Record<number, string>> = {
+  [ninth]: { 1: 'b9', 3: '#9' },
+  [eleventh]: { 6: '#11' },
+  [thirteenth]: { 8: 'b13' },
+}
+
+// the chord stacked on the scale's first note from these steps of it (ToneLib's third,
+// fifth, seventh, ninth, eleventh, thirteenth), named by how far each sits above the root:
+// third + fifth of C aeolian = C-, + seventh + eleventh of Db lydian dominant = Db7#11
+export function renderChord(scale: Note[], steps: number[]): Chord {
+  const semis = scaleSemis(scale)
+  const at = (step: number) => semis[step % octave]
+  const chordTones = steps.filter(s => s < octave)
+  const quality = qualities[chordTones.map(at).join(',')]
+  if (quality === undefined) throw new Error(`no quality for steps ${chordTones} of ${scale.map(renderN)}`)
+
+  const named = steps.filter(s => s >= octave).map(s => {
+    const name = tensions[s]?.[at(s)]
+    if (name === undefined) throw new Error(`no tension for step ${s} of ${scale.map(renderN)}`)
+    return name
+  })
+  return renderN(scale[0]) + quality + named.join('')
 }
 
 export const cellsPerBar = 4
