@@ -23,6 +23,7 @@ import {
 import { SpawnMode, isSpawnable } from './RandomizeDecks.ts'
 import { findNextSubstitution, nextAction, parseNextSteps } from './RandomizeNext.ts'
 import { useWipe } from './SwipeHandlers.tsx'
+import { CardMenu, ReviewTable } from './CardOverlay.tsx'
 import { burstEmojiNotif } from './Burst.tsx'
 import { DrivePicker } from './DrivePicker.tsx'
 import { DriveFile, fetchFileText } from '../lib/GoogleDrive.ts'
@@ -51,6 +52,10 @@ function Randomize(controls: any): JSX.Element {
   const [sheetFocus, setSheetFocus] = useState(false)
   // Bumped by 🔄 so the typer starts over even when the re-roll keeps its text.
   const [typerRound, setTyperRound] = useState(0)
+  // A long press opens the card menu; its reviews open the current card's
+  // review table beside the items.
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [tableOpen, setTableOpen] = useState(false)
 
   const state: RState = controls.state || defaultState // this is no longer possibly any, so there are a lot of question marks still scattered around
   const stateVersion = state && state.version || 0
@@ -381,7 +386,7 @@ function Randomize(controls: any): JSX.Element {
           W: [{ icon: '📚', run: itemSuspend }, { icon: '🚫', run: itemBan }],
           N: { icon: '🌟', run: itemSurface },
           S: [{ icon: '✘', run: itemBury }, { icon: '🔚', run: itemToLast }],
-        })
+        }, { onHold: () => setMenuOpen(true) })
         wipeHandlers.style = { ...wipeHandlers.style, ...itemStyle(item, index) }
 
         return <div key={index} className={`w-full text-center text-wrap rendered-item ${isCurrent ? 'current-item' : ''}`} onClick={_ => recalc({ advance: ['set', index] })} {...wipeHandlers}>
@@ -669,6 +674,8 @@ function Randomize(controls: any): JSX.Element {
                 {itemRender()}
               </div>
 
+              {tableOpen && <ReviewTable card={findCardFromMemory(state.memory, items[currentIndex])} onClose={() => setTableOpen(false)} />}
+
               {sheetDisplay(items[currentIndex]?.source?.substitutions || [])}
 
               {imageDisplay(items[currentIndex]?.source?.substitutions || [])}
@@ -686,6 +693,7 @@ function Randomize(controls: any): JSX.Element {
   return (
     <>
       {inExecution && sheetFocus ? slimUI() : fullUI()}
+      {menuOpen && <CardMenu onReviews={() => { setTableOpen(true); setMenuOpen(false) }} onClose={() => setMenuOpen(false)} />}
       {audible && <Synth bpm={metroBpm} volume={metro.volume || 0} tones={metroTones} click={metroPower} onClick={driven && metroPower ? metroClick : undefined} />}
     </>
   )

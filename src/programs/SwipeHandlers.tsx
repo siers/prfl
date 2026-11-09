@@ -1,8 +1,9 @@
-import { CSSProperties, PointerEventHandler } from "react"
+import { CSSProperties, MouseEventHandler, PointerEventHandler } from "react"
 import { burstEmojiNotif } from "./Burst.tsx"
 
 const MAX_DIST = 350
 const MIN_DIST = 30
+const HOLD_MS = 500
 
 export type SwipeDirection = "N" | "S" | "E" | "W"
 
@@ -21,11 +22,15 @@ export type WipeMap = Partial<Record<SwipeDirection, WipeSteps>>
 export type WipeHandlers = {
   style: CSSProperties
   onPointerDown: PointerEventHandler<HTMLElement>
+  onContextMenu?: MouseEventHandler<HTMLElement>
 }
 
 export type UseWipeOptions = {
   maxDist?: number
   minDist?: number
+  // A press held `holdMs` without dragging past `minDist`.
+  onHold?: () => void
+  holdMs?: number
 }
 
 /**
@@ -35,6 +40,8 @@ export type UseWipeOptions = {
  * `[near, far]` pair splitting that range at its midpoint. Drags past
  * `maxDist` are aborted mid-drag (with a ❌ burst); shorter than `minDist`
  * are taps. A step's icon bursts as soon as the drag would register it.
+ * Holding still for `holdMs` runs `onHold` instead, ending the gesture: the
+ * release neither swipes nor clicks.
  *
  *   const bind = useWipe({ E: { icon: "✅", run: review }, W: [near, far] })
  *   <p {...bind}>text</p>
@@ -44,7 +51,7 @@ export type UseWipeOptions = {
  */
 export function useWipe(
   steps: WipeMap,
-  { maxDist = MAX_DIST, minDist = MIN_DIST }: UseWipeOptions = {},
+  { maxDist = MAX_DIST, minDist = MIN_DIST, onHold, holdMs = HOLD_MS }: UseWipeOptions = {},
 ): WipeHandlers {
   const splitDist = (minDist + maxDist) / 2
 
@@ -64,12 +71,19 @@ export function useWipe(
     let captured = false
     let pending: WipeStep | undefined // step whose icon last burst
     let unburst: (() => void) | undefined
+    let held = false
+    const holdTimer = onHold && setTimeout(() => {
+      held = true
+      el.removeEventListener("pointermove", onMove)
+      onHold()
+    }, holdMs)
 
     function onMove(ev: PointerEvent) {
       const dx = ev.clientX - from.x
       const dy = ev.clientY - from.y
       const dist = Math.hypot(dx, dy)
       if (dist < minDist) return
+      clearTimeout(holdTimer)
       if (!captured) {
         // Real drag now: capture (suppresses the synthetic click) and own it.
         captured = true
@@ -89,12 +103,22 @@ export function useWipe(
 
     function onUp(ev: PointerEvent) {
       cleanup()
+      // A hold's release would click the item: swallow that click. It
+      // follows the pointerup before any timeout, so the swallower can't
+      // outlive it and eat a later tap.
+      if (held) {
+        const swallow = (c: MouseEvent) => c.stopPropagation()
+        el.addEventListener("click", swallow, { capture: true, once: true })
+        setTimeout(() => el.removeEventListener("click", swallow, { capture: true }))
+        return
+      }
       // Never dragged → a tap. Native click flows through untouched.
       if (!captured) return
       if (stepAt(ev.clientX - from.x, ev.clientY - from.y)?.run(ev) === false) unburst?.()
     }
 
     function cleanup(_ev?: PointerEvent) {
+      clearTimeout(holdTimer)
       el.removeEventListener("pointermove", onMove)
       el.removeEventListener("pointerup", onUp)
       el.removeEventListener("pointercancel", cleanup)
@@ -106,7 +130,10 @@ export function useWipe(
   }
 
   return {
-    style: { touchAction: "none", userSelect: "none" },
+    // No touch callout, so a long press reaches `onHold` on iOS too.
+    style: { touchAction: "none", userSelect: "none", WebkitTouchCallout: "none" },
     onPointerDown,
+    // A long press would open the context menu on Android.
+    ...(onHold && { onContextMenu: (e: React.MouseEvent<HTMLElement>) => e.preventDefault() }),
   }
 }

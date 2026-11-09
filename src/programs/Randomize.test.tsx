@@ -267,6 +267,71 @@ describe('Randomize — item swipes', () => {
   })
 })
 
+describe('Randomize — item long-press', () => {
+  // A press held still past the hold time, then released, then the click
+  // the browser sends after it.
+  function hold(el: Element) {
+    const at = { clientX: 500, clientY: 100, pointerId: 1, bubbles: true }
+    act(() => { fireEvent.pointerDown(el, at) })
+    act(() => { vi.advanceTimersByTime(600) })
+    act(() => { el.dispatchEvent(new MouseEvent('pointerup', at)) })
+    act(() => { fireEvent.click(el) })
+  }
+  const menuText = () => document.querySelector('.card-menu')?.textContent ?? null
+  const tableText = () => document.querySelector('.review-table')?.textContent ?? null
+
+  test('opens the card menu without moving the cursor; reviews swaps it for the table beside the items, ✕ closes it', () => {
+    const { container, getByText } = setupExecuting(THREE_LINES)
+    hold(container.querySelectorAll('.rendered-item')[1])
+    expect(menuText()).toBe('reviewsclose')
+    expect(currentItemText(container)).toBe('alpha')
+
+    act(() => { fireEvent.click(getByText('reviews')) })
+    expect(menuText()).toBe(null)
+    expect(tableText()).toBe('✕datetimeacceptedwpmtyping')
+    expect(renderedItems(container)).toStrictEqual(['alpha', 'bravo', 'charlie'])
+
+    act(() => { fireEvent.click(getByText('✕')) })
+    expect(tableText()).toBe(null)
+    expect(currentItemText(container)).toBe('alpha')
+  })
+
+  test('the review table follows the current card', () => {
+    const { container, getByText } = setupExecuting(THREE_LINES)
+    hold(container.querySelector('div.current-item')!)
+    act(() => { fireEvent.click(getByText('reviews')) })
+    expect(tableText()).toBe('✕datetimeacceptedwpmtyping')
+
+    // A ✅ long enough to be recorded: the table shows alpha's review…
+    act(() => { vi.advanceTimersByTime(15000) })
+    act(() => { fireEvent.click(getByText('✅')) })
+    expect(currentItemText(container)).toBe('bravo')
+    // …but the cursor moved on, and bravo has none.
+    expect(tableText()).toBe('✕datetimeacceptedwpmtyping')
+  })
+
+  test('close shuts the menu', () => {
+    const { container, getByText } = setupExecuting(THREE_LINES)
+    hold(container.querySelector('div.current-item')!)
+    act(() => { fireEvent.click(getByText('close')) })
+    expect(menuText()).toBe(null)
+    expect(tableText()).toBe(null)
+  })
+
+  test('a press released before the hold time is a tap', () => {
+    const { container } = setupExecuting(THREE_LINES)
+    const bravo = container.querySelectorAll('.rendered-item')[1]
+    const at = { clientX: 500, clientY: 100, pointerId: 1, bubbles: true }
+    act(() => { fireEvent.pointerDown(bravo, at) })
+    act(() => { vi.advanceTimersByTime(200) })
+    act(() => { bravo.dispatchEvent(new MouseEvent('pointerup', at)) })
+    act(() => { fireEvent.click(bravo) })
+    act(() => { vi.advanceTimersByTime(600) })
+    expect(menuText()).toBe(null)
+    expect(currentItemText(container)).toBe('bravo')
+  })
+})
+
 describe('Randomize — link tag', () => {
   const LINKS = "-=-\nRead: [s('https://example.com/a,docs.dev,javascript:alert(1)')]ref:link:show-3\nnext"
 
