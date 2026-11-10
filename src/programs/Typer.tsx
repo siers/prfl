@@ -314,9 +314,9 @@ function Typer({ handlePulse, text, onStart, onEnter }: TyperProps) {
 // newline or a double space would be a word it can never match.
 export type Typing = { wpm: number; ms: number };
 
-// `onStart` fires on the first keystroke, `onEnter` on Enter — with the
-// passage's speed and typing time once it is finished, else null.
-export default function TypeField({ text, onStart, onEnter }: { text: string; onStart?: () => void; onEnter?: (typing: Typing | null) => void }) {
+// `onStart` fires on the first keystroke, `onEnter` on Enter once the passage
+// is finished, with its speed and typing time; Enter before that does nothing.
+export default function TypeField({ text, onStart, onEnter }: { text: string; onStart?: () => void; onEnter?: (typing: Typing) => void }) {
   const typed = useMemo(() => text.trim().split(/\s+/).join(" "), [text]);
   const [stats, setStats] = useState<Pulse | null>(null);
 
@@ -326,7 +326,7 @@ export default function TypeField({ text, onStart, onEnter }: { text: string; on
         handlePulse={setStats}
         text={typed}
         onStart={onStart}
-        onEnter={() => onEnter?.(stats?.progress == 1 ? { wpm: stats.wpm, ms: stats.ms } : null)}
+        onEnter={() => stats?.progress == 1 && onEnter?.({ wpm: stats.wpm, ms: stats.ms })}
       />
       {stats && stats.wpm > 0 && (
         <div className="typer-stats">
