@@ -1,10 +1,12 @@
 import './CardOverlay.css'
 import type { CardData } from './RandomizeTypes'
+import { ms } from './Timers.ts'
 
-// 65000 → 1:05
-function minSec(ms: number): string {
-  const s = Math.round(ms / 1000)
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+// Local time, 2026.11.11. 14h05
+export function reviewDate(time: number): string {
+  const d = new Date(time)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}. ${pad(d.getHours())}h${pad(d.getMinutes())}`
 }
 
 // A long-pressed card's options, over everything.
@@ -16,23 +18,27 @@ export function CardMenu({ onReviews, onClose }: { onReviews: () => void, onClos
 }
 
 // A card's reviews, oldest first: a pane beside the items, scrolling within.
+// Times read like the card's own timer; an unaccepted review gets a ✗. The
+// wpm and typing columns are only there when some review was typed.
 export function ReviewTable({ card, onClose }: { card: CardData | null, onClose: () => void }) {
   const reviews = card?.reviews || []
+  const typed = reviews.some(r => r.wpm !== undefined || r.typingMs !== undefined)
+  const header = ['date', 'time', '', ...(typed ? ['wpm', 'typing'] : [])]
 
   return <div className="review-table">
     <a className="review-table-close" title="close" onClick={onClose}>✕</a>
     <table>
-      <thead><tr><th>date</th><th>time</th><th>accepted</th><th>wpm</th><th>typing</th></tr></thead>
+      <thead><tr>{header.map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
       <tbody>
         {reviews.map((r, i) => <tr key={i}>
-          <td>{new Date(r.time).toLocaleString()}</td>
-          <td>{minSec(r.length)}</td>
-          <td>{r.accepted ? '✓' : '✗'}</td>
-          <td>{r.wpm ?? ''}</td>
-          <td>{r.typingMs === undefined ? '' : minSec(r.typingMs)}</td>
+          <td>{reviewDate(r.time)}</td>
+          <td>{ms(r.length / 1000)}</td>
+          <td>{r.accepted ? '' : '✗'}</td>
+          {typed && <td>{r.wpm ?? ''}</td>}
+          {typed && <td>{r.typingMs === undefined ? '' : ms(r.typingMs / 1000)}</td>}
         </tr>)}
         {/* No reviews yet: one empty row, so the table keeps its shape. */}
-        {reviews.length == 0 && <tr><td /><td /><td /><td /><td /></tr>}
+        {reviews.length == 0 && <tr>{header.map((_, i) => <td key={i} />)}</tr>}
       </tbody>
     </table>
   </div>
