@@ -23,9 +23,10 @@ export function gen(fieldsIn: any = undefined) {
 
   const ps = pipe(
     psRaw,
-    flip == 'bw' ? a => a.reverse().map(a => a.reverse()) : identity,
-    // rand: each block independently either reversed or left fw
-    flip == 'rand' ? a => a.map(b => pick([true, false]) ? b.reverse() : b) : identity,
+    // randWhole: the whole sequence either bw or left fw
+    flip == 'bw' || (flip == 'randWhole' && pick([true, false])) ? a => a.reverse().map(a => a.reverse()) : identity,
+    // randBar: each block independently either reversed or left fw
+    flip == 'randBar' ? a => a.map(b => pick([true, false]) ? b.reverse() : b) : identity,
     blocks == 'mixBlocks' ? shuffleArray : identity,
     scramble.match(/ver/) ? a => a.map(shuffleArray) : identity,
     // rand: each block independently either ver-scrambled or left norm

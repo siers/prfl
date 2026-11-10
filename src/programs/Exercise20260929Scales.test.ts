@@ -42,3 +42,9 @@ test('opp writes a key on the other side', () => {
   expect(key('c')).toBe('C D E F G A B')
   expect(gen({ key: ['a'], spelling: ['opp'], pos: ['3'] })).not.toMatch(/is/)
 })
+
+test('flip randWhole is the whole fw or the whole bw', () => {
+  const fields = (flip: string) => ({ key: ['d'], pos: ['1'], flip: [flip] })
+  const outs = new Set(Array.from({ length: 50 }, () => gen(fields('randWhole'))))
+  expect([...outs].sort()).toEqual([gen(fields('bw')), gen(fields('fw'))].sort())
+})

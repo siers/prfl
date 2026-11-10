@@ -18,8 +18,8 @@
 # TODO: Directions: time signatures and divisions
 ::FindAllVln: [allKeys()] [ss(`GDAE`)]:computed
 ::FindAllVln2: [shuffle(range(40, 40+11).map(s => ToneLib.render(pick(ToneLib.enharmonics(s)),false)))]
-::PositionSearch: [allKeys()]key:show-1:inline:nonrotated:covered [ss(`1234567`)]pos:show-1:inline:covered [ss(`seqBlocks mixBlocks`)]blocks:show-1:inline [ss(`norm ver rand`)]scramble:show-1:inline [ss(`fw bw rand`)]flip:show-1:inline #br [ExScales.gen(fields)]sheet:hide:computed
-::PositionSearchSharpFlat: [allKeys()]key:show-1:inline:nonrotated:covered [ss(`1234567`)]pos:show-1:inline:covered [ss(`seqBlocks mixBlocks`)]blocks:show-1:inline [ss(`norm ver rand`)]scramble:show-1:inline [ss(`fw bw rand`)]flip:show-1:inline [ss(`♮ # b rand#b opp`)]spelling:show-1:inline #br [ExScales.gen(fields)]sheet:hide:computed
+::PositionSearch: [allKeys()]key:show-1:inline:nonrotated:covered [ss(`1234567`)]pos:show-1:inline:covered [ss(`seqBlocks mixBlocks`)]blocks:show-1:inline [ss(`norm ver rand`)]scramble:show-1:inline [ss(`fw bw randBar randWhole`)]flip:show-1:inline #br [ExScales.gen(fields)]sheet:hide:computed
+::PositionSearchSharpFlat: [allKeys()]key:show-1:inline:nonrotated:covered [ss(`1234567`)]pos:show-1:inline:covered [ss(`seqBlocks mixBlocks`)]blocks:show-1:inline [ss(`norm ver rand`)]scramble:show-1:inline [ss(`fw bw randBar randWhole`)]flip:show-1:inline [ss(`♮ # b rand#b opp`)]spelling:show-1:inline #br [ExScales.gen(fields)]sheet:hide:computed
 ::PositionChromatics: [ss(`GD DA AE ALL`)]string:show-1:inline:nonrotated [s(`1a 1b 2a 2b 3a 3b 4 5a 5b 6a 6b 7`)]position:show-1:inline:nonrotated [ss(`forwards backwards dirRand`)]dir:show-1:inline:nonrotated [ss(`01`)]flip:hide [ExPositionChromatics.gen(fields)]sheet:computed:hide
 ::BassAgainstStatic: [allKeys()]:show-1 against [allKeys()]:stable:computed
 # BowDistribution
@@ -104,7 +104,7 @@ Maple::Problem-Trio-End-Hands-Close
 Maple::Endings: [ss(`A1 A2 B1 B2 B3 T1 T2 F1 F2`)]
 # Voice Leading Implementations
 # Main Implementations
-::FalseTuning: [zipT(s(`GDAE`), `::::`, maybeReverse(maybePolarizeL(s(pick(`0 0 0 0,  -2 0 2 4, -3 0 3 6, -4 0 4 8, -5 0 5 10`))).map(x=>''+x)))]
+::FalseTuning: [zipT(s(`GDAE`), `::::`, pick(s(`0 0 0 0,  -2 0 2 4, -3 0 3 6, -4 0 4 8, -5 0 5 10`).map(t => maybeReverse(maybePolarizeL(s(t))).map(x=>''+x)).concat(\[1, 2\].map(c => \[0, 1, 2, 3\].map(i => (1200 * Math.log2(442 / 440) + (i - c) * (1200 * Math.log2(3 / 2) - 700)).toFixed(1))))))]
 ::Flesch: [keyz] [ss(`1234`)]
 ::Kayser: Nr2
 CarlosCues::CueCarlos1: LH shift order before bowchange, audial feedback
