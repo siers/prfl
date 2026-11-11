@@ -334,6 +334,7 @@ export function modifyItemState(
   m: string | undefined,
   current: number,
   currentMetro: number,
+  metroOn: boolean,
   controls: ItemActions,
   exclude: Exclude<ItemRef>,
   now: number,
@@ -352,13 +353,17 @@ export function modifyItemState(
       cardSet(memory, items[current].key, {
         reviewed: now, bpm: currentMetro,
         ...((length >= ACCEPTED_REVIEW_MIN_MS || controls.typing) && {
-          review: { time: now, length, accepted: true, ...(controls.typing && { wpm: controls.typing.wpm, typingMs: controls.typing.ms }) },
+          review: {
+            time: now, length, accepted: true,
+            ...(metroOn && { bpm: currentMetro }),
+            ...(controls.typing && { wpm: controls.typing.wpm, typingMs: controls.typing.ms }),
+          },
         }),
       })
 
     // Bury and suspend leave it unreviewed: only a long try is worth recording.
     if (controls.reviewed === false && items[current].key && length > UNACCEPTED_REVIEW_MIN_MS)
-      cardSet(memory, items[current].key, { review: { time: now, length, accepted: false } })
+      cardSet(memory, items[current].key, { review: { time: now, length, accepted: false, ...(metroOn && { bpm: currentMetro }) } })
 
     if (controls.unreview === true && items[current].key)
       cardSet(memory, items[current].key, { reviewed: 0, })
@@ -552,7 +557,7 @@ export function reduceRecalc(s: RState | undefined, a: Args, deps: RecalcDeps): 
   // Exclusion is built from the locally-resolved hideDone (which a.hideDone may
   // be flipping in this very update), not a stale closure.
   const excludeSeek = excludeFor(hideDone !== false, initLines)
-  const [deckList, lines, memory, reorderedCurrent] = modifyItemState(initItems, initLines, evalMemory, prevCursor[1], deps.bpm, a.item || {}, excludeSeek, deps.now, s?.images)
+  const [deckList, lines, memory, reorderedCurrent] = modifyItemState(initItems, initLines, evalMemory, prevCursor[1], deps.bpm, !!s?.metro?.power, a.item || {}, excludeSeek, deps.now, s?.images)
   const memoryMap = mapParse(memory)
 
   // The cursor is resolved by GenericList: a bury/unreview reorder already set

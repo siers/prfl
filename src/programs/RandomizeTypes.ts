@@ -38,6 +38,7 @@ export type Review = {
   time: number, // Date.now()
   length: number, // ms on the item's timer
   accepted: boolean,
+  bpm?: number, // the metro's, when it was on
   wpm?: number, // a finished `type` passage's speed
   typingMs?: number, // and its typing time, first keystroke to finish — not the item's timer
 }

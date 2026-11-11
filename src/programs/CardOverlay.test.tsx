@@ -4,12 +4,13 @@ import { ReviewTable, reviewDate } from './CardOverlay.tsx'
 
 afterEach(cleanup)
 
-test('the review table lists every review, oldest first, typing speed where there was one', () => {
+test('the review table lists every review, oldest first, bpm and typing speed where there were some', () => {
   const card = {
     reviewed: 2000000,
     reviews: [
       { time: 1000000, length: 65000, accepted: true },
       { time: 1500000, length: 200000, accepted: false },
+      { time: 1800000, length: 45000, accepted: true, bpm: 120 },
       { time: 2000000, length: 30000, accepted: true, wpm: 71, typingMs: 23500 },
     ],
   }
@@ -18,14 +19,15 @@ test('the review table lists every review, oldest first, typing speed where ther
   const rows = [...container.querySelectorAll('tr')].map(tr => [...tr.children].map(c => c.textContent))
   const date = reviewDate
   expect(rows).toStrictEqual([
-    ['date', 'time', '', 'wpm', 'typing'],
-    [date(1000000), '1m05.00', '', '', ''],
-    [date(1500000), '3m20.00', '✗', '', ''],
-    [date(2000000), '30.00s', '', '71', '23.50s'],
+    ['date', 'time', '', 'bpm', 'wpm', 'typing'],
+    [date(1000000), '1m05.00', '', '', '', ''],
+    [date(1500000), '3m20.00', '✗', '', '', ''],
+    [date(1800000), '45.00s', '', '120', '', ''],
+    [date(2000000), '30.00s', '', '', '71', '23.50s'],
   ])
 })
 
-test('without typed reviews the wpm and typing columns are left out', () => {
+test('without metro or typed reviews the bpm, wpm and typing columns are left out', () => {
   const card = {
     reviewed: 1000000,
     reviews: [

@@ -178,6 +178,19 @@ describe('reduceRecalc — item actions', () => {
     })
   })
 
+  test('a review stores the metro bpm only while the metro is on', () => {
+    const reviewsAfter = (power: boolean, item: ItemActions) => {
+      const s = { ...stateOf(['a', 'b']), metro: { power, bpm: 80 } }
+      s.session!.items![DEFAULT_DECK][0].timer = { kind: 'stopped', length: 4 * 60 * 1000, running: false }
+      const after = reduceRecalc(s, { item }, deps({ now: 42, bpm: 80 }))
+      return Object.fromEntries(JSON.parse(after.memory!)).cards['a'].reviews
+    }
+
+    expect(reviewsAfter(true, { reviewed: true, done: true })).toStrictEqual([{ time: 42, length: 4 * 60 * 1000, accepted: true, bpm: 80 }])
+    expect(reviewsAfter(true, { reviewed: false, bury: true })).toStrictEqual([{ time: 42, length: 4 * 60 * 1000, accepted: false, bpm: 80 }])
+    expect(reviewsAfter(false, { reviewed: true, done: true })).toStrictEqual([{ time: 42, length: 4 * 60 * 1000, accepted: true }])
+  })
+
   test('a ✅ on a typing passage is recorded however short its timer', () => {
     const s = stateOf(['a', 'b'])
     s.session!.items![DEFAULT_DECK][0].timer = { kind: 'stopped', length: 9000, running: false }
