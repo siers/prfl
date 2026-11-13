@@ -185,6 +185,11 @@ export type Tagged = { tags: string[] | null }
 
 export const isFrozen = (x: Tagged): boolean => (x.tags || []).includes('freeze')
 export const isComputed = (x: Tagged): boolean => (x.tags || []).includes('computed')
+// The fields a `computed` field reads, from its `deps-<tag>` flags: on a rotation it
+// is re-derived only when one of them changed. `deps-random` re-derives it every time,
+// as does having no `deps-` flags at all.
+export const depsOf = (x: Tagged): string[] =>
+  (x.tags || []).filter(t => t.startsWith('deps-')).map(t => t.slice('deps-'.length))
 // Held still by `⏩` but re-rolled by `🔄` — the opposite trade-off to `freeze`,
 // which survives a re-roll but does rotate. For a field whose values are a set to
 // pick from rather than a sequence to step through, so stepping the line should

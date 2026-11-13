@@ -359,7 +359,7 @@ Problem-WholeResolve: [allKeys()]:nonrotated:show-1 [ss(`2b 3b 4 5 6 7`)]:show-1
 S-Pos-Whole: [allKeys()]key:inline:show-4 [ss(`1234567`)]:computed [`s 28r`]next
 -=- HalfDiminished
 Problem-HalfDim: piano, doms, chunk [ss(`2 3 4 5 6b 7b 7 1#`)]:show-1 [allKeys()]:show-1
-HalfDim-Scales: play scales #br [ss(`hd-L hd-M hd-H hd-all`)]hd:show-1:nonrotated:inline [ToneLib.filterEquivalent(allKeys(), fields.hd.at(0))]:computed:show-1:inline [ss(`2 3 4 5 6b 7b 7 1#`)]:show-1:inline
+HalfDim-Scales: play scales #br [ss(`hd-L hd-M hd-H hd-all`)]hd:show-1:nonrotated:inline [ToneLib.filterEquivalent(allKeys(), fields.hd.at(0))]:computed:deps-hd:show-1:inline [ss(`2 3 4 5 6b 7b 7 1#`)]:show-1:inline
 -=- Voice
 Wiegenlied: sing
 ToEdith: [ss(`memorize, text-phrases, metro-pronun, diphtongs`)]

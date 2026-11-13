@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest'
-import { initSequences, evalContentsS, evalContents, evalContentsMem, evalBlockDeck, blockNames, rotateInterpolableLine, evalRenderLine, renderLineContentWithTags, extractTagFunctions } from './RandomizeLang.js'
+import { initSequences, evalContentsS, evalContents, evalContentsMem, evalBlockDeck, blockNames, rotateInterpolableLine, setSubstitutionHead, evalRenderLine, renderLineContentWithTags, extractTagFunctions } from './RandomizeLang.js'
 import { isNonrotated, isFrozen, isComputed, isHidden, coverLabel, showCount } from './RandomizeLangTypes.js'
 
 test('initSequences', () => {
@@ -1115,6 +1115,46 @@ describe('computed rotation', () => {
 
     const rotated = rotateInterpolableLine(item)
     expect(rotated.contents).toBe("Line: [B A] [B A] [B A]")
+  })
+})
+
+describe('computed deps', () => {
+  const both = "fields.a.join('') + fields.b.join('')"
+
+  test('a `deps-` field is re-derived only when a field it names changed', () => {
+    const item = evalContents(`Line: [s('A B')]a [s('1 2')]b [${both}]ab:computed:deps-a`)[0]
+    expect(item.contents).toBe("Line: [A B] [1 2] [AB12]")
+
+    expect(rotateInterpolableLine(item, 'b').contents).toBe("Line: [A B] [2 1] [AB12]")
+    expect(rotateInterpolableLine(item, 'a').contents).toBe("Line: [B A] [1 2] [BA12]")
+    expect(rotateInterpolableLine(item).contents).toBe("Line: [B A] [2 1] [BA21]")
+  })
+
+  test('a field held still by `nonrotated` is unchanged, so its dependents are left alone', () => {
+    const item = evalContents(`Line: [s('A B')]a:nonrotated [s('1 2')]b [${both}]ab:computed:deps-a`)[0]
+
+    expect(rotateInterpolableLine(item).contents).toBe("Line: [A B] [2 1] [AB12]")
+  })
+
+  test('`deps-random` always re-derives, and so do the fields depending on it', () => {
+    const src = `Line: [s('A B')]a [s('1 2')]b [${both}]ab:computed:deps-random [fields.ab.join('') + '!']bang:computed:deps-ab`
+    const item = evalContents(src)[0]
+    expect(item.contents).toBe("Line: [A B] [1 2] [AB12] [AB12!]")
+
+    expect(rotateInterpolableLine(item, 'b').contents).toBe("Line: [A B] [2 1] [AB21] [AB21!]")
+  })
+
+  test('without `deps-` flags a computed field re-derives on every rotation', () => {
+    const item = evalContents(`Line: [s('A B')]a [s('1 2')]b [${both}]ab:computed`)[0]
+
+    expect(rotateInterpolableLine(item, 'b').contents).toBe("Line: [A B] [2 1] [AB21]")
+  })
+
+  test('setting a field\'s head re-derives its dependents only', () => {
+    const src = `Line: [s('A B')]a [s('1 2')]b [${both}]ab:computed:deps-a [${both}]ba:computed:deps-b`
+    const item = evalContents(src)[0]
+
+    expect(setSubstitutionHead(item, 'a', 'C').contents).toBe("Line: [C B] [1 2] [CB12] [AB12]")
   })
 })
 

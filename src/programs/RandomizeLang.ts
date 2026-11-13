@@ -1,4 +1,4 @@
-import { Evals, isMainHeader, Header, Line, BlockHeaders, Item, Block, Parsed, Context, Memory, markerAt, Marker, header, interpolate, explode, line, block, RenderLine, renderLineSep, EvaluationResult, EvaluationContext, LineKeyPattern, interpolableLine, RenderLineSchema, renderLine1, errorLine, Interpolate, InterpolateSubstT, Substitution, Explode, toInterpolateSubst, rotateInterpolateSubst, substitution, ContentOrTag, toGeneratedTags, GeneratedTag, subMarkerAt, InterpolableLine, isFrozen, isComputed, isNonrotated, isStable, showCount, BlockOrder, orderField, orderShuffles } from './RandomizeLangTypes'
+import { Evals, isMainHeader, Header, Line, BlockHeaders, Item, Block, Parsed, Context, Memory, markerAt, Marker, header, interpolate, explode, line, block, RenderLine, renderLineSep, EvaluationResult, EvaluationContext, LineKeyPattern, interpolableLine, RenderLineSchema, renderLine1, errorLine, Interpolate, InterpolateSubstT, Substitution, Explode, toInterpolateSubst, rotateInterpolateSubst, substitution, ContentOrTag, toGeneratedTags, GeneratedTag, subMarkerAt, InterpolableLine, isFrozen, isComputed, depsOf, isNonrotated, isStable, showCount, BlockOrder, orderField, orderShuffles } from './RandomizeLangTypes'
 import { shuffleMinDistance, shuffleMinDistanceIndexed } from '../lib/Random.js'
 import { times, intersperse } from '../lib/Array'
 import { mapCopy } from '../lib/Map'
@@ -590,7 +590,8 @@ export function rotateInterpolableLine(l_: RenderLine, tag: string | null = null
         : s
     )
 
-    return refreshComputedSubstitutions(l, l.source, rotated, mem)
+    // rotation shifts the clone's lists in place, so the input still holds the old values
+    return refreshComputedSubstitutions(l, l.source, l_.source!.substitutions!, rotated, mem)
   } else return l
 }
 
@@ -614,7 +615,10 @@ function rerunForRotation(command: string | undefined, fields: Record<string, In
 //   Each such tag takes the value the source now returns under its name; a
 //   name the source no longer returns keeps its old value. The source's
 //   non-computed tags are never touched here: they keep their rotated values.
-function refreshComputedSubstitutions(l: RenderLine, source: NonNullable<RenderLine['source']>, substitutions: Substitution[], mem: Memory): RenderLine {
+// A field with `deps-` flags re-derives only when a field it names changed from
+// `previous` or was itself re-derived; `deps-random` always re-derives. One left
+// alone keeps its values, and later fields read those.
+function refreshComputedSubstitutions(l: RenderLine, source: NonNullable<RenderLine['source']>, previous: Substitution[], substitutions: Substitution[], mem: Memory): RenderLine {
   const context = initContext(mem)
   const byMarker = new Map((source.interpols || []).map(i => [i.marker, i]))
   const fields = fieldsContext(substitutions.filter(o => !isComputed(o)))
@@ -635,10 +639,19 @@ function refreshComputedSubstitutions(l: RenderLine, source: NonNullable<RenderL
     return out === null ? s : { ...s, contents: toInterpolateSubst(out) }
   }
 
+  const changed = new Set(substitutions
+    .filter((s, i) => s.tag && !isComputed(s) && !_.isEqual(s.contents, previous[i]?.contents))
+    .map(s => s.tag))
+  const stale = (s: Substitution) => {
+    const deps = depsOf(s)
+    return deps.length === 0 || deps.some(d => d === 'random' || changed.has(d))
+  }
+
   const newSubst = substitutions.map(s => {
     if (!isComputed(s)) return s
-    const next = rederive(s)
+    const next = stale(s) ? rederive(s) : s
     if (next.tag) fields[next.tag] = next.contents
+    if (next.tag && next !== s) changed.add(next.tag)
     return next
   })
 
@@ -658,7 +671,7 @@ export function setSubstitutionHead(l_: RenderLine, tag: string, value: string, 
   const substitutions = l.source.substitutions.map(s =>
     s.tag === tag ? { ...s, contents: [value, ...s.contents.slice(1)] } : s
   )
-  return refreshComputedSubstitutions(l, l.source, substitutions, mem)
+  return refreshComputedSubstitutions(l, l.source, l.source.substitutions, substitutions, mem)
 }
 
 export function emptiedInterpolations(l_: RenderLine): RenderLine {
