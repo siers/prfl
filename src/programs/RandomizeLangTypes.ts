@@ -134,9 +134,11 @@ export type Item = Header | Line
 // first (after the marker's shuffle), `shuffled` shuffles them whatever the
 // marker, `unscheduled` keeps them as written. `unscheduleNew` schedules like
 // `scheduled`, but the never-reviewed lines go first, in the block's order.
+// `byReviews` tiers them strictly by review count, fewest first: the
+// never-reviewed in the block's order, each other tier like `scheduled`.
 // Set by the `order` field (`#scheduled`, `#shuffled`, `#unscheduled`,
-// `#unscheduleNew`).
-export const BlockOrders = ['scheduled', 'shuffled', 'unscheduled', 'unscheduleNew'] as const
+// `#unscheduleNew`, `#byReviews`).
+export const BlockOrders = ['scheduled', 'shuffled', 'unscheduled', 'unscheduleNew', 'byReviews'] as const
 export type BlockOrder = typeof BlockOrders[number]
 
 // A line's `order` field by its current value, or null without one.

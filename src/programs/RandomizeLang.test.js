@@ -437,6 +437,7 @@ describe('block subdecks', () => {
     expect(orders('w: #shuffled')).toStrictEqual([['order', ['shuffled', 'unscheduled', 'scheduled'], ['show-1']]])
     expect(orders('w: #unscheduled:show-2')).toStrictEqual([['order', ['unscheduled', 'scheduled', 'shuffled'], ['show-2']]])
     expect(orders('w: #unscheduleNew')).toStrictEqual([['order', ['unscheduleNew', 'scheduled', 'unscheduled'], ['show-1']]])
+    expect(orders('w: #byReviews')).toStrictEqual([['order', ['byReviews', 'scheduled', 'unscheduled'], ['show-1']]])
   })
 
   test("a header's order overrides the marker", () => {
@@ -454,6 +455,19 @@ describe('block subdecks', () => {
     const memory = new Map([['cards', { B: { reviewed: 2 }, D: { reviewed: 1 } }]])
 
     expect(withoutJitter(() => deckS('-=- w: #unscheduleNew\nA\nB\nC\nD\nE', 'w', memory))).toStrictEqual(['A', 'C', 'E', 'D', 'B'])
+  })
+
+  test('#byReviews tiers lines by review count, fewest first: the never-reviewed in block order, each tier least-recently-reviewed first', () => {
+    const review = time => ({ time, length: 60000, accepted: true })
+    const memory = new Map([['cards', {
+      B: { reviewed: 5, reviews: [review(1), review(5)] },
+      C: { reviewed: 3, reviews: [review(3), { time: 4, length: 60000, accepted: false }] },
+      D: { reviewed: 2, reviews: [review(2)] },
+      F: { reviewed: 9 },
+      G: { reviewed: 1, reviews: [review(0), review(1)] },
+    }]])
+
+    expect(withoutJitter(() => deckS('-=- w: #byReviews\nA\nB\nC\nD\nE\nF\nG', 'w', memory))).toStrictEqual(['A', 'E', 'D', 'C', 'F', 'G', 'B'])
   })
 
   test('name:: moves a line to the end of the block written as name, in file order', () => {

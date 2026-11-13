@@ -750,6 +750,21 @@ export function randomizeLangUtils(context: Map<string, any>, memory: Map<string
     return [...fresh, ...pickTasksStateless(reviewed)]
   }
 
+  // Tiered by accepted review count, fewest first — a ✅ too short to be
+  // recorded still counts as one. The never-reviewed tier keeps the given
+  // order, each other tier is pickTasksStateless.
+  function pickTasksByReviews<A extends RenderLine>(items: A[]): A[] {
+    const cards = cardMemory(memory)
+    const count = (item: A) => {
+      const card = cards[item.key || '']
+      const accepted = (card?.reviews || []).filter(r => r.accepted).length
+      return Math.max(accepted, card?.reviewed ? 1 : 0)
+    }
+    const tiers = _.groupBy(items, count)
+    return _.sortBy(Object.keys(tiers).map(Number))
+      .flatMap(n => n === 0 ? tiers[n] : pickTasksStateless(tiers[n]))
+  }
+
   // `f()`, kept in memory under `name`. An evaluation rolls it and stores it;
   // a subdeck's (context `recall`) reuses the stored one instead, so it sees
   // what the root deck showed.
@@ -780,7 +795,9 @@ export function randomizeLangUtils(context: Map<string, any>, memory: Map<string
     const lines = blockLines(name)
     const order: BlockOrder | null = context.get(`order-${name}`)?.() ?? null
     if (order === 'shuffled' || order === 'unscheduled') return lines
-    return order === 'unscheduleNew' ? pickTasksKeepNew(lines) : pickTasksStateless(lines)
+    if (order === 'unscheduleNew') return pickTasksKeepNew(lines)
+    if (order === 'byReviews') return pickTasksByReviews(lines)
+    return pickTasksStateless(lines)
   }
 
   function zipBlocksDiv(names: string, div: number, ...args: any): any[string] {

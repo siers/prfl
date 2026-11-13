@@ -172,7 +172,7 @@ SchubertSym4: [ss(`0 A B C D`)]
 SchumannSym3: [ss(`1 9 18 25 39 50 A B C D E F`)]
 # [shuffle(range(1, 28))]
 SmSy: [s(`123`)]
--=- Lobgesang-Pages
+-=- Lobgesang-Pages #byReviews
 Problem-RemoveBigFingers
 LP-1-1
 LP-1-2
