@@ -28,6 +28,10 @@ a { color: #4796e6; }
 }
 .sidebar-item:hover { background: #f0f0f0; }
 .sidebar-item-active { font-weight: 700; background: #e8e8ff; }
+.sidebar-version {
+  position: absolute; left: 5px; bottom: 5px;
+  font-size: 0.75em; color: #999; font-family: monospace;
+}
 
 /* burst */
 
