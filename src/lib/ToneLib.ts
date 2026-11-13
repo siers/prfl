@@ -518,6 +518,28 @@ export function chromaticScaleZipMin(key: Key): Notes {
   })
 }
 
+// === § Equivalence classes
+
+// on 12 semitones, a scale that repeats every `period` semitones has only `period` distinct
+// transpositions: its classes, named from C up — hd-L holds C Eb F# A, hd-M Db E G Bb, hd-H D F Ab B
+export const equivalences: Record<string, { period: number, classes: string }> = {
+  hd: { period: 3, classes: 'LMH' },
+}
+
+// semitones up from C, modulo the period
+export function equivalenceIndex(n: Note, period: number): number {
+  return (pitchClass(n) - pitchClass(c4) + 12) % period
+}
+
+// the modal keys whose root lies in the class: hd-M keeps Db E G Bb, hd-all keeps every key
+export function filterEquivalent(keys: string[], equivalence: string): string[] {
+  const [family, name] = equivalence.split('-')
+  if (name === 'all') return keys
+
+  const { period, classes } = equivalences[family]
+  return keys.filter(k => classes.at(equivalenceIndex(parseModalKey(k)!.root, period)) === name)
+}
+
 // === § Quiz
 
 export function notesMissing(k: Key, l: Key): Set<string> {

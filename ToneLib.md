@@ -103,6 +103,16 @@ type Key = Note[]   // seven notes, one per letter name, in scale order
   randomized quiz generation that shouldn't over-represent keys with many enharmonic
   spellings.
 
+## Equivalence classes
+
+- **`equivalences`** — scale families that repeat every `period` semitones, with one
+  letter per class: `hd` (half-diminished), period 3, classes `LMH`.
+- **`equivalenceIndex(n: Note, period: number): number`** — semitones from C up to
+  `n`, modulo `period`. This is the class index (0, 1, 2 for `hd`).
+- **`filterEquivalent(keys: string[], equivalence: string): string[]`** — keeps the
+  modal keys whose root falls in the named class: `hd-L` keeps C E♭ F♯ A (and their
+  enharmonics), `hd-M` D♭ E G B♭, `hd-H` D F A♭ B. `hd-all` keeps every key.
+
 ## Quiz helpers
 
 - **`notesMissing(k: Key, l: Key): Set<string>`** — note names (octave-less) present in

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import _ from 'lodash'
-import { parseNote, render, renderSheet, rebase, rebaseSemiByLetter, rebaseSemiByPitch, Note, major, keysMajor, majorKey, semi, enharmonics, pointwiseInterval, rename, findMajor, equalNote, addInterval, majorKeyCentersPerLetter, majorKeyCentersWeighted, majorKeyCentersWeights, chromaticScale, chromaticScaleZipMin, normalize, renderN, allNotes, pitchClass, keyHasSemi, keyCenter, Key, addAccidental, noteToHertz, herzToSemi, semiToHertz, enharmonicFewestAccidentals, hertzCanonical, keyCenters, modulateModalKeySemi, renderModalKey, parseModalKey, modulateModalKeyString, modeScale, scaleSemis, minorMode, lydianMode } from './ToneLib.ts'
+import { parseNote, render, renderSheet, rebase, rebaseSemiByLetter, rebaseSemiByPitch, Note, major, keysMajor, majorKey, semi, enharmonics, pointwiseInterval, rename, findMajor, equalNote, addInterval, majorKeyCentersPerLetter, majorKeyCentersWeighted, majorKeyCentersWeights, chromaticScale, chromaticScaleZipMin, normalize, renderN, allNotes, pitchClass, keyHasSemi, keyCenter, Key, addAccidental, noteToHertz, herzToSemi, semiToHertz, enharmonicFewestAccidentals, hertzCanonical, keyCenters, modulateModalKeySemi, renderModalKey, parseModalKey, modulateModalKeyString, modeScale, scaleSemis, minorMode, lydianMode, equivalenceIndex, filterEquivalent } from './ToneLib.ts'
 import { directRange, zipT } from './Array.ts'
 import { parseSheet, resolveColor } from './SheetNotation.ts'
 
@@ -632,5 +632,15 @@ describe('ToneLib', () => {
     expect(modulateModalKeyString('Am', 'sub')).toBe('Fm')
     expect(modulateModalKeyString('EM1', '-1')).toBe('EbM1')
     expect(modulateModalKeyString('X', '+1')).toBeUndefined()
+  })
+  test('equivalence classes', () => {
+    const keys = keyCenters().map(renderModalKey)
+    expect(keys.join(' ')).toBe('Cb C Db C# D Eb E F F# Gb G Ab A Bb B')
+    expect(keys.map(k => equivalenceIndex(parseNote(k)!, 3)).join(' ')).toBe('2 0 1 1 2 0 1 2 0 0 1 2 0 1 2')
+    expect(filterEquivalent(keys, 'hd-L').join(' ')).toBe('C Eb F# Gb A')
+    expect(filterEquivalent(keys, 'hd-M').join(' ')).toBe('Db C# E G Bb')
+    expect(filterEquivalent(keys, 'hd-H').join(' ')).toBe('Cb D F Ab B')
+    expect(filterEquivalent(keys, 'hd-all').join(' ')).toBe(keys.join(' '))
+    expect(filterEquivalent(['Bm', 'EM1', 'Ebm'], 'hd-L').join(' ')).toBe('Ebm')
   })
 })
