@@ -11,8 +11,7 @@ export function compareStamps(a: Stamp, b: Stamp): number {
   return a.t - b.t || (a.r < b.r ? -1 : a.r > b.r ? 1 : 0)
 }
 
-// Kept on the phone, not synced: its replica id and the highest time it has
-// stamped or seen.
+// A replica id and the highest time it has stamped or seen.
 export type Clock = { replica: string, last: number }
 
 export function tick(clock: Clock, now: number = Date.now()): Stamp {
@@ -20,7 +19,19 @@ export function tick(clock: Clock, now: number = Date.now()): Stamp {
   return { t: clock.last, r: clock.replica }
 }
 
-// Call with the highest time in every state joined in from elsewhere.
-export function observe(clock: Clock, t: number) {
-  clock.last = Math.max(clock.last, t)
+// This phone's replica id, made up on first use and kept outside the synced
+// state: a restored backup must not carry another phone's id. Without storage
+// it lasts the session.
+let sessionReplica: string | undefined
+
+export function deviceReplica(): string {
+  try {
+    const stored = localStorage.getItem('replica')
+    if (stored) return stored
+    const made = crypto.randomUUID().slice(0, 8)
+    localStorage.setItem('replica', made)
+    return made
+  } catch {
+    return sessionReplica ??= crypto.randomUUID().slice(0, 8)
+  }
 }

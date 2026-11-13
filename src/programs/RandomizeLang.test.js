@@ -1,6 +1,10 @@
 import { describe, expect, test, vi } from 'vitest'
 import { initSequences, evalContentsS, evalContents, evalContentsMem, evalBlockDeck, blockNames, rotateInterpolableLine, setSubstitutionHead, evalRenderLine, renderLineContentWithTags, extractTagFunctions } from './RandomizeLang.js'
 import { isNonrotated, isFrozen, isComputed, isHidden, coverLabel, showCount } from './RandomizeLangTypes.js'
+import { fromCardsData } from './CardLattice.ts'
+
+// Cards as the app read them before syncing, in the form memory keeps them now.
+const legacyCards = cards => fromCardsData(cards, { t: 0, r: 'test' })
 
 test('initSequences', () => {
   expect(initSequences('abbaccadddd'.split(''), s => !!s.match('a'))).toStrictEqual(
@@ -214,14 +218,14 @@ describe('scheduleBlocks', () => {
     const now = Date.now()
     const day = 24 * 60 * 60 * 1000
     const review = (time, minutes) => ({ time, length: minutes * 60 * 1000, accepted: true })
-    const memory = new Map([['cards', {
+    const memory = new Map([['cards', legacyCards({
       t1: { reviewed: now - 3 * day },
       t2: { reviewed: now - day, reviews: [review(now - day, 30)] },
       t3: { reviewed: now - 2 * day, reviews: [review(now - 2 * day, 60)] },
       // Logged plenty, but outside the window.
       t4: { reviewed: now - 40 * day, reviews: [review(now - 40 * day, 120)] },
       t5: { reviewed: now, reviews: [review(now, 60)] },
-    }]])
+    })]])
     const text = `
       -=- tasks
       t1: task one
@@ -443,7 +447,7 @@ describe('block subdecks', () => {
   test("a header's order overrides the marker", () => {
     const items = 'ABCDEFGHIJKLMNOP'.split('')
     const body = items.join('\n')
-    const memory = new Map([['cards', { A: { reviewed: 3 }, B: { reviewed: 1 }, C: { reviewed: 2 } }]])
+    const memory = new Map([['cards', legacyCards({ A: { reviewed: 3 }, B: { reviewed: 1 }, C: { reviewed: 2 } })]])
 
     expect(deckS(`--- w: #unscheduled\n${body}`, 'w')).toStrictEqual(items)
     expect(deckS(`-=- w: #shuffled\n${body}`, 'w')).not.toStrictEqual(items)
@@ -452,20 +456,20 @@ describe('block subdecks', () => {
   })
 
   test('#unscheduleNew keeps never-reviewed lines first, in block order, then schedules the rest', () => {
-    const memory = new Map([['cards', { B: { reviewed: 2 }, D: { reviewed: 1 } }]])
+    const memory = new Map([['cards', legacyCards({ B: { reviewed: 2 }, D: { reviewed: 1 } })]])
 
     expect(withoutJitter(() => deckS('-=- w: #unscheduleNew\nA\nB\nC\nD\nE', 'w', memory))).toStrictEqual(['A', 'C', 'E', 'D', 'B'])
   })
 
   test('#byReviews tiers lines by review count, fewest first: the never-reviewed in block order, each tier least-recently-reviewed first', () => {
     const review = time => ({ time, length: 60000, accepted: true })
-    const memory = new Map([['cards', {
+    const memory = new Map([['cards', legacyCards({
       B: { reviewed: 5, reviews: [review(1), review(5)] },
       C: { reviewed: 3, reviews: [review(3), { time: 4, length: 60000, accepted: false }] },
       D: { reviewed: 2, reviews: [review(2)] },
       F: { reviewed: 9 },
       G: { reviewed: 1, reviews: [review(0), review(1)] },
-    }]])
+    })]])
 
     expect(withoutJitter(() => deckS('-=- w: #byReviews\nA\nB\nC\nD\nE\nF\nG', 'w', memory))).toStrictEqual(['A', 'E', 'D', 'C', 'F', 'G', 'B'])
   })
@@ -519,12 +523,12 @@ describe('block subdecks', () => {
   })
 
   test('a tagged key schedules by its quota', () => {
-    const memory = new Map([['cards', { A: { reviewed: 1 }, B: { reviewed: 2 } }]])
+    const memory = new Map([['cards', legacyCards({ A: { reviewed: 1 }, B: { reviewed: 2 } })]])
     expect(withoutJitter(() => deckS("-=- warmup\nA, B [`1h/month`]quota", 'warmup', memory))[0]).toStrictEqual('B [1h/month]')
   })
 
   test('a #unscheduled header instantiates in written order, not schedule-sorted', () => {
-    const memory = new Map([['cards', { A: { reviewed: 3 }, B: { reviewed: 1 }, C: { reviewed: 2 } }]])
+    const memory = new Map([['cards', legacyCards({ A: { reviewed: 3 }, B: { reviewed: 1 }, C: { reviewed: 2 } })]])
 
     expect(deckS("-=- warmup: #unscheduled\nA\nB\nC", 'warmup', memory)).toStrictEqual(['A', 'B', 'C'])
     expect(withoutJitter(() => deckS("-=- warmup\nA\nB\nC", 'warmup', memory))[0]).toStrictEqual('B')
@@ -568,7 +572,7 @@ describe('block subdecks', () => {
 
   test('the deck is ordered like scheduleBlocks: least-recently-reviewed first', () => {
     const text = "-=- sub\nA\nB\nC"
-    const memory = new Map([['cards', { A: { reviewed: 3 }, B: { reviewed: 1 }, C: { reviewed: 2 } }]])
+    const memory = new Map([['cards', legacyCards({ A: { reviewed: 3 }, B: { reviewed: 1 }, C: { reviewed: 2 } })]])
 
     expect(withoutJitter(() => deckS(text, 'sub', memory))[0]).toStrictEqual('B')
   })
@@ -598,7 +602,7 @@ describe('block subdecks', () => {
   })
 
   test('`name*` expands to the block, ordered like its subdeck', () => {
-    const memory = new Map([['cards', { A: { reviewed: 3 }, B: { reviewed: 1 }, C: { reviewed: 2 } }]])
+    const memory = new Map([['cards', legacyCards({ A: { reviewed: 3 }, B: { reviewed: 1 }, C: { reviewed: 2 } })]])
 
     expect(withoutJitter(() => evalContentsMem("-=- sub\nA\nB\nC\n-=-\nsub*", memory))[0][0].contents).toStrictEqual('B')
     expect(evalContentsMem("-=- sub: #unscheduled\nA\nB\nC\n-=-\nsub*", memory)[0].map(l => l.contents))

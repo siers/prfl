@@ -2,6 +2,8 @@ import { Timer } from './Timers.ts'
 import { RenderLine } from './RandomizeLangTypes.js'
 import { fsrsWaiting } from './RandomizeFsrs'
 import { lineQuotaMet } from './RandomizeQuota'
+import { type CardState, cardData, cards, cardsClock } from './CardLattice'
+import { type Stamp, deviceReplica, tick } from './Clock'
 
 type UserItemData = {
   timer?: Timer,
@@ -52,28 +54,29 @@ export type CardData = {
   fsrs?: number, // Date.now() of the opt-in: scheduled by FSRS from then on
 }
 
-export function cardMemory(memory: any): Record<string, CardData> {
-  return (memory.get('cards') as Record<string, CardData>) || {}
+// Memory keeps the cards in their synced form (see CardLattice.ts); the rest
+// of the app reads them as `CardData`.
+export function syncedCards(memory: any): Record<string, CardState> {
+  return memory.get('cards') || {}
 }
 
-// `review` is appended to the card's reviews.
-export function cardSet(memory: any, key: string, settings: { reviewed?: number, bpm?: number, banned?: boolean, review?: Review, fsrs?: number }) {
-  const cards = cardMemory(memory)
-  // Unbanning drops the flag instead of storing `banned: false`.
-  const { banned, ...card } = { ...cards[key], ...(settings.banned !== undefined && { banned: settings.banned }) }
-  cards[key] = {
-    ...card,
-    ...(banned && { banned }),
-    ...(settings.reviewed ? { reviewed: settings.reviewed } : {}),
-    ...(settings.bpm ? { bpm: settings.bpm } : {}),
-    ...(settings.review ? { reviews: [...(card.reviews || []), settings.review] } : {}),
-    ...(settings.fsrs && !card.fsrs ? { fsrs: settings.fsrs } : {}),
-  }
-  memory.set('cards', cards)
+export function cardMemory(memory: any): Record<string, CardData> {
+  return Object.fromEntries(Object.entries(syncedCards(memory)).map(([key, card]) => [key, cardData(card)]))
+}
+
+// A stamp for changes made `now`, later than any the memory's cards hold.
+export function cardStamp(memory: any, now: number): Stamp {
+  return tick(cardsClock(syncedCards(memory), deviceReplica()), now)
+}
+
+// Joins `change` — one of CardLattice's, stamped by `cardStamp` — into `key`'s card.
+export function cardChange(memory: any, key: string, change: CardState) {
+  memory.set('cards', cards.join(syncedCards(memory), { [key]: change }))
 }
 
 export function findCard(memory: any, key: string): CardData | null {
-  return cardMemory(memory)[key]
+  const card = syncedCards(memory)[key]
+  return card ? cardData(card) : null
 }
 
 // Banned cards come back already done, and so do FSRS cards not due yet, and

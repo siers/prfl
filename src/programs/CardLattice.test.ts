@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { Clock, tick } from './Clock'
-import { CardState, bannedAt, bpmAt, card, cardData, fromCardData, fsrsAt, receive, reviewedAt, unacceptedAt, unreviewedAt } from './CardLattice'
+import { tick } from './Clock'
+import { CardState, bannedAt, bpmAt, card, cardData, cards, cardsClock, fromCardData, fsrsAt, reviewedAt, unacceptedAt, unreviewedAt } from './CardLattice'
 import { Lattice } from './Lattice'
 
 const T = Date.UTC(2026, 0, 1)
@@ -41,7 +41,7 @@ describe('card lattice', () => {
 
   test('a ✅ joined with a later unreview reads unreviewed, keeping the review', () => {
     expect(cardData(card.join(reviewedAt(a(T), 120, try_), unreviewedAt(b(T + 1)))))
-      .toStrictEqual({ bpm: 120, reviews: [{ ...try_, time: T, replica: 'a' }] })
+      .toStrictEqual({ bpm: 120, reviews: [{ ...try_, time: T }] })
   })
 
   test('the earliest fsrs opt-in wins', () => {
@@ -49,13 +49,11 @@ describe('card lattice', () => {
   })
 
   test('an unban made after syncing a ban wins, though its phone\'s clock is behind', () => {
-    const phoneA: Clock = { replica: 'a', last: 0 }
-    const phoneB: Clock = { replica: 'b', last: 0 }
-    const ban = { x: bannedAt(tick(phoneA, T + 60 * 1000), true) }
+    const ban = { x: bannedAt(tick(cardsClock({}, 'a'), T + 60 * 1000), true) }
 
-    receive(phoneB, {}, ban)
-    const unban = { x: bannedAt(tick(phoneB, T), false) }
+    const phoneB = cards.join({}, ban)
+    const unban = { x: bannedAt(tick(cardsClock(phoneB, 'b'), T), false) }
 
-    expect(cardData(receive(phoneA, ban, unban).x)).toStrictEqual({})
+    expect(cardData(cards.join(ban, unban).x)).toStrictEqual({})
   })
 })

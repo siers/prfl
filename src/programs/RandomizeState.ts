@@ -2,7 +2,9 @@
 
 import { blockDeckName, blockNames, evalBlockDeck, evalContentsMem, evalRenderLine, hashKey, interpolateSubtToStringPlain, rotateInterpolableLine, scheduleItems, setSubstitutionContents, setSubstitutionHead } from './RandomizeLang.js'
 import { BlockHeaders, RenderLine, isSounded, makeEmptyMemory, orderField } from './RandomizeLangTypes.js'
-import { CardData, ItemRef, Lines, UserItem, cardSet, findCard, markStartsDone, resolveItem } from './RandomizeTypes.js'
+import { CardData, ItemRef, Lines, UserItem, cardChange, cardStamp, findCard, markStartsDone, resolveItem } from './RandomizeTypes.js'
+import { bannedAt, bpmAt, fromCardsData, fsrsAt, reviewedAt, unacceptedAt, unreviewedAt } from './CardLattice.ts'
+import type { Stamp } from './Clock.ts'
 import { Timer, timerLength, logicalTimerLength, freshTimer, freshTimerOrRestart, toStartedTimer, toStoppedTimer, timerSubtract, zeroedStoppedTimer } from './Timers.ts'
 import { mapParse, mapSerialize } from '../lib/Map.js'
 import { SheetNote, parseSheet } from '../lib/SheetNotation.ts'
@@ -15,7 +17,7 @@ import { Decks, DeckCursor, DEFAULT_DECK, decksOf, deckItems, deckGet, deckMapAt
 import { SpawnMode, spawnChildren, spawnDeckName } from './RandomizeDecks.ts'
 import { NextAction, findNextSubstitution, parseNextSteps, renderNextSteps, stepNext } from './RandomizeNext.ts'
 
-export const currentStateVersion = 9
+export const currentStateVersion = 10
 export const defaultBpm = 60
 
 export type DeckIndex = DeckCursor
@@ -84,7 +86,7 @@ export type RState = {
 }
 
 export const defaultState: RState = {
-  version: 9,
+  version: 10,
 
   session: { text: "Lullaby: play it\nJuggling: do it\nSquats: do it" },
 }
@@ -202,6 +204,15 @@ function pruneLines(lines: Lines, decks: Decks<ItemRef>, defined: string[] = [])
   return Object.fromEntries(Object.entries(lines).filter(([key]) => used.has(key)))
 }
 
+// Version 9 kept cards as plain `CardData`. They become the synced form (see
+// CardLattice.ts), stamped `at` by this phone.
+export function migrateV9(s: RState, at: Stamp): RState {
+  if (!s.memory) return { ...s, version: 10 }
+  const memory = mapParse<string, any>(s.memory)
+  if (memory.has('cards')) memory.set('cards', fromCardsData(memory.get('cards'), at))
+  return { ...s, version: 10, memory: mapSerialize(memory) }
+}
+
 // Version 8 kept only the last typing passage's speed, on the card itself.
 // It moves onto the ✅ it came with — the accepted review stamped at the
 // card's `reviewed` — or, where that ✅ was too short to be recorded, onto a
@@ -259,9 +270,9 @@ export function migrateV5(s: Omit<RStateV6, 'items'> & { items?: Decks<UserItem>
   return { ...s, version: 6, items, lines }
 }
 
-export function setItemBpmMemory(key: string | null, m: string | undefined, bpm: number): string {
+export function setItemBpmMemory(key: string | null, m: string | undefined, bpm: number, now: number = Date.now()): string {
   return withMemory(m, memory => {
-    if (key) cardSet(memory, key, { bpm: bpm })
+    if (key && bpm && findCard(memory, key)?.bpm !== bpm) cardChange(memory, key, bpmAt(cardStamp(memory, now), bpm))
   })
 }
 
@@ -345,31 +356,32 @@ export function modifyItemState(
   const newMemory = withMemory(m, memory => {
     const length = logicalTimerLength(items[current]?.timer ?? null, now)
 
-    // Before the review below, so FSRS counts it as the first.
-    if (controls.fsrs === true && items[current].key)
-      cardSet(memory, items[current].key, { fsrs: now })
+    const key = items[current]?.key
+    if (!key || (controls.fsrs !== true && controls.reviewed === undefined && controls.unreview !== true && controls.ban === undefined)) return
+    // One stamp for all of them: FSRS counts the review made with the opt-in.
+    const at = cardStamp(memory, now)
 
-    if (controls.reviewed === true && items[current].key)
-      cardSet(memory, items[current].key, {
-        reviewed: now, bpm: currentMetro,
-        ...((length >= ACCEPTED_REVIEW_MIN_MS || controls.typing) && {
-          review: {
-            time: now, length, accepted: true,
-            ...(metroOn && { bpm: currentMetro }),
-            ...(controls.typing && { wpm: controls.typing.wpm, typingMs: controls.typing.ms }),
-          },
-        }),
-      })
+    if (controls.fsrs === true)
+      cardChange(memory, key, fsrsAt(at))
+
+    if (controls.reviewed === true)
+      cardChange(memory, key, reviewedAt(at, currentMetro,
+        (length >= ACCEPTED_REVIEW_MIN_MS || controls.typing) ? {
+          length, accepted: true,
+          ...(metroOn && { bpm: currentMetro }),
+          ...(controls.typing && { wpm: controls.typing.wpm, typingMs: controls.typing.ms }),
+        } : undefined,
+      ))
 
     // Bury and suspend leave it unreviewed: only a long try is worth recording.
-    if (controls.reviewed === false && items[current].key && length > UNACCEPTED_REVIEW_MIN_MS)
-      cardSet(memory, items[current].key, { review: { time: now, length, accepted: false, ...(metroOn && { bpm: currentMetro }) } })
+    if (controls.reviewed === false && length > UNACCEPTED_REVIEW_MIN_MS)
+      cardChange(memory, key, unacceptedAt(at, { length, accepted: false, ...(metroOn && { bpm: currentMetro }) }))
 
-    if (controls.unreview === true && items[current].key)
-      cardSet(memory, items[current].key, { reviewed: 0, })
+    if (controls.unreview === true)
+      cardChange(memory, key, unreviewedAt(at))
 
-    if (controls.ban !== undefined && items[current].key)
-      cardSet(memory, items[current].key, { banned: controls.ban })
+    if (controls.ban !== undefined)
+      cardChange(memory, key, bannedAt(at, controls.ban))
   })
 
   // A re-roll refreshes the line itself, so every pointer to it shows it.
@@ -591,7 +603,7 @@ export function reduceRecalc(s: RState | undefined, a: Args, deps: RecalcDeps): 
     version: currentStateVersion,
 
     ...s,
-    memory: newKey ? setItemBpmMemory(newKey, memory, metro.bpm || newBpm) : memory,
+    memory: newKey ? setItemBpmMemory(newKey, memory, metro.bpm || newBpm, deps.now) : memory,
 
     execute: execute,
     hideDone: hideDone,

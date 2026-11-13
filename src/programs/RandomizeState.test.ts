@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest'
-import { UserItem, toUserItem } from './RandomizeTypes.ts'
+import { UserItem, cardMemory, toUserItem } from './RandomizeTypes.ts'
+import { fromCardsData } from './CardLattice.ts'
+import { mapParse } from '../lib/Map.ts'
 import { evalContents } from './RandomizeLang.js'
 import { Decks, DEFAULT_DECK } from './Decks.ts'
 import { SpawnMode } from './RandomizeDecks.ts'
@@ -9,7 +11,7 @@ import {
   RState, RecalcDeps, ItemActions,
   reduceRecalc, reduceTimer, reduceSetBpm, reduceMetro, reduceMetroClick, reduceSpawn, reduceCleanSubdeck, reduceEnterDeck, reduceEnterSubdeck, hasSubdeck, liveSubdeckName, reducePopOne, reducePopTo, deckPath,
   defaultBpm, defaultState, Scheduler, itemMetroBpm, itemMetroTones, recalcMetro,
-  RStateV6, Session, migrateV5, migrateV6, migrateV7, migrateV8, withSession, reduceOpenPicker, reduceLoadSession, reduceDeleteSession, reduceLoadDrive, sessionStamp, resolveDecks, resolveAt, reduceRefresh, reduceNewText, reduceInsertItem,
+  RStateV6, Session, migrateV5, migrateV6, migrateV7, migrateV8, migrateV9, withSession, reduceOpenPicker, reduceLoadSession, reduceDeleteSession, reduceLoadDrive, sessionStamp, resolveDecks, resolveAt, reduceRefresh, reduceNewText, reduceInsertItem,
 } from './RandomizeState.ts'
 
 const keepOrder: Scheduler = items => items
@@ -146,9 +148,19 @@ describe('reduceRecalc — item actions', () => {
   test('records review time using the injected now, not the wall clock', () => {
     let s = stateOf(['a', 'b'])
     s = reduceRecalc(s, { item: { reviewed: true, done: true } }, deps({ now: 42 }))
-    const memory: [string, any][] = JSON.parse(s.memory!)
-    const cards = Object.fromEntries(memory).cards
+    const cards = cardMemory(mapParse(s.memory!))
     expect(cards['a'].reviewed).toBe(42) // deterministic, no Date.now()
+  })
+
+  test('unreview takes back the ✅ but keeps its recorded review', () => {
+    let s = stateOf(['a', 'b'])
+    s.session!.items![DEFAULT_DECK][0].timer = { kind: 'stopped', length: 60 * 1000, running: false }
+    s = reduceRecalc(s, { item: { reviewed: true } }, deps({ now: 42 }))
+    s = reduceRecalc(s, { item: { unreview: true } }, deps({ now: 99 }))
+    expect(cardMemory(mapParse(s.memory!))['a']).toStrictEqual({
+      bpm: defaultBpm,
+      reviews: [{ time: 42, length: 60 * 1000, accepted: true }],
+    })
   })
 
   test('records reviews: ✅ accepted from ten seconds, bury/suspend unaccepted only past three minutes', () => {
@@ -157,7 +169,7 @@ describe('reduceRecalc — item actions', () => {
       const s = stateOf(['a', 'b'])
       s.session!.items![DEFAULT_DECK][0].timer = { kind: 'stopped', length, running: false }
       const after = reduceRecalc(s, { item }, deps({ now: 42 }))
-      return Object.fromEntries(JSON.parse(after.memory!)).cards?.['a']?.reviews
+      return cardMemory(mapParse(after.memory!))['a']?.reviews
     }
 
     expect(reviewsAfter({ reviewed: true, done: true }, minutes(1))).toStrictEqual([{ time: 42, length: minutes(1), accepted: true }])
@@ -172,7 +184,7 @@ describe('reduceRecalc — item actions', () => {
     s.session!.items![DEFAULT_DECK][0].timer = { kind: 'stopped', length: 60 * 1000, running: false }
     const after = reduceRecalc(s, { item: { reviewed: true, done: true, typing: { wpm: 71, ms: 23500 } } }, deps({ now: 42 }))
 
-    expect(Object.fromEntries(JSON.parse(after.memory!)).cards['a']).toStrictEqual({
+    expect(cardMemory(mapParse(after.memory!))['a']).toStrictEqual({
       reviewed: 42, bpm: defaultBpm,
       reviews: [{ time: 42, length: 60 * 1000, accepted: true, wpm: 71, typingMs: 23500 }],
     })
@@ -183,7 +195,7 @@ describe('reduceRecalc — item actions', () => {
       const s = { ...stateOf(['a', 'b']), metro: { power, bpm: 80 } }
       s.session!.items![DEFAULT_DECK][0].timer = { kind: 'stopped', length: 4 * 60 * 1000, running: false }
       const after = reduceRecalc(s, { item }, deps({ now: 42, bpm: 80 }))
-      return Object.fromEntries(JSON.parse(after.memory!)).cards['a'].reviews
+      return cardMemory(mapParse(after.memory!))['a'].reviews
     }
 
     expect(reviewsAfter(true, { reviewed: true, done: true })).toStrictEqual([{ time: 42, length: 4 * 60 * 1000, accepted: true, bpm: 80 }])
@@ -196,14 +208,14 @@ describe('reduceRecalc — item actions', () => {
     s.session!.items![DEFAULT_DECK][0].timer = { kind: 'stopped', length: 9000, running: false }
     const after = reduceRecalc(s, { item: { reviewed: true, done: true, typing: { wpm: 90, ms: 8000 } } }, deps({ now: 42 }))
 
-    expect(Object.fromEntries(JSON.parse(after.memory!)).cards['a']).toStrictEqual({
+    expect(cardMemory(mapParse(after.memory!))['a']).toStrictEqual({
       reviewed: 42, bpm: defaultBpm,
       reviews: [{ time: 42, length: 9000, accepted: true, wpm: 90, typingMs: 8000 }],
     })
   })
 
   test('the far → swipe opts a card into FSRS once, and reviews it', () => {
-    const cardAfter = (s: RState) => Object.fromEntries(JSON.parse(s.memory!)).cards['a']
+    const cardAfter = (s: RState) => cardMemory(mapParse(s.memory!))['a']
     const fsrsReview: ItemActions = { reviewed: true, done: true, fsrs: true }
     let s = stateOf(['a', 'b'])
     s.session!.items![DEFAULT_DECK][0].timer = { kind: 'stopped', length: 60 * 1000, running: false }
@@ -217,7 +229,7 @@ describe('reduceRecalc — item actions', () => {
 })
 
 describe('reduceRecalc — ban', () => {
-  const cardsOf = (s: RState) => Object.fromEntries(JSON.parse(s.memory!)).cards
+  const cardsOf = (s: RState) => cardMemory(mapParse(s.memory!))
 
   test('ban marks done without recording a review', () => {
     let s = stateOf(['a', 'b'])
@@ -427,7 +439,7 @@ describe('reduceTimer', () => {
   })
 
   test('undefined state returns the default state, no throw', () => {
-    expect(reduceTimer(undefined, 'start', null, NOW).version).toBe(9)
+    expect(reduceTimer(undefined, 'start', null, NOW).version).toBe(10)
   })
 
   test('stop/start while nested propagates up the cursorStack chain, not just the leaf', () => {
@@ -525,7 +537,7 @@ describe('reduceSetBpm / reduceMetro', () => {
   test('setBpm stamps the current card’s bpm into memory', () => {
     const s = stateOf(['a', 'b'])
     const out = reduceSetBpm(s, 123)
-    const cards = Object.fromEntries(JSON.parse(out.memory!)).cards
+    const cards = cardMemory(mapParse(out.memory!))
     expect(cards['a'].bpm).toBe(123)
   })
 
@@ -538,7 +550,7 @@ describe('reduceSetBpm / reduceMetro', () => {
     const s = stateOf(['a'])
     const out = reduceMetro(s, { bpm: 9999 }) // above the 500 clamp
     expect(out.metro?.bpm).toBe(500)
-    const cards = Object.fromEntries(JSON.parse(out.memory!)).cards
+    const cards = cardMemory(mapParse(out.memory!))
     expect(cards['a'].bpm).toBe(500)
   })
 })
@@ -603,7 +615,7 @@ describe('metro tag — an item authors its own tempo', () => {
     const s = deckWith([item('first'), tagged('Song: play [9999]metro')])
     const out = reduceRecalc(s, { advance: ['seek', 1] }, deps())
     expect(out.metro?.bpm).toBe(500)
-    const cards = Object.fromEntries(JSON.parse(out.memory!)).cards
+    const cards = cardMemory(mapParse(out.memory!))
     expect(cards['Song'].bpm).toBe(500)
   })
 
@@ -851,7 +863,7 @@ describe('defaultState eval', () => {
     expect(defaultItems.length).toBe(3)
     expect(defaultItems.map(i => i.contents).sort()).toStrictEqual(['Juggling: do it', 'Lullaby: play it', 'Squats: do it'])
     expect(out.session?.current).toStrictEqual([DEFAULT_DECK, 0])
-    expect(out.version).toBe(9)
+    expect(out.version).toBe(10)
     expect(out.session?.text).toBe(defaultState.session?.text)
   })
 })
@@ -1159,9 +1171,9 @@ describe('definitions — a card without a pointer', () => {
   test('a card that met its quota starts done, the quota read off its tagged key', () => {
     const now = Date.now()
     const hour = 60 * 60 * 1000
-    const memory = JSON.stringify([['cards', {
+    const memory = JSON.stringify([['cards', fromCardsData({
       Scales3: { reviewed: now, reviews: [{ time: now - hour, length: hour, accepted: true }] },
-    }]])
+    }, { t: now, r: 'a' })]])
     const text = "-=-\nScales3 [`1h/4d`]quota, Arps3 [`1h/4d`]quota\n::Scales3: three octaves"
     const s = reduceRecalc({ version: 9, memory, session: { text } }, { eval: true }, deps())
 
@@ -1439,6 +1451,27 @@ describe('sessions — stashing, the picker, loading', () => {
       expect(labels(s)).toStrictEqual(['b'])
       expect(Object.keys(s.sessions!)).toStrictEqual(['A.rndl'])
     })
+  })
+
+  test('a version 9 state stamps its cards into the synced form, reading back the same', () => {
+    const at = { t: 100, r: 'p' }
+    const review = { time: 50, length: 60000, accepted: true }
+    const legacy = {
+      a: { reviewed: 50, bpm: 80, banned: true, fsrs: 40, reviews: [review] },
+      unreviewed: { reviewed: 0 },
+    }
+    const memory = JSON.stringify([['cards', legacy], ['other', 1]])
+
+    const migrated = mapParse<string, any>(migrateV9({ version: 9, memory }, at).memory!)
+    expect(Object.fromEntries(migrated)).toStrictEqual({
+      cards: {
+        a: { reviewed: { on: { t: 50, r: 'p' } }, banned: { on: at }, bpm: { at, value: 80 }, reviews: [review], fsrs: 40 },
+        unreviewed: {},
+      },
+      other: 1,
+    })
+    expect(cardMemory(migrated)).toStrictEqual({ a: legacy.a, unreviewed: {} })
+    expect(migrateV9({ version: 9, session: { text: 't' } }, at)).toStrictEqual({ version: 10, session: { text: 't' } })
   })
 
   test('a version 8 state moves each card\'s typing speed onto its ✅', () => {

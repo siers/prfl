@@ -18,7 +18,7 @@ import { ErrorBoundary } from 'react-error-boundary'
 import {
   Args, Metro, RState, RStateV6, RStateV7, RecalcDeps, TimerCommand,
   currentStateVersion, defaultBpm, defaultState,
-  deckPath, hasSubdeck, liveSubdeckName, migrateV5, migrateV6, migrateV7, migrateV8, reduceLoadDrive, reduceOpenPicker, reduceLoadSession, reduceDeleteSession, resolveDecks, reduceRefresh, reduceNewText, itemMetroTones, itemSkipped, reduceMetro, reduceMetroClick, reducePopOne, reducePopTo, reduceRecalc, reduceSpawn, reduceCleanSubdeck, reduceEnterSubdeck, reduceInsertItem, reduceTimer,
+  deckPath, hasSubdeck, liveSubdeckName, migrateV5, migrateV6, migrateV7, migrateV8, migrateV9, reduceLoadDrive, reduceOpenPicker, reduceLoadSession, reduceDeleteSession, resolveDecks, reduceRefresh, reduceNewText, itemMetroTones, itemSkipped, reduceMetro, reduceMetroClick, reducePopOne, reducePopTo, reduceRecalc, reduceSpawn, reduceCleanSubdeck, reduceEnterSubdeck, reduceInsertItem, reduceTimer,
 } from './RandomizeState.ts'
 import { SpawnMode, isSpawnable } from './RandomizeDecks.ts'
 import { findNextSubstitution, nextAction, parseNextSteps } from './RandomizeNext.ts'
@@ -27,6 +27,8 @@ import { CardMenu, ReviewTable } from './CardOverlay.tsx'
 import { burstEmojiNotif } from './Burst.tsx'
 import { DrivePicker } from './DrivePicker.tsx'
 import { DriveFile, fetchFileText } from '../lib/GoogleDrive.ts'
+import { deviceReplica, tick } from './Clock.ts'
+import { useSync } from './RandomizeSync.ts'
 
 function memoryFromString(mem?: string) {
   return (mem && mapParse(mem)) || makeEmptyMemory()
@@ -62,12 +64,16 @@ function Randomize(controls: any): JSX.Element {
 
   useEffect(() => {
     if (!controls.state) { setState((_: any) => defaultState); return }
-    if (stateVersion == 5) setState((s: Parameters<typeof migrateV5>[0]) => migrateV8(migrateV7(migrateV6(migrateV5(s)))))
-    else if (stateVersion == 6) setState((s: RStateV6) => migrateV8(migrateV7(migrateV6(s))))
-    else if (stateVersion == 7) setState((s: RStateV7) => migrateV8(migrateV7(s)))
-    else if (stateVersion == 8) setState((s: RState) => migrateV8(s))
+    const at = tick({ replica: deviceReplica(), last: 0 })
+    if (stateVersion == 5) setState((s: Parameters<typeof migrateV5>[0]) => migrateV9(migrateV8(migrateV7(migrateV6(migrateV5(s)))), at))
+    else if (stateVersion == 6) setState((s: RStateV6) => migrateV9(migrateV8(migrateV7(migrateV6(s))), at))
+    else if (stateVersion == 7) setState((s: RStateV7) => migrateV9(migrateV8(migrateV7(s)), at))
+    else if (stateVersion == 8) setState((s: RState) => migrateV9(migrateV8(s), at))
+    else if (stateVersion == 9) setState((s: RState) => migrateV9(s, at))
     else if (stateVersion != 0 && stateVersion != currentStateVersion) setState((_: any) => null)
   }, [controls.state, stateVersion])
+
+  useSync(controls.state, setState)
 
   // Memoized: fresh items every render would restart the synth's tone loop.
   const decks: Decks<UserItem> = React.useMemo(() => resolveDecks(state), [state?.session?.items, state?.session?.lines])

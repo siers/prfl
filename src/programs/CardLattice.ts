@@ -1,4 +1,4 @@
-import { type Clock, type Stamp, compareStamps, observe } from './Clock.ts'
+import { type Clock, type Stamp, compareStamps } from './Clock.ts'
 import { type Lattice, gset, latest, min, optional, record, struct } from './Lattice.ts'
 import type { CardData, Review } from './RandomizeTypes'
 
@@ -47,7 +47,7 @@ export function cardData(s: CardState): CardData {
     ...(reviewed && { reviewed: reviewed.t }),
     ...(s.bpm && { bpm: s.bpm.value }),
     ...(isOn(s.banned) && { banned: true }),
-    ...(s.reviews && { reviews: s.reviews }),
+    ...(s.reviews && { reviews: s.reviews.map(({ replica: _, ...review }) => review) }),
     ...(s.fsrs !== undefined && { fsrs: s.fsrs }),
   }
 }
@@ -88,16 +88,17 @@ export function fromCardData(c: CardData, at: Stamp): CardState {
   }
 }
 
-// Joins in cards from another phone, moving this phone's clock past them.
-export function receive(clock: Clock, mine: Record<string, CardState>, theirs: Record<string, CardState>): Record<string, CardState> {
-  observe(clock, highest(theirs))
-  return cards.join(mine, theirs)
+export function fromCardsData(cs: Record<string, CardData>, at: Stamp): Record<string, CardState> {
+  return Object.fromEntries(Object.entries(cs).map(([key, c]) => [key, fromCardData(c, at)]))
 }
 
-function highest(cs: Record<string, CardState>): number {
+// A phone's clock, read off the cards it holds: whatever was joined in from
+// other phones is among them, so a tick is later than all of it.
+export function cardsClock(cs: Record<string, CardState>, replica: string): Clock {
   const toggleT = (toggle?: Toggle) => Math.max(toggle?.on?.t ?? 0, toggle?.off?.t ?? 0)
-  return Object.values(cs).reduce((t, c) => (c.reviews || []).reduce(
+  const last = Object.values(cs).reduce((t, c) => (c.reviews || []).reduce(
     (t, r) => Math.max(t, r.time),
-    Math.max(t, toggleT(c.reviewed), toggleT(c.banned), c.bpm?.at.t ?? 0),
+    Math.max(t, toggleT(c.reviewed), toggleT(c.banned), c.bpm?.at.t ?? 0, c.fsrs ?? 0),
   ), 0)
+  return { replica, last }
 }
