@@ -18,9 +18,9 @@ export function CardMenu({ onReviews, onClose }: { onReviews: () => void, onClos
 }
 
 // A card's reviews, oldest first: a pane beside the items, scrolling within.
-// Times read like the card's own timer; an unaccepted review gets a ✗. The
-// bpm column is only there when some review had the metro on, the wpm and
-// typing columns when some review was typed.
+// Times read like the card's own timer; an accepted review gets a ✓, an
+// unaccepted one a ✗. The bpm column is only there when some review had the
+// metro on, the wpm and typing columns when some review was typed.
 export function ReviewTable({ card, onClose }: { card: CardData | null, onClose: () => void }) {
   const reviews = card?.reviews || []
   const metroed = reviews.some(r => r.bpm !== undefined)
@@ -35,7 +35,7 @@ export function ReviewTable({ card, onClose }: { card: CardData | null, onClose:
         {reviews.map((r, i) => <tr key={i}>
           <td>{reviewDate(r.time)}</td>
           <td>{ms(r.length / 1000)}</td>
-          <td>{r.accepted ? '' : '✗'}</td>
+          <td>{r.accepted ? '✓' : '✗'}</td>
           {metroed && <td>{r.bpm ?? ''}</td>}
           {typed && <td>{r.wpm ?? ''}</td>}
           {typed && <td>{r.typingMs === undefined ? '' : ms(r.typingMs / 1000)}</td>}

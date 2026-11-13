@@ -20,10 +20,10 @@ test('the review table lists every review, oldest first, bpm and typing speed wh
   const date = reviewDate
   expect(rows).toStrictEqual([
     ['date', 'time', '', 'bpm', 'wpm', 'typing'],
-    [date(1000000), '1m05.00', '', '', '', ''],
+    [date(1000000), '1m05.00', '✓', '', '', ''],
     [date(1500000), '3m20.00', '✗', '', '', ''],
-    [date(1800000), '45.00s', '', '120', '', ''],
-    [date(2000000), '30.00s', '', '', '71', '23.50s'],
+    [date(1800000), '45.00s', '✓', '120', '', ''],
+    [date(2000000), '30.00s', '✓', '', '71', '23.50s'],
   ])
 })
 
@@ -41,7 +41,7 @@ test('without metro or typed reviews the bpm, wpm and typing columns are left ou
   const date = reviewDate
   expect(rows).toStrictEqual([
     ['date', 'time', ''],
-    [date(1000000), '1m05.00', ''],
+    [date(1000000), '1m05.00', '✓'],
     [date(1500000), '3m20.00', '✗'],
   ])
 })
