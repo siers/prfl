@@ -1,4 +1,4 @@
-import { identity } from "lodash";
+import _ from "lodash";
 import { pipe } from "../lib/Function";
 import { enharmonics, findMajor, Note, parseNote, renderSheet, semi } from "../lib/ToneLib";
 import { positionsForKey } from "../lib/ToneLibViolin";
@@ -24,14 +24,14 @@ export function gen(fieldsIn: any = undefined) {
   const ps = pipe(
     psRaw,
     // randWhole: the whole sequence either bw or left fw
-    flip == 'bw' || (flip == 'randWhole' && pick([true, false])) ? a => a.reverse().map(a => a.reverse()) : identity,
+    flip == 'bw' || (flip == 'randWhole' && pick([true, false])) ? a => a.reverse().map(a => a.reverse()) : _.identity,
     // randBar: each block independently either reversed or left fw
-    flip == 'randBar' ? a => a.map(b => pick([true, false]) ? b.reverse() : b) : identity,
-    blocks == 'mixBlocks' ? shuffleArray : identity,
-    scramble.match(/ver/) ? a => a.map(shuffleArray) : identity,
+    flip == 'randBar' ? a => a.map(b => pick([true, false]) ? b.reverse() : b) : _.identity,
+    blocks == 'mixBlocks' ? shuffleArray : _.identity,
+    scramble.match(/ver/) ? a => a.map(shuffleArray) : _.identity,
     // rand: each block independently either ver-scrambled or left norm
-    scramble.match(/rand/) ? a => a.map(b => pick([true, false]) ? shuffleArray(b) : b) : identity,
-    scramble.match(/hor/) ? a => transpose(transpose(a).map(shuffleArray)) : identity,
+    scramble.match(/rand/) ? a => a.map(b => pick([true, false]) ? shuffleArray(b) : b) : _.identity,
+    scramble.match(/hor/) ? a => transpose(transpose(a).map(shuffleArray)) : _.identity,
   )
 
   return ps.map(p => p.map(n => renderSheet(respell(n, spelling), 16)).join(' ')).join(' | ')

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { embedNote, embedNotePlusMinus, renderSen, fingerPosition, findTriadOnString, frets, positionsQuiz, shifts, StringName, strings, stringsAboveOpen, stringsForTonality, positionsForKey, modeShifts, modeShiftsGen, stringShiftsGen, ModeShift, serializeModeShift, deserializeModeShift } from './ToneLibViolin.ts'
+import { octaveFrames, embedNote, embedNotePlusMinus, renderSen, fingerPosition, findTriadOnString, frets, positionsQuiz, shifts, StringName, strings, stringsAboveOpen, stringsForTonality, positionsForKey, modeShifts, modeShiftsGen, stringShiftsGen, ModeShift, serializeModeShift, deserializeModeShift } from './ToneLibViolin.ts'
 import { findMajor, Key, Modulation, parseNote, render } from './ToneLib.ts'
 import { shuffleArray } from './Random.tsx'
 import { transpose, zipT } from './Array.ts'
@@ -305,6 +305,13 @@ describe('ToneLibViolin', () => {
         expect(serializeModeShift(deserializeModeShift(str))).toBe(str)
       )
     })
+  })
+
+  test('octaveFrames', () => {
+    expect(octaveFrames().join(' ')).toBe(
+      'fG#3 fA3 fA#3 fB3 fC4 fC#4 fD4 ' +
+      'fD#4 fE4 fF4 fF#4 fG4 fG#4 fA4 ' +
+      'fA#4 fB4 fC5 fC#5 fD5 fD#5 fE5')
   })
 
   test('frets', () => {

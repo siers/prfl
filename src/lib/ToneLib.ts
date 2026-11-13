@@ -170,10 +170,11 @@ export function enharmonics(semiTarget: number): Note[] {
 }
 
 // unsafe function
-export function canonicalEnharmonic(semiTarget: number): Note {
+// the first spelling with the fewest accidentals; ties keep enharmonics' order, so D#4 over Eb4
+export function enharmonicFewestAccidentals(semiTarget: number): Note {
   const enharms = enharmonics(semiTarget)
   if (enharms.length == 0) {
-    console.error(`canonicalEnharmonic: ${semiTarget} is an invalid semitone`)
+    console.error(`enharmonicFewestAccidentals: ${semiTarget} is an invalid semitone`)
     return c4
   }
 
@@ -181,7 +182,7 @@ export function canonicalEnharmonic(semiTarget: number): Note {
 }
 
 export function hertzCanonical(hertz: number): Note {
-  return canonicalEnharmonic(herzToSemi(hertz))
+  return enharmonicFewestAccidentals(herzToSemi(hertz))
 }
 
 // old, wrong comment: property key(note, base) = key(note), only octave is changed

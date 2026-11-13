@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import _ from 'lodash'
-import { parseNote, render, renderSheet, rebase, rebaseSemiByLetter, rebaseSemiByPitch, Note, major, keysMajor, majorKey, semi, enharmonics, pointwiseInterval, rename, findMajor, equalNote, addInterval, majorKeyCentersPerLetter, majorKeyCentersWeighted, majorKeyCentersWeights, chromaticScale, chromaticScaleZipMin, normalize, renderN, allNotes, pitchClass, keyHasSemi, keyCenter, Key, addAccidental, noteToHertz, herzToSemi, semiToHertz, canonicalEnharmonic, hertzCanonical, keyCenters, modulateModalKeySemi, renderModalKey, parseModalKey, modulateModalKeyString, modeScale, scaleSemis, minorMode, lydianMode } from './ToneLib.ts'
+import { parseNote, render, renderSheet, rebase, rebaseSemiByLetter, rebaseSemiByPitch, Note, major, keysMajor, majorKey, semi, enharmonics, pointwiseInterval, rename, findMajor, equalNote, addInterval, majorKeyCentersPerLetter, majorKeyCentersWeighted, majorKeyCentersWeights, chromaticScale, chromaticScaleZipMin, normalize, renderN, allNotes, pitchClass, keyHasSemi, keyCenter, Key, addAccidental, noteToHertz, herzToSemi, semiToHertz, enharmonicFewestAccidentals, hertzCanonical, keyCenters, modulateModalKeySemi, renderModalKey, parseModalKey, modulateModalKeyString, modeScale, scaleSemis, minorMode, lydianMode } from './ToneLib.ts'
 import { directRange, zipT } from './Array.ts'
 import { parseSheet, resolveColor } from './SheetNotation.ts'
 
@@ -46,8 +46,8 @@ describe('ToneLib', () => {
     )
   })
 
-  test('canonicalEnharmonic', () => {
-    expect(render(canonicalEnharmonic(semi(parseNote('fb4')!)))).toEqual('E4')
+  test('enharmonicFewestAccidentals', () => {
+    expect(render(enharmonicFewestAccidentals(semi(parseNote('fb4')!)))).toEqual('E4')
   })
 
   test('hertzCanonical', () => {

@@ -476,7 +476,7 @@ export * as ExScales3oc from './Exercise20261013Scales3oc'
 export * as ExFingered3oc from './Exercise20261025Fingered3oc'
 export * as ExPositionChromatics from './Exercise20261101PositionChromatics'
 export * as ExChromaticSlide from './Exercise20261102ChromaticSlide'
-export { chromaticSlide } from '../lib/ToneLibViolin'
+export { chromaticSlide, octaveFrames } from '../lib/ToneLibViolin'
 export { modulateModalKeyString } from '../lib/ToneLib'
 export { shiftStrings, uniqueShiftsF as uniqueShifts } from '../lib/Combinatorics'
 export { inventoryFromString, shiftsDistributed }
