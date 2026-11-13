@@ -51,7 +51,7 @@ const modulationSpecs: Spec[] = [
   'modulation:inline:show-1:nonrotated',
   'target:computed:inline',
 ]
-const specs: Spec[] = [
+export const specs: Spec[] = [
   'div:show-1:inline:nonrotated',
   'offset:show-1:computed:inline',
   'metro:show-1:inline',
@@ -70,11 +70,17 @@ export function tags(fields: Fields, rotating: boolean, card: Card): GeneratedTa
   return tagsWith(gensOf(card), fields, rotating, card)
 }
 
-// `tags`, made by other generators for the same tags: a card varying S-3oc.
-export function tagsWith(gens: Gens, fields: Fields, rotating: boolean, card: Card): GeneratedTag[] {
+// `tags`, made by other generators, and optionally other specs: a card varying S-3oc.
+export function tagsWith(
+  gens: Record<string, TagGen>,
+  fields: Fields,
+  rotating: boolean,
+  card: Card,
+  cardSpecs: string[] = [...(card.modulations ? modulationSpecs : []), ...specs],
+): GeneratedTag[] {
   const isName = (n: string): n is keyof typeof gens => Object.hasOwn(gens, n)
   const resolved: Fields = { ...fields }
-  return [...(card.modulations ? modulationSpecs : []), ...specs].flatMap(spec => {
+  return cardSpecs.flatMap(spec => {
     const [name, ...flags] = spec.split(':')
     if (!isName(name)) return []
     const keep = rotating && !flags.includes('computed') && fields[name] !== undefined

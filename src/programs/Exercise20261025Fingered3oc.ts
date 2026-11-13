@@ -14,11 +14,12 @@ import { desMS, shiftsFingered, shiftsMD } from './RandomizeLangUtils'
 const unfingered = ['chr', 'chrom']
 const distrib = '011222233333'
 
-const gensOf = (card: Card) => ({
+// `endNoteOffset` as in `modeShifts`: the span the modes were dealt over.
+export const gensOf = (card: Card, endNoteOffset?: number) => ({
   ...scales3ocGensOf(card),
   shifts: ({ key, target, mode, inv }) => unfingered.includes(desMS(mode[0]).scale)
     ? shiftsMD(mode[0], `${inv[0]}:1-2-34`, distrib)
-    : shiftsFingered((target ?? key)[0], mode[0], inv[0], distrib),
+    : shiftsFingered((target ?? key)[0], mode[0], inv[0], distrib, endNoteOffset),
 }) satisfies Gens
 
 export function tags(fields: Fields, rotating: boolean, card: Card): GeneratedTag[] {

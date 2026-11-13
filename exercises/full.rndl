@@ -63,6 +63,7 @@ S-DirectionSub: [keyz]key:hide [zipLongestShuf(shuffleX(`uudd`, 8), `/`, shuffle
 S-3oc: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia hm mm' })]
 S-3ocSuper: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'holes skips' })]
 S-3ocNear: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia,', modulations: '-1, +1, +6, sub' })]
+S-4ocFingered: [allKeysMinMaj()]key:show-1:inline:nonrotated [ExFingered4oc.tags(fields, rotating, { scales: 'dia hm mm' })]
 S-Pos: [keyz]key:freeze:inline [ss(`1234567`)]:computed [`s 28r`]next
 S-PosBlues: [keyz]key:freeze:inline [ss(`1234567`)]:computed [`s 28r`]next
 S-PosPentMm: [keyz]key:freeze:inline [ss(`1234567`)]:computed [`s 28r`]next
@@ -88,7 +89,7 @@ S-Direction
 -=- keys
 {keyz}
 -=- warmup-key
-ViolinScales [`30m/4days`]quota, ViolinArps [`30m/4days`]quota
+ViolinScales [`30m/1w`]quota, ViolinArps [`30m/1w`]quota
 -=- warmup-key-tasks
 {zipT(...keyz.map(key => blockLines('warmup-key'))).flat()}
 # Piece Implementations
@@ -105,6 +106,8 @@ Maple::integration: [pyramid(`1 2 Trio Finale`, 3).map(shuffle).flat().slice(1)]
 Maple::Problem-Trio-Connect-Eyes
 Maple::Problem-Trio-End-Hands-Close
 Maple::Endings: [ss(`A1 A2 B1 B2 B3 T1 T2 F1 F2`)]
+-=- AmyBeach
+tbd
 # Voice Leading Implementations
 # Main Implementations
 ::FalseTuning: [zipT(s(`GDAE`), `::::`, pick(s(`0 0 0 0,  -2 0 2 4, -3 0 3 6, -4 0 4 8, -5 0 5 10`).map(t => maybeReverse(maybePolarizeL(s(t))).map(x=>''+x)).concat(\[1, 2\].map(c => \[0, 1, 2, 3\].map(i => ((i - c) * (1200 * Math.log2(3 / 2) - 700)).toFixed(1))))))]
@@ -157,6 +160,9 @@ ToneDiff, Directions, FindAllVln, FindAllVln2, PositionSearch, PositionSearchSha
 ExtendedIntervals: [ss(`3-3, 3-2, 3-1, 3=0, 3+1, 3+2, 3+3, 4-3, 4-2, 4-1, 4=0, 4+1, 4+2, 4+3`)]
 ChromaticSpelling: [chromaticCards()]:show-1:maxlen-200
 ChromaticSheet: [chromaticSheets()]runs:hide [fields.runs.at(0)]sheet:computed:hide
+-=- PianoScales
+PiaScale: [keyz] [shuffle(s(`regular, russian, thirds, sixths, octaves`).concat(zipLongestShuf(s('chrom,'), ':', pickKeys({shuffle:true}).flat(), ':', ss(`1,2,3,4,5,6,7,8,9,10,11`)).slice(0, 3).map(x=>x.join('')).flat()))]
+PiaArp: [keyz] [ss(`I, Im, VIb, VIm, IV, IVm, I7, VIb7, IV7, II7, Idim7`)]
 # Orchestra
 -=- JMB
 K621: [ss(`0 A B C D E F`)]
@@ -210,7 +216,7 @@ Var-XIV: Finale: Allegro
 Holst
 Elgar
 Gregson
-# Jazz 
+# Jazz Sections
 -=- jazz-piece
 # also, Bass, Comp(rootless), Melody, Guides (37s), Shells (17, 13)
 basics: [shuffle(comb(`BCMGS`, 2)).map(c=>c.join(``)).concat(s(`Drop Locked B+Quarters Foot13 Foot24`))]
@@ -289,7 +295,8 @@ VL-P3: I-IVd: [allKeys()] [ss(`2th 5th`)] [ss(`4673 7346`)]
 VL-P4: I-2bm: [allKeys()] [ss(`2th 5th`)] [ss(`fw bw`)]
 VL-P1: 25-comp: recall 5 minor voicings, then switch [allKeys()] [ss(`2th 5th`)] 
 VL-Am-Abm: violin
-VL-C-Fs: v/p
+# VL-C-Fs: v/p # whaat
+VL-HVL-Scale-Harm: [allKeys()]
 -=- VL-Problems
 -=- Standards
 AllOfMe
@@ -322,13 +329,25 @@ Sophie-chromatics: just go! (find which ones go up/down or all)
 Directions: [shuffleX(`uudd`, 8)]:show-1 [`8f`]next
 PositionRestrict: [ss(`1b 2a 2b 3a 3b 4 5a 5b 6a 6b 7`)] 
 # ghost-rhythmical: purely
+-=- Jazz
+ArmandosRhumba
+Jazz1*
+-=- Jazz1
+HalfDiminished
+Altered [`30m/1w`]quota
+Whole [`30m/1w`]quota
+JustYouJustMe: transpose [ss(`F G Bb D`)] [`30m/3d`]
+JazzWorkshop
+JazzProblems
+VL
 -=- JazzProblems
 25s-ChromaticCell: [`1, 7, 7b, 1`] [zipLongestShuf(keys(), ss(`↑c,↓c,doms`))]
-25s
+# 25s
+Problem-Implement-One-25-Lick
 Dominants: play the melody [allKeys()] 
 Problem-DomMinMaj: [allKeys()]:inline, start [ss(`min maj`)]:inline
 Problem-MovingFourthVoicings: [zipLongest(allKeysMinMaj(), ss(`1234567`), ss(`↑↓`)).map(x=>x.join(` `))]:show-1
-Problem-MajorDim3Roots: [ss(`C Db D`)]
+# Problem-MajorDim3Roots: [ss(`C Db D`)]
 Problem-DominantRecognition: from randomized irealpro
 Problem-OctaveFrameRestriction: key:[allKeys()] restrict:[allKeys()]
 # Problem-SentimentalMood: comp
@@ -358,8 +377,8 @@ Problem-WholeResolve: [allKeys()]:nonrotated:show-1 [ss(`2b 3b 4 5 6 7`)]:show-1
 # Problem-25-alt-2b: [allKeys()]
 S-Pos-Whole: [allKeys()]key:inline:show-4 [ss(`1234567`)]:computed [`s 28r`]next
 -=- HalfDiminished
-Problem-HalfDim: piano, doms, chunk [ss(`2 3 4 5 6b 7b 7 1#`)]:show-1 [allKeys()]:show-1
-HalfDim-Scales: play scales #br [ss(`hd-L hd-M hd-H hd-all`)]hd:show-1:nonrotated:inline [ToneLib.filterEquivalent(allKeys(), fields.hd.at(0))]:computed:deps-hd:show-1:inline [ss(`2 3 4 5 6b 7b 7 1#`)]:show-1:inline
+# HalfDim-Free: piano, doms, chunk [ss(`2 3 4 5 6b 7b 7 1#`)]:show-1 [allKeys()]:show-1
+HalfDim-EC: play scales #br [ss(`hd-L hd-M hd-H hd-all`)]hd:show-1:nonrotated:inline [ToneLib.filterEquivalent(allKeys(), fields.hd.at(0))]:computed:deps-hd:show-1:inline [ss(`2 3 4 5 6b 7b 7 1#`)]:show-1:inline
 -=- Voice
 Wiegenlied: sing
 ToEdith: [ss(`memorize, text-phrases, metro-pronun, diphtongs`)]
@@ -378,8 +397,7 @@ Emotions: rejection/satisfaction 1234, 5432
 ThrowRightArm: [zipLongest(ss(`H0 H45 H90`), `:`, ss(`V0 V45 V90 V135 V180`)).map(x=>x.join(``)).concat(s(`|`))]:show-1
 # Focus
 -=- focus0
-GluckBar1, FSRS-Test20261019
-HalfDiminished
+AmyBeach1, GluckBar1, Bach1, FSRS-Test20261019
 Problem-AllOpen: [zipLongestShuf(shuffle(allKeysMinMaj()), `:`, ss(`5, 6, 64`))]:show-4
 Problem-SecondPositionAllKeys: [(allKeysMinMaj())]
 Problem-AllFifthsChromatic: [zipLongestShuf(allKeys(), `:`, ss(`fifths fourths`), `:`, ss(`up down`))]
@@ -387,25 +405,28 @@ Problem-TriadWaves: [zipLongestShuf(allKeys(), ss(`open closed`))]
 # PositionSearch
 -=- focus1
 AmyBeach
+BachSonate
+PianoReading: make the folder
 -=- focus2
 GluckMelodie, Kayser
 JMB, JKBL, TRN
 # Maple, 
 Voice: learn the accomp
-Altered [`30m/1w`]quota
-Whole [`30m/3d`]quota
-JustYouJustMe: transpose
-JazzWorkshop
-JazzProblems
+Jazz
 # VL: for violin
 # Standards, Physio
 # Main
 -=- warmup
-CarlosCues*, ThirdsPolyrhythm
-# , Flesch
-RecognitionTasks [`30m/week`]quota, BowingTasks [`15m/week`]quota, ContactPoint [`15m/week`]quota, StartPlayingSmooth, FrameExercises [`15m/2weeks`]quota, warmup-key-tasks*
+CarlosCues*, warmup-key-tasks*
+Flesch [`10m/week`]quota
+RecognitionTasks [`30m/week`]quota
+BowingTasks [`15m/week`]quota
+ContactPoint [`15m/week`]quota
+FrameExercises [`15m/2weeks`]quota
 RhythmicalChains [`10m/2weeks`]quota
+PianoScales [`15m/2weeks`]
 # ShiftingTasks
+StartPlayingSmooth
 -=- focuses
 warmup*, ScalesRecord, focus1*, focus2*
 -=- reminders

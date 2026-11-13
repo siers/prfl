@@ -1,0 +1,61 @@
+import { describe, expect, test } from 'vitest'
+import _ from 'lodash'
+import { evalContents, evalRenderLine, rotateInterpolableLine } from './RandomizeLang'
+import type { RenderLine } from './RandomizeLangTypes'
+import { desMS } from './RandomizeLangUtils'
+
+const card = (keys: string[], scales: string) =>
+  evalContents(`S-4ocFingered: [\\[${keys.map(k => JSON.stringify(k)).join(', ')}\\]]key:show-1:inline:nonrotated [ExFingered4oc.tags(fields, rotating, { scales: '${scales}' })]`)[0]
+
+const fields = (line: RenderLine): Record<string, string[]> =>
+  Object.fromEntries((line.source?.substitutions || []).map(s => [s.tag ?? '', s.contents]))
+
+const fingeredPlan = /^((1[xywz]|2[xyw]|3[xy]|4)[GDAE](-(1[xywz]|2[xyw]|3[xy]|4)[GDAE])*)?$/
+
+// one mode, of the shown scale, fingered with plans adding up to its shifts
+const consistent = (line: RenderLine) => {
+  const f = fields(line)
+  expect(line.contents).not.toMatch(/error|undefined|NaN/)
+  expect(f.mode).toHaveLength(1)
+  const ms = desMS(f.mode[0])
+  expect(ms.scale).toBe(f.scale[0])
+  expect(f.shifts.length).toBeGreaterThan(0)
+  f.shifts.forEach(plan => {
+    expect(plan).toMatch(fingeredPlan)
+    expect(_.sum(plan.split('-').map(x => Number(x[0])))).toBe(ms.shifts)
+  })
+}
+
+describe('Fingered4oc', () => {
+  test('the mode on G, G# or Ab: from open G with 12 shifts, else from 1 with 13', () => {
+    const modes = ['G', 'Am', 'A', 'Db', 'Cm', 'Gb'].map(key => fields(card([key], 'dia,')).mode[0])
+    expect(modes.join(' ')).toBe('ion.dia:04;s12:a mix.dia:04;s12:a loc.dia:14;s13:a mix.dia:14;s13:a phr.dia:04;s12:a dor.dia:14;s13:a')
+  })
+
+  test('every key, major and minor, gets a consistent card', () => {
+    for (const key of ['Cb', 'C', 'Db', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B',
+      'Abm', 'G#m', 'Am', 'A#m', 'Bbm', 'Bm', 'Cm', 'C#m', 'Dm', 'D#m', 'Ebm', 'Em', 'Fm', 'F#m', 'Gm'])
+      consistent(card([key], 'dia hm mm'))
+  })
+
+  test('⏩ steps the scale and holds the key', () => {
+    let line = card(['E', 'Bb'], 'dia hm mm')
+    const scales = fields(line).scale
+    for (let trial = 1; trial <= 3; trial++) {
+      line = rotateInterpolableLine(line)
+      expect(fields(line).key).toStrictEqual(['E', 'Bb'])
+      expect(fields(line).scale[0]).toBe(scales[trial % 3])
+      consistent(line)
+    }
+  })
+
+  test('clicking the key re-derives the mode for the next key', () => {
+    const line = rotateInterpolableLine(card(['G', 'Db'], 'dia,'), 'key')
+    expect(fields(line).mode).toStrictEqual(['mix.dia:14;s13:a'])
+    consistent(line)
+  })
+
+  test('a re-roll stays consistent', () => {
+    for (let trial = 0; trial < 10; trial++) consistent(evalRenderLine(card(['Ab'], 'dia hm mm')))
+  })
+})

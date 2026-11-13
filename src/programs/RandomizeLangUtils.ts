@@ -474,6 +474,7 @@ export * as ExBowedTies from './ExerciseBowedTies'
 export * as ExScales from './Exercise20260929Scales'
 export * as ExScales3oc from './Exercise20261013Scales3oc'
 export * as ExFingered3oc from './Exercise20261025Fingered3oc'
+export * as ExFingered4oc from './Exercise20261113Fingered4oc'
 export * as ExPositionChromatics from './Exercise20261101PositionChromatics'
 export * as ExChromaticSlide from './Exercise20261102ChromaticSlide'
 export { chromaticSlide, octaveFrames } from '../lib/ToneLibViolin'
@@ -540,20 +541,20 @@ export function stringShifts(keyIn: Note | string, scales: string, string: ToneL
 // Like `shiftsMD`, but fingered: the ModeShiftGen behind `serMS` (from
 // `modeShifts` on the ModalKey `keyIn`) is rebuilt, its `shiftsDistributed`
 // sketches are kept to its starting string and up, and the playable ones are
-// fingered, each with its trace.
-export function shiftsFingeredGen(keyIn: string, serMS: string, inv: string, distrib: string): { ms: ToneLibViolin.ModeShiftGen, fingerings: Fingering[] } {
+// fingered, each with its trace. `endNoteOffset` as in `modeShifts`.
+export function shiftsFingeredGen(keyIn: string, serMS: string, inv: string, distrib: string, endNoteOffset?: number): { ms: ToneLibViolin.ModeShiftGen, fingerings: Fingering[] } {
   const key = ToneLib.parseModalKey(keyIn)?.key
   if (!key) throw new Error(`shiftsFingered: invalid key ${keyIn}`)
   const { modeNr, scale, start, end } = deserializeModeShift(serMS)
   // non-zero finger targets are picked as given, and an open start has only 0
-  const ms = ToneLibViolin.modeShiftsGen(key, scale, start, end)[modeNr]
+  const ms = ToneLibViolin.modeShiftGen(key, modeNr, scale, start, end, endNoteOffset)
   const sketches = shiftsDistributed(ms.diatonicShifts, inv, distrib, ms.startString)
   return { ms, fingerings: sketchesFingeringGen(ms, sketches) }
 }
 
 // The plans of `shiftsFingeredGen`, with the fingers their shifts start from: `2yG-1xD-4A`, see `parseShiftPlan`.
-export function shiftsFingered(keyIn: string, serMS: string, inv: string, distrib: string): string[] {
-  return shiftsFingeredGen(keyIn, serMS, inv, distrib).fingerings.map(f => f.plan)
+export function shiftsFingered(keyIn: string, serMS: string, inv: string, distrib: string, endNoteOffset?: number): string[] {
+  return shiftsFingeredGen(keyIn, serMS, inv, distrib, endNoteOffset).fingerings.map(f => f.plan)
 }
 
 // Like `shiftsFingeredGen`, for two octaves of the ModalKey `keyIn` on one

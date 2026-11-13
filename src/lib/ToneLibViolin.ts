@@ -283,64 +283,73 @@ export function modeShiftsGen(
   modulation?: Modulation, // the end note is taken in the modulated key
 ): ModeShiftGen[] {
   const key = Array.isArray(keyIn) ? keyIn : findMajor(keyIn)!
-
   const ksc = zipLongest<Note | string>(key, shuffleArray((scales || 'maj').split(' ')))
 
-  const pickAvail = (avail: number[], target: number) => _.sortBy(avail, f => Math.abs(target - f))[0]
-  const pickAvailOrRandom = (avail: number[], target: number) =>
-    target == 0 ? pick(avail) : pickAvail(avail, target)
+  return ksc.map(([, scale], idx) =>
+    modeShiftGen(key, idx % modes.length, scale as string, startFingerTarget, endFingerTarget, endNoteOffset, modulation))
+}
 
-  return ksc.map(([knoteIn, scaleIn], idx) => {
-    const [knote, scale] = [knoteIn, scaleIn] as [Note, string]
-    const modeIdx = idx % modes.length
+const pickAvail = (avail: number[], target: number) => _.sortBy(avail, f => Math.abs(target - f))[0]
+const pickAvailOrRandom = (avail: number[], target: number) =>
+  target == 0 ? pick(avail) : pickAvail(avail, target)
 
-    const note = rebaseSemiByPitch(knote, parseNote('G3')!)
-    const [endRoot, endKey] = (() => {
-      if (!modulation) return [note, key]
-      const target = modulateModalKey({ key, mode: modeIdx, root: knote, relativeMajor: key[0] }, modulation)
-      if (!target) throw new Error(`modeShiftsGen: no key ${modulation} from ${renderN(knote)}`)
-      return [rebaseSemiByPitch(target.root, semi(note) + modulations[modulation].semis), target.key]
-    })()
-    const endNote = rename(stepN(endRoot, endNoteOffset), endKey)
+// One mode of `modeShiftsGen`: the key's `modeIdx`th, in `scale`.
+export function modeShiftGen(
+  key: Key,
+  modeIdx: number,
+  scale: string,
+  startFingerTarget: number = 0,
+  endFingerTarget: number = 0,
+  endNoteOffset: number = 21,
+  modulation?: Modulation,
+): ModeShiftGen {
+  const knote = key[modeIdx]
+  const note = rebaseSemiByPitch(knote, parseNote('G3')!)
+  const [endRoot, endKey] = (() => {
+    if (!modulation) return [note, key]
+    const target = modulateModalKey({ key, mode: modeIdx, root: knote, relativeMajor: key[0] }, modulation)
+    if (!target) throw new Error(`modeShiftsGen: no key ${modulation} from ${renderN(knote)}`)
+    return [rebaseSemiByPitch(target.root, semi(note) + modulations[modulation].semis), target.key]
+  })()
+  const endNote = rename(stepN(endRoot, endNoteOffset), endKey)
 
-    const beginPos: StringEmbeddedNote = _.sortBy(embedNote(note, ['G', 'D']), sen => sen.position)[0]
-    // On the E string, unless it's below it: then the highest string that has it.
-    const endPos: StringEmbeddedNote | undefined = _.sortBy(embedNote(endNote), sen => -sen.string.index)[0]
-    if (!endPos) throw new Error(`modeShiftsGen: no string reaches ${renderN(endNote)}`)
+  const beginPos: StringEmbeddedNote = _.sortBy(embedNote(note, ['G', 'D']), sen => sen.position)[0]
+  // On the E string, unless it's below it: then the highest string that has it.
+  const endPos: StringEmbeddedNote | undefined = _.sortBy(embedNote(endNote), sen => -sen.string.index)[0]
+  if (!endPos) throw new Error(`modeShiftsGen: no string reaches ${renderN(endNote)}`)
 
-    const startFinger = pickAvailOrRandom(beginPos.availFingers, startFingerTarget)
-    const endFingerAvail = [4, 3, 2, 1].slice(0, 1 + Math.max(0, 15 - endPos.position))
-    const endFinger = pickAvailOrRandom(endFingerAvail, endFingerTarget)
+  const startFinger = pickAvailOrRandom(beginPos.availFingers, startFingerTarget)
+  const endFingerAvail = [4, 3, 2, 1].slice(0, 1 + Math.max(0, 15 - endPos.position))
+  const endFinger = pickAvailOrRandom(endFingerAvail, endFingerTarget)
 
-    const endCompensation = endFinger - startFinger
-    const diatonicShifts = endPos.position - beginPos.position - endCompensation
+  const endCompensation = endFinger - startFinger
+  const diatonicShifts = endPos.position - beginPos.position - endCompensation
 
-    const chromStringCompensation = (endPos.string.index - beginPos.string.index) * 3
-    const chromShifts = endPos.chromPosition - beginPos.chromPosition + chromStringCompensation + endCompensation
+  const chromStringCompensation = (endPos.string.index - beginPos.string.index) * 3
+  const chromShifts = endPos.chromPosition - beginPos.chromPosition + chromStringCompensation + endCompensation
 
-    const shifts =
-      scale == 'chrom' || scale == 'chr' ? chromShifts :
-        scale == 'pos' ? 0 :
-          diatonicShifts
+  const shifts =
+    scale == 'chrom' || scale == 'chr' ? chromShifts :
+      scale == 'pos' ? 0 :
+        diatonicShifts
 
-    const additional = scale == 'pos' ? shuffleArray('1234567'.split('')).join('') : ''
+  const additional = scale == 'pos' ? shuffleArray('1234567'.split('')).join('') : ''
 
-    return {
-      modeNr: modeIdx,
-      mode: modes[modeIdx],
-      scale,
-      root: note,
-      key,
-      startString: beginPos.string.name,
-      endNote,
-      start: startFinger,
-      end: endFinger,
-      diatonicShifts,
-      chromShifts,
-      shifts,
-      additional,
-    }
-  })
+  return {
+    modeNr: modeIdx,
+    mode: modes[modeIdx],
+    scale,
+    root: note,
+    key,
+    startString: beginPos.string.name,
+    endNote,
+    start: startFinger,
+    end: endFinger,
+    diatonicShifts,
+    chromShifts,
+    shifts,
+    additional,
+  }
 }
 
 export function modeShifts(
@@ -352,6 +361,13 @@ export function modeShifts(
   modulation?: Modulation,
 ): string[] {
   return modeShiftsGen(keyIn, scales, startFinger, endFinger, endNoteOffset, modulation).map(serializeModeShift)
+}
+
+// The mode of `key` rooted lowest on the violin: on the first key note from G3 up,
+// which is G, G# or Ab (the keys without G or G# spell Ab).
+export function lowestModeShiftGen(key: Key, scale: string, endNoteOffset: number = 21): ModeShiftGen {
+  const lowest = _.minBy(_.range(modes.length), i => semi(rebaseSemiByPitch(key[i], parseNote('G3')!)))!
+  return modeShiftGen(key, lowest, scale, 0, 0, endNoteOffset)
 }
 
 // Two octaves of the key on one string, ending on 4: from the open string (0)
