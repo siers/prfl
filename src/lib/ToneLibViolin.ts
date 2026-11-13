@@ -430,9 +430,15 @@ export function frets(upTo?: number): string[][] {
 }
 
 // octave hand frames, 2x4 notes over two strings: 1st finger on the lower string, 4th an
-// octave above on the upper. Indexed by the 1st-finger note, +1..+7 semis above G, D and A;
-// the octave keeps them unique (G string ends on D4, D string starts on D#4).
-export function octaveFrames(): string[] {
-  return strings.slice(0, 3).flatMap(string =>
-    directRange(1, 7).map(offset => 'f' + render(enharmonicFewestAccidentals(semi(string.base) + offset))))
+// octave above on the upper. Indexed by the 1st-finger note, +1..+upTo semis above G, D and A.
+// A note reachable from two strings (upTo > 7) gets its string appended: fD#4/G, fD#4/D.
+export function octaveFrames(upTo: number = 7): string[] {
+  const frames = strings.slice(0, 3).flatMap(string =>
+    directRange(1, upTo).map(offset => ({
+      string: string.name,
+      name: 'f' + render(enharmonicFewestAccidentals(semi(string.base) + offset)),
+    })))
+  const counts = _.countBy(frames, frame => frame.name)
+
+  return frames.map(({ string, name }) => counts[name] > 1 ? `${name}/${string}` : name)
 }

@@ -312,6 +312,10 @@ describe('ToneLibViolin', () => {
       'fG#3 fA3 fA#3 fB3 fC4 fC#4 fD4 ' +
       'fD#4 fE4 fF4 fF#4 fG4 fG#4 fA4 ' +
       'fA#4 fB4 fC5 fC#5 fD5 fD#5 fE5')
+    expect(octaveFrames(9).join(' ')).toBe(
+      'fG#3 fA3 fA#3 fB3 fC4 fC#4 fD4 fD#4/G fE4/G ' +
+      'fD#4/D fE4/D fF4 fF#4 fG4 fG#4 fA4 fA#4/D fB4/D ' +
+      'fA#4/A fB4/A fC5 fC#5 fD5 fD#5 fE5 fF5 fF#5')
   })
 
   test('frets', () => {
