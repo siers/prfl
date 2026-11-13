@@ -1,0 +1,14 @@
+[Unit]
+Description=perflab sync server
+After=network.target
+
+[Service]
+DynamicUser=yes
+StateDirectory=perflab
+Environment=DATA_DIR=/var/lib/perflab PORT=3001
+WorkingDirectory=/opt/perflab
+ExecStart=/usr/local/bin/node server/main.js
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

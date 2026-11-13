@@ -1,0 +1,103 @@
+import { type Clock, type Stamp, compareStamps, observe } from './Clock.ts'
+import { type Lattice, gset, latest, min, optional, record, struct } from './Lattice.ts'
+import type { CardData, Review } from './RandomizeTypes'
+
+// The synced form of `CardData`: every field a lattice, so two phones' cards
+// join into one whatever order they sync in. `cardData` reads it back.
+
+// Set on, set off: whichever was stamped later is the current state.
+export type Toggle = { on?: Stamp, off?: Stamp }
+
+export type Lww<A> = { at: Stamp, value: A }
+
+// `time` comes off the recording replica's clock, so (time, replica) names a
+// review. Reviews from before syncing have no replica.
+export type SyncedReview = Review & { replica?: string }
+
+export type CardState = {
+  reviews?: SyncedReview[], // only ever added to
+  reviewed?: Toggle,
+  banned?: Toggle,
+  bpm?: Lww<number>,
+  fsrs?: number, // the earliest opt-in wins
+}
+
+const reviewId = (r: SyncedReview) => `${r.time}:${r.replica ?? ''}`
+
+const stamp = latest(compareStamps)
+
+const toggle = struct<Toggle>({ on: stamp, off: stamp })
+
+export const card: Lattice<CardState> = struct<CardState>({
+  reviews: optional(gset(reviewId, (a, b) => a.time - b.time)),
+  reviewed: optional(toggle),
+  banned: optional(toggle),
+  bpm: latest<Lww<number>>((a, b) => compareStamps(a.at, b.at)),
+  fsrs: optional(min),
+})
+
+export const cards: Lattice<Record<string, CardState>> = record(card)
+
+const isOn = (toggle?: Toggle): Stamp | undefined =>
+  toggle?.on && (!toggle.off || compareStamps(toggle.on, toggle.off) > 0) ? toggle.on : undefined
+
+export function cardData(s: CardState): CardData {
+  const reviewed = isOn(s.reviewed)
+  return {
+    ...(reviewed && { reviewed: reviewed.t }),
+    ...(s.bpm && { bpm: s.bpm.value }),
+    ...(isOn(s.banned) && { banned: true }),
+    ...(s.reviews && { reviews: s.reviews }),
+    ...(s.fsrs !== undefined && { fsrs: s.fsrs }),
+  }
+}
+
+// Changes, each a state of its own: join it into the card, here and on every
+// phone it syncs to. `at` is a fresh tick of this phone's clock.
+
+const stamped = (at: Stamp, review: Omit<Review, 'time'>): SyncedReview => ({ ...review, time: at.t, replica: at.r })
+
+// A ✅. `review` is left out when the try was too short to record.
+export function reviewedAt(at: Stamp, bpm?: number, review?: Omit<Review, 'time'>): CardState {
+  return {
+    reviewed: { on: at },
+    ...(bpm && { bpm: { at, value: bpm } }),
+    ...(review && { reviews: [stamped(at, review)] }),
+  }
+}
+
+export const unacceptedAt = (at: Stamp, review: Omit<Review, 'time'>): CardState => ({ reviews: [stamped(at, review)] })
+
+export const unreviewedAt = (at: Stamp): CardState => ({ reviewed: { off: at } })
+
+export const bannedAt = (at: Stamp, ban: boolean): CardState => ({ banned: ban ? { on: at } : { off: at } })
+
+export const bpmAt = (at: Stamp, bpm: number): CardState => ({ bpm: { at, value: bpm } })
+
+export const fsrsAt = (at: Stamp): CardState => ({ fsrs: at.t })
+
+// A card from before syncing. Its `reviewed` time stands in for its stamp;
+// what has no time of its own is stamped `at`.
+export function fromCardData(c: CardData, at: Stamp): CardState {
+  return {
+    ...(c.reviewed && { reviewed: { on: { t: c.reviewed, r: at.r } } }),
+    ...(c.banned && { banned: { on: at } }),
+    ...(c.bpm && { bpm: { at, value: c.bpm } }),
+    ...(c.reviews && { reviews: c.reviews }),
+    ...(c.fsrs !== undefined && { fsrs: c.fsrs }),
+  }
+}
+
+// Joins in cards from another phone, moving this phone's clock past them.
+export function receive(clock: Clock, mine: Record<string, CardState>, theirs: Record<string, CardState>): Record<string, CardState> {
+  observe(clock, highest(theirs))
+  return cards.join(mine, theirs)
+}
+
+function highest(cs: Record<string, CardState>): number {
+  const toggleT = (toggle?: Toggle) => Math.max(toggle?.on?.t ?? 0, toggle?.off?.t ?? 0)
+  return Object.values(cs).reduce((t, c) => (c.reviews || []).reduce(
+    (t, r) => Math.max(t, r.time),
+    Math.max(t, toggleT(c.reviewed), toggleT(c.banned), c.bpm?.at.t ?? 0),
+  ), 0)
+}

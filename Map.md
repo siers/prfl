@@ -220,6 +220,6 @@ for their modules, and are usually a faster read than the implementation.
 | `exercises/` | `.rndl` sources. `demo.rndl` curated, `full.rndl` the real session and richest example. |
 | `notes/` | design notes and dead ends, dated |
 | `scripts/` | `rndl` CLI, `build-rndl.js`, `build-sw.js` |
-| `server/` | small express + lowdb sync backend |
+| `server/` | sync server on 68.183.218.97: joins cards (`CardLattice.ts`), keeps UI backups; `deploy.sh` |
 | `public/`, `sw.js` | PWA assets and service worker |
 | `trash/` | retired code kept for reference |

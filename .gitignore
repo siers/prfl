@@ -10,3 +10,4 @@ exercises/*
 
 # built rndl bundle
 .bin/
+server/data

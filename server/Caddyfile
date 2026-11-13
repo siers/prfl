@@ -1,0 +1,10 @@
+# Let's Encrypt certifies bare IPs only under its short-lived (~6 day) profile;
+# Caddy renews well before expiry.
+68.183.218.97 {
+	tls {
+		issuer acme {
+			profile shortlived
+		}
+	}
+	reverse_proxy 127.0.0.1:3001
+}
