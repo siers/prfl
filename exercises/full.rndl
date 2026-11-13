@@ -104,7 +104,7 @@ Maple::Problem-Trio-End-Hands-Close
 Maple::Endings: [ss(`A1 A2 B1 B2 B3 T1 T2 F1 F2`)]
 # Voice Leading Implementations
 # Main Implementations
-::FalseTuning: [zipT(s(`GDAE`), `::::`, pick(s(`0 0 0 0,  -2 0 2 4, -3 0 3 6, -4 0 4 8, -5 0 5 10`).map(t => maybeReverse(maybePolarizeL(s(t))).map(x=>''+x)).concat(\[1, 2\].map(c => \[0, 1, 2, 3\].map(i => (1200 * Math.log2(442 / 440) + (i - c) * (1200 * Math.log2(3 / 2) - 700)).toFixed(1))))))]
+::FalseTuning: [zipT(s(`GDAE`), `::::`, pick(s(`0 0 0 0,  -2 0 2 4, -3 0 3 6, -4 0 4 8, -5 0 5 10`).map(t => maybeReverse(maybePolarizeL(s(t))).map(x=>''+x)).concat(\[1, 2\].map(c => \[0, 1, 2, 3\].map(i => ((i - c) * (1200 * Math.log2(3 / 2) - 700)).toFixed(1))))))]
 ::Flesch: [keyz] [ss(`1234`)]
 ::Kayser: Nr2
 CarlosCues::CueCarlos1: LH shift order before bowchange, audial feedback

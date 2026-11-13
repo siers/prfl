@@ -703,6 +703,11 @@ export default Randomize
 
 // gen_tracker_id() { pwgen 4 1 | tr -d '\n' | tr 'a-z' 'A-Z' | xclip; }
 
+// TODO: ad-hoc scheduling: interval practice: with the CardOverlay menu, add a button to set it on a schedule that jumps to that task temporarily
+// TODO: navi: make items that are pointers to items inside of decks (VL › Major)
+
+// =====================
+
 // TODO: state: make a zod of the state, so we have explicit structures to show what the state is made out of
 // TODO: ToneLib: minor keys, redo altered key acceptance test with the correct roots (should be enabled through ModalKeys and string repr.)
 // TODO: subdecks: allow just a list of RenderLines in the tag to spawn a subdeck
