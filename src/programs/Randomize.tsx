@@ -17,7 +17,7 @@ import TypeField, { Typing } from './Typer.tsx'
 import { ErrorBoundary } from 'react-error-boundary'
 import {
   Args, Metro, RState, RStateV6, RStateV7, RecalcDeps, TimerCommand,
-  currentStateVersion, defaultBpm, defaultState,
+  defaultBpm, defaultState,
   deckPath, hasSubdeck, liveSubdeckName, migrateV5, migrateV6, migrateV7, migrateV8, migrateV9, reduceLoadDrive, reduceOpenPicker, reduceLoadSession, reduceDeleteSession, resolveDecks, reduceRefresh, reduceNewText, itemMetroTones, itemSkipped, reduceMetro, reduceMetroClick, reducePopOne, reducePopTo, reduceRecalc, reduceSpawn, reduceCleanSubdeck, reduceEnterSubdeck, reduceInsertItem, reduceTimer,
 } from './RandomizeState.ts'
 import { SpawnMode, isSpawnable } from './RandomizeDecks.ts'
@@ -70,7 +70,6 @@ function Randomize(controls: any): JSX.Element {
     else if (stateVersion == 7) setState((s: RStateV7) => migrateV9(migrateV8(migrateV7(s)), at))
     else if (stateVersion == 8) setState((s: RState) => migrateV9(migrateV8(s), at))
     else if (stateVersion == 9) setState((s: RState) => migrateV9(s, at))
-    else if (stateVersion != 0 && stateVersion != currentStateVersion) setState((_: any) => null)
   }, [controls.state, stateVersion])
 
   useSync(controls.state, setState)
@@ -261,6 +260,12 @@ function Randomize(controls: any): JSX.Element {
     </>
   }
 
+  // The whole stored `programState`: what `localStorage.setItem('programState', …)` takes back.
+  function copyState() {
+    navigator.clipboard.writeText(localStorage.getItem('programState') || '')
+      .then(() => burstEmojiNotif('📋'), e => { console.warn('copy failed', e); burstEmojiNotif('❌') })
+  }
+
   // Program switcher, ported from the old App sidebar. Its toggle and panel are
   // position:fixed, so it renders at the top of the element. The panel hosts the
   // one-off insert commands.
@@ -271,6 +276,7 @@ function Randomize(controls: any): JSX.Element {
         <div className="sidebar-item select-none" title="pick a session" onClick={_ => { openPicker(); setSwitcherOpen(false) }}>🗂️ sessions</div>
         <div className="sidebar-item select-none" title="insert letters item after cursor" onClick={_ => { insertItem(INSERT_LETTERS); setSwitcherOpen(false) }}>🔤 letters</div>
         <div className="sidebar-item select-none" title="insert keys item after cursor" onClick={_ => { insertItem(INSERT_KEYS); setSwitcherOpen(false) }}>🎹 keys</div>
+        <div className="sidebar-item select-none" title="copy the stored state, as localStorage holds it" onClick={_ => { copyState(); setSwitcherOpen(false) }}>📋 copy state</div>
         <div className="sidebar-version select-none" title="build version">{__BUILD_HASH__}</div>
       </div>
     </>

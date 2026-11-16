@@ -18,6 +18,12 @@ import { SpawnMode, spawnChildren, spawnDeckName } from './RandomizeDecks.ts'
 import { NextAction, findNextSubstitution, parseNextSteps, renderNextSteps, stepNext } from './RandomizeNext.ts'
 
 export const currentStateVersion = 10
+
+// What Randomize can load: no version yet, or one it migrates. Any other state
+// is never touched — not migrated, not reset, not written over.
+export function readableStateVersion(version: number | undefined): boolean {
+  return !version || (version >= 5 && version <= currentStateVersion)
+}
 export const defaultBpm = 60
 
 export type DeckIndex = DeckCursor
