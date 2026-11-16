@@ -402,12 +402,12 @@ describe('Randomize — type flag', () => {
     expect(currentItemText(container)).toBe('next')
   })
 
-  test('Enter accepts the card and moves on', () => {
+  test('Enter on an unfinished passage does nothing', () => {
     const { container } = setupExecuting(TYPED)
 
     act(() => { fireEvent.keyDown(container.querySelector('div.typer input')!, { key: 'Enter' }) })
 
-    expect(currentItemText(container)).toBe('next')
+    expect(currentItemText(container)).toBe('Quote 🔄⏩')
   })
 
   test('🔄 starts the passage over, even when the text stays the same', () => {
