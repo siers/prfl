@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { mapParse, mapSerialize } from '../lib/Map.ts'
 import { type CardState, cards } from './CardLattice.ts'
+import { deviceReplica } from './Clock.ts'
 import { type RState, currentStateVersion } from './RandomizeState.ts'
 import { syncedCards } from './RandomizeTypes.ts'
 
@@ -13,7 +14,8 @@ const BACKUP_EVERY = 12 * 60 * 60 * 1000
 const cardsOf = (s?: RState): Record<string, CardState> => s?.memory ? syncedCards(mapParse(s.memory)) : {}
 
 async function post<A>(path: string, body: string): Promise<A> {
-  const res = await fetch(`${SERVER}/${CLIENT}/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body })
+  const headers = { 'Content-Type': 'application/json', 'X-Replica': deviceReplica() }
+  const res = await fetch(`${SERVER}/${CLIENT}/${path}`, { method: 'POST', headers, body })
   if (!res.ok) throw new Error(`${path}: ${res.status}`)
   return res.json()
 }

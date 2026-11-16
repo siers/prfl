@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test } from 'vitest'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { syncServer } from './main.js'
+import { agentName, syncServer } from './main.js'
 
 let dataDir, server, base, clock
 
@@ -24,8 +24,8 @@ const get = async path => {
   const res = await fetch(base + path)
   return [res.status, await res.json()]
 }
-const post = async (path, body) => {
-  const res = await fetch(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body })
+const post = async (path, body, headers = {}) => {
+  const res = await fetch(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body })
   return [res.status, await res.json()]
 }
 
@@ -63,4 +63,49 @@ test('backups keep the newest, listed newest first, each readable as posted', as
 test('a client id that could leave its directory matches no route', async () => {
   expect(await get('/../cards')).toStrictEqual([404, { error: 'not found' }])
   expect(await get('/a.b/cards')).toStrictEqual([404, { error: 'not found' }])
+})
+
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1'
+const MAC_CHROME = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36'
+
+test('a device sending its replica is entered in the devices, named after its user agent', async () => {
+  await post('/me/cards', '{}', { 'X-Replica': 'aaaa', 'User-Agent': IPHONE })
+  clock = 2000
+  await post('/me/cards', '{}', { 'X-Replica': 'aaaa', 'User-Agent': IPHONE })
+  await post('/me/cards', '{}', { 'X-Replica': 'bbbb', 'User-Agent': MAC_CHROME })
+  await post('/me/cards', '{}')
+
+  expect(await get('/me/devices')).toStrictEqual([200, {
+    aaaa: { name: 'iPhone Safari', userAgent: IPHONE, firstSeen: 1000, lastSeen: 2000 },
+    bbbb: { name: 'Mac Chrome', userAgent: MAC_CHROME, firstSeen: 2000, lastSeen: 2000 },
+  }])
+  expect(await get('/you/devices')).toStrictEqual([200, {}])
+})
+
+test('a backup is kept under the device that sent it', async () => {
+  await post('/me/backups', '{"n":1}', { 'X-Replica': 'aaaa', 'User-Agent': IPHONE })
+  await post('/me/backups', '{"n":2}')
+
+  expect(await get('/me/backups')).toStrictEqual([200, [
+    { time: 1001, bytes: 7 },
+    { time: 1000, bytes: 7, replica: 'aaaa', device: 'iPhone Safari' },
+  ]])
+  expect(await get('/me/backups/1000')).toStrictEqual([200, { n: 1 }])
+})
+
+test('a replica that could leave its directory is ignored', async () => {
+  await post('/me/backups', '{"n":1}', { 'X-Replica': '../x' })
+  expect(await get('/me/backups')).toStrictEqual([200, [{ time: 1000, bytes: 7 }]])
+  expect(await get('/me/devices')).toStrictEqual([200, {}])
+})
+
+test('agent names', () => {
+  expect([
+    IPHONE,
+    MAC_CHROME,
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/142.0 Mobile/15E148 Safari/604.1',
+    'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Mobile Safari/537.36',
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:145.0) Gecko/20100101 Firefox/145.0',
+    'curl/8.7.1',
+  ].map(agentName)).toStrictEqual(['iPhone Safari', 'Mac Chrome', 'iPhone Chrome', 'Android Chrome', 'Mac Firefox', 'unknown'])
 })
