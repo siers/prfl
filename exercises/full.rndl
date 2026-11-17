@@ -69,7 +69,7 @@ S-PosBlues: [keyz]key:freeze:inline [ss(`1234567`)]:computed [`s 28r`]next
 S-PosPentMm: [keyz]key:freeze:inline [ss(`1234567`)]:computed [`s 28r`]next
 S-PosConnect: [keyz]key:freeze:inline [ss(`12 13 14 15 23 24 25 26 34 35 36 37`).map(maybeReverse)]
 S-Direction
-S-String: [keyz]key:freeze [ss(`G D A E`)]string:show-1:inline [s(`-4321, -421, -321, 1233-4, -1, -1-2`)]inventory:show-1:nonrotated:inline [stringShiftsFingered(fields.key.at(0), fields.string.at(0), fields.inventory.at(0))]:computed:show-1:inline add 4 notes
+S-String: [keyz]key:freeze [ss(`G D A E`)]string:show-1:inline [s(`[3214][], -4321, -421, -321, 1233-4, -1, -1-2`)]inventory:show-1:nonrotated:inline [stringShiftsFingered(fields.key.at(0), fields.string.at(0), fields.inventory.at(0))]:computed:show-1:inline add 4 notes
 S-Pos-ChromArp: [zipLongest(keys(), ss(`↑↓`))] [ss(`triads 4ads 6bdom`)] [ss(`base inv1 inv2`)] [ss(`straight flips`)] [ss(`p1,p2a,p2b,p3a,p3b,p4,p5a,p5b,p6a,p6b,p7`)] [metroS(50, 8)]metro:show-1:inline
 S-Cue1: play in positions with finger restrictions [zipLongestShuf(...shuffle(range(1,4).map(n => shuffle(perm(`1234`, n).map(p=>p.join(``))))).map(x=>\[...x\])).flat()]
 S-Cue2: with vibrato
@@ -107,7 +107,7 @@ Maple::Problem-Trio-Connect-Eyes
 Maple::Problem-Trio-End-Hands-Close
 Maple::Endings: [ss(`A1 A2 B1 B2 B3 T1 T2 F1 F2`)]
 -=- AmyBeach
-tbd
+Parts: [ss(`P1 PDev PAnim PTranq PDim PCadenza PDolc PSul  PF1 PF2`)]
 # Voice Leading Implementations
 # Main Implementations
 ::FalseTuning: [zipT(s(`GDAE`), `::::`, pick(s(`0 0 0 0,  -2 0 2 4, -3 0 3 6, -4 0 4 8, -5 0 5 10`).map(t => maybeReverse(maybePolarizeL(s(t))).map(x=>''+x)).concat(\[1, 2\].map(c => \[0, 1, 2, 3\].map(i => ((i - c) * (1200 * Math.log2(3 / 2) - 700)).toFixed(1))))))]
@@ -329,7 +329,7 @@ Sophie-chromatics: just go! (find which ones go up/down or all)
 Directions: [shuffleX(`uudd`, 8)]:show-1 [`8f`]next
 PositionRestrict: [ss(`1b 2a 2b 3a 3b 4 5a 5b 6a 6b 7`)] 
 # ghost-rhythmical: purely
--=- Jazz
+-=- Jazz #unscheduled
 ArmandosRhumba
 Jazz1*
 -=- Jazz1
@@ -402,6 +402,8 @@ Problem-AllOpen: [zipLongestShuf(shuffle(allKeysMinMaj()), `:`, ss(`5, 6, 64`))]
 Problem-SecondPositionAllKeys: [(allKeysMinMaj())]
 Problem-AllFifthsChromatic: [zipLongestShuf(allKeys(), `:`, ss(`fifths fourths`), `:`, ss(`up down`))]
 Problem-TriadWaves: [zipLongestShuf(allKeys(), ss(`open closed`))]
+Problem-MixTonInterval: for [allKeys()]:show-1:inline #br name interval against [allKeys()]:stable:computed
+Problem-MixTonIntervalUD: for [allKeys()]:show-1:inline #br name interval against [zipLongest(allKeys(), ss(`↑↓`))]:stable:computed
 # PositionSearch
 -=- focus1
 AmyBeach
@@ -424,7 +426,7 @@ BowingTasks [`15m/week`]quota
 ContactPoint [`15m/week`]quota
 FrameExercises [`15m/2weeks`]quota
 RhythmicalChains [`10m/2weeks`]quota
-PianoScales [`15m/2weeks`]
+PianoScales [`15m/2weeks`]quota
 # ShiftingTasks
 StartPlayingSmooth
 -=- focuses
@@ -437,3 +439,4 @@ warmup*, ScalesRecord, focus1*, focus2*
 reminders*
 Choir
 keys*, FalseTuning, focus0*, focuses*
+

@@ -32,13 +32,13 @@ export function bagSeq(invs: number[][], cycle: boolean = false): BagSeq {
   return { bags: invs.filter(inv => inv.length > 0).map(stockFromInventory), cycle }
 }
 
-// `[12][33]`: bags in order, each read by inventoryFromString. A trailing `[]`
-// starts over from the first bag; other empty bags are skipped. Without
-// brackets, `inv` is a single bag.
+// `[12][33]` or `(12)(33)`: bags in order, each read by inventoryFromString.
+// A trailing empty bag starts over from the first bag; other empty bags are
+// skipped. Without brackets, `inv` is a single bag.
 export function bagSeqFromString(inv: string): BagSeq {
-  if (!inv.includes('['))
+  if (!/[[(]/.test(inv))
     return bagSeq([inventoryFromString(inv)])
-  const invs = [...inv.matchAll(/\[([^\]]*)\]/g)].map(m => inventoryFromString(m[1]))
+  const invs = [...inv.matchAll(/\[([^\]]*)\]|\(([^)]*)\)/g)].map(m => inventoryFromString(m[1] ?? m[2]))
   return bagSeq(invs, invs.at(-1)?.length === 0)
 }
 

@@ -17,6 +17,13 @@ describe('bags', () => {
     })
   })
 
+  test('bagSeqFromString: parentheses work like brackets', () => {
+    expect(bagSeqFromString('(12)[3]()')).toStrictEqual({
+      bags: [[{ value: 1, count: 1 }, { value: 2, count: 1 }], [{ value: 3, count: 1 }]],
+      cycle: true,
+    })
+  })
+
   test('bagSeqFromString: without brackets, a single bag', () => {
     expect(bagSeqFromString('122')).toStrictEqual({
       bags: [[{ value: 1, count: 1 }, { value: 2, count: 2 }]],
