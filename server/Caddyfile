@@ -8,3 +8,9 @@
 	}
 	reverse_proxy 127.0.0.1:3001
 }
+
+# The same server under a name, which Google's OAuth redirect needs (it takes
+# no bare IPs). sslip.io resolves the name to the IP in it.
+68-183-218-97.sslip.io {
+	reverse_proxy 127.0.0.1:3001
+}
