@@ -3,26 +3,9 @@
 // `_` is used as a throwaway lambda parameter below.
 import _l from 'lodash'
 import { times, zipLongest, zipT } from './Array'
+import { type BagSeq, bagSeq, bagSeqFromString, type Stock, stockFromInventory, sumsToBags } from './CombinatoricsBag'
 
 const { groupBy, identity, shuffle, sortBy, uniqBy } = _l
-
-export type Stock = { value: number, count: number }
-
-export function stockFromInventory(inv: number[]): Stock[] {
-  const finite = new Map<number, number>()
-  const infinite = new Set<number>()
-
-  for (const n of inv)
-    if (n < 0)
-      infinite.add(-n)
-    else
-      finite.set(n, (finite.get(n) ?? 0) + 1)
-
-  // Load the exhaustible ones up front, inexhaustible ones after.
-  const exhaustible: Stock[] = [...finite].map(([value, count]) => ({ value, count }))
-  const inexhaustible: Stock[] = [...infinite].map(value => ({ value, count: Infinity }))
-  return [...exhaustible, ...inexhaustible]
-}
 
 export function sumsTo(target: number, inv: number[]): number[][] {
   return go(target, stockFromInventory(inv))
@@ -49,7 +32,11 @@ export function sumsToFair(
   inv: number[],
   reorder: <A>(variant: A[]) => A[] = identity,
 ): number[][] {
-  const groupings = reorder(reorder(sumsToG(target, inv).map(([, variants]) => reorder(variants))))
+  return fairly(go(target, stockFromInventory(inv)), reorder)
+}
+
+function fairly(ways: number[][], reorder: <A>(variant: A[]) => A[]): number[][] {
+  const groupings = reorder(reorder(groupByMultiset(ways).map(([, variants]) => reorder(variants))))
   return zipLongest(...groupings).flat()
 }
 
@@ -82,9 +69,11 @@ export function uniqueShifts(target: number = 7, inv: number[] = [-1, -2, -3]): 
   return sumsTo(target, inv)
 }
 
-// Fairly interleaved variants with each variant's order shuffled.
-export function shifts(target: number = 7, inv: number[] = [-1, -2, -3]): number[][] {
-  return sumsToFair(target, inv, l => shuffle(l).slice(0, 50))
+// Fairly interleaved variants with each variant's order shuffled. Numbers are
+// a single bag.
+export function shifts(target: number = 7, inv: number[] | BagSeq = [-1, -2, -3]): number[][] {
+  const ways = sumsToBags(target, Array.isArray(inv) ? bagSeq([inv]) : inv)
+  return fairly(ways, l => shuffle(l).slice(0, 50))
 }
 
 export function uniqueShiftsF(target: number = 7, inv: number[] = [-1, -2, -3]): string[] {
@@ -105,16 +94,11 @@ export function shiftStrings(distrib: string, shifts: number, from: string = 'G'
   return shuffle(strings).slice(0, shifts).sort().map(st => `GDAE`.split('')[+st])
 }
 
-// Single-digit shifts, each optionally negative: '4-3' → [4, -3].
-export function inventoryFromString(inv: string): number[] {
-  return [...(inv.match(/-?\d/g) || [])].map(item => parseInt(item))
-}
-
-// `inv` as numbers, or as a string read by inventoryFromString. Shifts land
+// `inv` as numbers, or as a string read by bagSeqFromString. Shifts land
 // only on `from` and the strings above it: none when `distrib` has none there.
 export function shiftsDistributed(target: number = 7, inv: number[] | string = [-1, -2, -3], distrib: string, from: string = 'G'): string[] {
-  const invNums = typeof inv === 'string' ? inventoryFromString(inv) : inv
-  return shifts(target, invNums).flatMap(fs => {
+  const invSeq = typeof inv === 'string' ? bagSeqFromString(inv) : inv
+  return shifts(target, invSeq).flatMap(fs => {
     const strings = shiftStrings(distrib, fs.length, from)
     if (strings.length < fs.length) return []
     const shiftLetters = zipT(fs.map(f => `${f}`), strings)

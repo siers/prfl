@@ -56,6 +56,12 @@ describe('ToneLibViolinFingerizator', () => {
       ;[1, 4].forEach(size => expect(shifts.filter(sh => sh.size == size).length).toBeLessThanOrEqual(1))
     })
 
+    test('bags are used up in order', () => {
+      expect(shiftsOf(modeFingeringGen(gIon(), '[1][4]', 'GDAE')!).map(sh => sh.size)).toStrictEqual([1, 4])
+      expect(shiftsOf(modeFingeringGen(gIon(), '[4][1]', 'GDAE')!).map(sh => sh.size)).toStrictEqual([4, 1])
+      expect(modeFingeringGen(gIon(), '[1][3][3]', 'GDAE')).toBeNull()
+    })
+
     test('none when the shifts cannot add up', () => {
       expect(modeFingeringGen(gIon(), '', 'GDAE')).toBeNull()
       expect(modeFingeringGen({ ...gIon(), diatonicShifts: -1 }, '-1', 'GDAE')).toBeNull()

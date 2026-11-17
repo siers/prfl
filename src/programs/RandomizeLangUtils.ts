@@ -14,7 +14,8 @@ import { Fingering, sketchesFingeringGen } from '../lib/ToneLibViolinFingerizato
 import { chromaticRun, extendedIntervals as extendedIntervalsLib, Spelled, Spelling } from '../lib/ToneLibFlashcards'
 import { roundToNaive } from '../lib/Math'
 import { jitter } from '../lib/Jitter'
-import { inventoryFromString, shiftFormat, shifts as shiftsLib, shiftsDistributed } from '../lib/Combinatorics'
+import { shiftFormat, shifts as shiftsLib, shiftsDistributed } from '../lib/Combinatorics'
+import { inventoryFromString } from '../lib/CombinatoricsBag'
 import * as Comb from 'ts-combinatorics'
 
 import _ from 'lodash'

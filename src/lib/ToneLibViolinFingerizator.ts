@@ -1,6 +1,6 @@
 import _ from 'lodash'
 import { directRange } from './Array'
-import { inventoryFromString, Stock, stockFromInventory } from './Combinatorics'
+import { bagDraws, bagSeq, bagSeqFromString, BagState, bagStart } from './CombinatoricsBag'
 import { balanceOrder, ChoiceStats, recordChoice } from './Random'
 import { equalLetterOctave, Note, rename, semi, stepN } from './ToneLib'
 import { columnOfLetter, ModeShiftGen, positionOf, StringName, stringIndex, stringNames, strings3 } from './ToneLibViolin'
@@ -67,11 +67,12 @@ type ShiftSource = {
   done: boolean,
 }
 
-// Sizes from the stock, on the strings in `distrib`, in any amount.
-function inventorySource(stock: Stock[], strings: StringName[]): ShiftSource {
+// Sizes drawn from the bags, on the strings in `distrib`, in any amount.
+function bagSource(state: BagState, strings: StringName[]): ShiftSource {
+  const draws = bagDraws(state)
   return {
-    sizes: (string, left) => strings.includes(string) ? _.uniq(stock.filter(st => st.count > 0 && st.value <= left).map(st => st.value)) : [],
-    take: size => inventorySource(stock.map(st => st.value == size ? { ...st, count: st.count - 1 } : st), strings),
+    sizes: (string, left) => strings.includes(string) ? _.uniq(draws.map(([size]) => size).filter(size => size <= left)) : [],
+    take: size => bagSource(draws.find(([drawn]) => drawn == size)![1], strings),
     due: () => false,
     stuck: () => false,
     done: true,
@@ -159,17 +160,17 @@ function searchFingering(ms: ModeShiftGen, source: ShiftSource, stats: ChoiceSta
   return go({ steps: [first], shifts: [], source, stats, closed: false })
 }
 
-// A fingering with shift sizes from `inventory` (as in `inventoryFromString`),
-// only on the strings in `distrib` (`GDAE` or `0123`).
+// A fingering with shift sizes from `inventory` (numbers as a single bag, or as
+// in `bagSeqFromString`), only on the strings in `distrib` (`GDAE` or `0123`).
 export function modeFingeringGen(
   ms: ModeShiftGen,
   inventory: number[] | string,
   distrib: string,
   stats: ChoiceStats<number, number> = new Map(),
 ): Fingering | null {
-  const inv = typeof inventory === 'string' ? inventoryFromString(inventory) : inventory
+  const seq = typeof inventory === 'string' ? bagSeqFromString(inventory) : bagSeq([inventory])
   const strings = distrib.split('').map(st => stringNames['0123'.includes(st) ? Number(st) : 'GDAE'.indexOf(st)])
-  return searchFingering(ms, inventorySource(stockFromInventory(inv), strings), stats)
+  return searchFingering(ms, bagSource(bagStart(seq), strings), stats)
 }
 
 // A fingering taking exactly the shifts of a `shiftsDistributed` sketch

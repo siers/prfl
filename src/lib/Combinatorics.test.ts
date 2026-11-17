@@ -157,3 +157,8 @@ test('shiftsDistributed: shifts only from the given string up', () => {
 test('shiftsDistributed: none when distrib has no string from there', () => {
   expect(shiftsDistributed(5, '-1-2', 'GD', 'A')).toStrictEqual([])
 })
+
+test('shiftsDistributed: bags are used up in order', () => {
+  expect(shiftsDistributed(6, '[12][3]', 'G').sort()).toStrictEqual(['1G-2G-3G', '2G-1G-3G'])
+  expect(shiftsDistributed(5, '[12][3]', 'G')).toStrictEqual([])
+})
