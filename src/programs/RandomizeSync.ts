@@ -2,13 +2,12 @@ import { useEffect, useMemo, useRef } from 'react'
 import { mapParse, mapSerialize } from '../lib/Map.ts'
 import { type CardState, cards } from './CardLattice.ts'
 import { deviceReplica } from './Clock.ts'
+import { CLIENT, SERVER } from '../lib/SyncServer.ts'
 import { type RState, currentStateVersion } from './RandomizeState.ts'
 import { syncedCards } from './RandomizeTypes.ts'
 
 // Syncs the cards with the server (server/main.js), and backs the state up
 // there. Only the deployed app does: a dev server's cards stay its own.
-const SERVER = 'https://68.183.218.97'
-const CLIENT = 'raitis'
 const BACKUP_EVERY = 12 * 60 * 60 * 1000
 
 const cardsOf = (s?: RState): Record<string, CardState> => s?.memory ? syncedCards(mapParse(s.memory)) : {}
