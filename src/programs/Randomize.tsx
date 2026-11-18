@@ -721,64 +721,36 @@ export default Randomize
 
 // gen_tracker_id() { pwgen 4 1 | tr -d '\n' | tr 'a-z' 'A-Z' | xclip; }
 
-// TODO: ad-hoc scheduling: interval practice: with the CardOverlay menu, add a button to set it on a schedule that jumps to that task temporarily
+// TODO: Clock.ts has imperative operations
+// TODO: has Lattice.ts been tested for CRDT rules?
+// TODO: is the typeclass implementation of Lattice.ts good?
+
+// TODO: scheduling: flag to switch to a task on time interval basis (Learn Faster, Perform Better strategy)
 // TODO: navi: make items that are pointers to items inside of decks (VL › Major)
-
-// =====================
-
-// TODO: state: make a zod of the state, so we have explicit structures to show what the state is made out of
-// TODO: ToneLib: minor keys, redo altered key acceptance test with the correct roots (should be enabled through ModalKeys and string repr.)
+// TODO: execution: view with one item
+// TODO: keys: validate items that are pointers
 // TODO: subdecks: allow just a list of RenderLines in the tag to spawn a subdeck
-// TODO: blocks: code for decorating the tasks
-// TODO: keys: add bangs + errors to make sure that the pointers reference (7RZH)
-// TODO: parametrization: allow multiple tag output [Tag] from a single tag
-// TODO: utils: combinatorial/sampling syntax with distribution control (for shuffled distinct unions)
-//              e.g. (GDAE)*2 (GD DA AE)*2 (G/D D/G D/A A/D A/E E/A)
-//              e.g. [GDAE [GD AE] perm2([GD DA AE])] equal probability within the same level of brackets
-
-// TODO: scheduling: queue: pick after every card, because otherwise suspending inside of a zipScheduleBlocks is weird
 // TODO: subdecks: blocks should take variables
-// TODO: subdecks: key prefixes should be shown in the ui
-// TODO: open: subdecks: if subdecks were a function, you couldn't update existing items any more. impact? (A: only top level items matter, everything dynamic has to be refreshed)
-// TODO: scheduling: scheduleBlocks: inline if there's just a single card
-
-// ======================
-
-// TODO: scales: shifting patterns depending on the specific scale (which mode, which finger starts on, shift length can be 6, 7 or 8)
-// TODO: parametrization: some params should not be taken into account when generating subdecks (through tags or UI clicks or subsets)
-
-// TODO: execution: hide nonreviewed (timeout?), make them scrollable
-// TODO: execution: missing items after latest seek changes
-// TODO: execution: swipe actions on the item to hide the stack
-// TODO: execution: param rotations take stuff out (what to do in case there are multiple params, then it's slightly weird)
-
-// TODO: swipe: add diagonal directions to make it more cancellable, + more minimal distance
-// TODO: review: accumulate review time in card
-// TODO: review: mark cards as in poor execution capability
-// TODO: execution: track reviews/freshness, leverage for scheduling
-// TODO: review: hierarchical dropping (droping respects items with an equal or -1 drop count)
-
-// TODO: metro: subdecks should use the bpm from the top card, if it's not defined yet
-// TODO: metro: subdecks should be able to start fresh metro times
 
 // ---
 
+// TODO: paramtrz: subdecks: key prefixes should be shown in the ui
 // TODO: paramtrz: use the scheduler in interpolations mode (fw button = review)
 // TODO: paramtrz: spawning params: column subsets, subset per column
 // TODO: paramtrz: sample hyperspace (pretty unlikely to be done, requires order of items, are the tails sown together?)
-// TODO: review: conundrum: if you zip cards, you don't generate the full space, you can't problematic cards bump in front of the queue
-
 // TODO: paramtrz: either hierarchical or multiple keys
+// TODO: review: mark cards as in poor execution capability (reviews array kinda does/enables this)
+// TODO: scheduling: conundrum: if you zip cards, you don't generate the full space, you can't problematic cards bump in front of the queue
+// TODO: scheduling: queue: pick after every card, because otherwise suspending inside of a zipScheduleBlocks is weird
+// TODO: scheduling: scheduleBlocks: inline if there's just a single card
 
-// TODO: content: anki flashcards for all interval pairs between strings or within a string (q: two notes, a: how many semitones apart if projected on to the same string)
-// TODO: blocks: syntax to enforce tags on all itesm
-
-// TODO: backlog: state: use a CRDT-storage server
 // TODO: backlog: state: check if I can read anki database locally
 // TODO: backlog: metronome: power status is false on start unless permissions are correct
 // TODO: backlog: metronome: tap to get rhythm
 // TODO: backlog: interpret: make sure that eval gets a new scope, not window, so it could be wiped between rerandomization (comlink)
 // TODO: backlog: scheduling: give "gas" to tasks, so they get temporarily bumped (solved by "bury" button and dynamic scheduling by date)
 
-// TODO: closed: execution: rerandomizeable blocks (can't imagine a way to achieve this, but try thinking of a good usecase first)
-// TODO: closed: how to balance random exposition with integration cards (subdecks may help) (a: just use interpolations as exposition starting points, problem solved)
+// TODO: backlog: metro: subdecks should use the bpm from the top card, if it's not defined yet
+// TODO: backlog: metro: subdecks should be able to start fresh metro times
+
+// TODO: closed: how to balance random exposition with integration cards (subdecks, hardest first or sections in interpolations)
