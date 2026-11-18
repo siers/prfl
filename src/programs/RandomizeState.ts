@@ -304,6 +304,24 @@ export function itemMetroTones(item?: UserItem): SheetNote[] {
   return measures.flat()
 }
 
+// Accent levels for the click, one per beat, cycling: each multiplies the
+// metronome volume. `S` strong, `s` semi-strong, `w` weak, `-` silent, or a
+// plain number. Letters may run together, so `Swsw` is a 4/4 bar.
+export const accentLevels: Record<string, number> = { S: 1, s: 0.6, w: 0.3, '-': 0 }
+
+export function itemMetroAccents(item?: UserItem): number[] {
+  const subst = (item?.source?.substitutions || []).find(s => s.tag === 'accent')
+  if (!subst) return []
+
+  return interpolateSubtToStringPlain(subst.contents).trim().split(/\s+/).flatMap(token => {
+    if (/^[Ssw-]+$/.test(token)) return [...token].map(c => accentLevels[c])
+    const n = parseFloat(token)
+    if (Number.isFinite(n)) return [Math.max(0, n)]
+    if (token) console.warn('metro accent: unknown token', token)
+    return []
+  })
+}
+
 export function recalcMetro(old: Metro, diff: Metro): Metro {
   const diffFilt = Object.fromEntries(Object.entries(diff).filter(([_key, value]) => value != null && value != undefined))
   const fresh = { opened: true, power: false, bpm: defaultBpm, ...old, ...diffFilt }

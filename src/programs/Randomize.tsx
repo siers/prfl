@@ -18,7 +18,7 @@ import { ErrorBoundary } from 'react-error-boundary'
 import {
   Args, Metro, RState, RStateV6, RStateV7, RecalcDeps, TimerCommand,
   defaultBpm, defaultState,
-  deckPath, hasSubdeck, liveSubdeckName, migrateV5, migrateV6, migrateV7, migrateV8, migrateV9, reduceLoadDrive, reduceOpenPicker, reduceLoadSession, reduceDeleteSession, resolveDecks, reduceRefresh, reduceNewText, itemMetroTones, itemSkipped, reduceMetro, reduceMetroClick, reducePopOne, reducePopTo, reduceRecalc, reduceSpawn, reduceCleanSubdeck, reduceEnterSubdeck, reduceInsertItem, reduceTimer,
+  deckPath, hasSubdeck, liveSubdeckName, migrateV5, migrateV6, migrateV7, migrateV8, migrateV9, reduceLoadDrive, reduceOpenPicker, reduceLoadSession, reduceDeleteSession, resolveDecks, reduceRefresh, reduceNewText, itemMetroAccents, itemMetroTones, itemSkipped, reduceMetro, reduceMetroClick, reducePopOne, reducePopTo, reduceRecalc, reduceSpawn, reduceCleanSubdeck, reduceEnterSubdeck, reduceInsertItem, reduceTimer,
 } from './RandomizeState.ts'
 import { SpawnMode, isSpawnable } from './RandomizeDecks.ts'
 import { findNextSubstitution, nextAction, parseNextSteps } from './RandomizeNext.ts'
@@ -556,6 +556,11 @@ function Randomize(controls: any): JSX.Element {
     () => itemMetroTones(items[currentIndex]),
     [items[currentIndex]]
   )
+  // Same reason: a fresh array would restart the bar on every render.
+  const metroAccents = React.useMemo(
+    () => itemMetroAccents(items[currentIndex]),
+    [items[currentIndex]]
+  )
 
   const ticking = !!globalTimer?.running
   const metroPower = !!(ticking && metro.power)
@@ -707,7 +712,7 @@ function Randomize(controls: any): JSX.Element {
     <>
       {inExecution && sheetFocus ? slimUI() : fullUI()}
       {menuOpen && <CardMenu onReviews={() => { setTableOpen(true); setMenuOpen(false) }} onClose={() => setMenuOpen(false)} />}
-      {audible && <Synth bpm={metroBpm} volume={metro.volume || 0} tones={metroTones} click={metroPower} onClick={driven && metroPower ? metroClick : undefined} />}
+      {audible && <Synth bpm={metroBpm} volume={metro.volume || 0} tones={metroTones} accents={metroAccents} click={metroPower} onClick={driven && metroPower ? metroClick : undefined} />}
     </>
   )
 }

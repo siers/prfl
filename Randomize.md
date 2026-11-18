@@ -402,9 +402,18 @@ no validation, so a mistake here is silent.
 
 Tag names matter beyond identity: `metro` pins the bpm (and is
 overwritten when you change the tempo — 🔄 restores the authored value), `tones`/`sheet` feed the
-synth and engraver, a name containing `image` contributes an image, `br`
+synth and engraver, `accent` shapes the click's volume beat by beat (see
+below), a name containing `image` contributes an image, `br`
 (`[…]br` or `#br`) prints nothing but ends the visual line, and `next`
 drives the programme in §5.
+
+### Accents
+
+``[`S w s w`]accent:hide`` multiplies the click's volume beat by beat, cycling
+through the pattern: `S` strong (1), `s` semi-strong (0.6), `w` weak (0.3),
+`-` silent (0), or a plain number. Letters may run together (`Swsw`, `Sww` for
+3/4, `Swwsww` for 6/8). It stacks on the metronome volume, so the break fade
+still fades it. A new item's pattern starts the bar over on the next click.
 
 ### One source, several tags
 

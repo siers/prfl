@@ -1,0 +1,7 @@
+Accent-4-4: [`Swsw`]accent:inline [80]metro
+Accent-3-4 waltz: [`Sww`]accent:inline [120]metro
+Accent-6-8: [`Swwsww`]accent:inline [150]metro
+Accent-5-4 (3+2): [`Swwsw`]accent:inline [120]metro
+Accent-backbeat only: [`- S - S`]accent:inline [90]metro
+Accent-numbers: [`1 .15 .5 .15`]accent:inline [80]metro
+Accent-flat: [80]metro

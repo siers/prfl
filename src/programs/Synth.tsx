@@ -58,13 +58,16 @@ export function toneEvents(notes: SheetNote[]): [ToneEvent[], number] {
 // on one Transport so they stay in step. Either can sound without the other —
 // `click` powers the metronome, `tones` the pitches.
 //
+// `accents` multiply the click's volume beat by beat, cycling — a bar's worth of
+// strong and weak beats. Empty means every click at full volume.
+//
 // `onClick` fires on every beat the Transport runs, so the beat can drive things
 // besides sound (the `next` tag counts its steps off it). It runs outside the
 // audio callback, via the draw queue, since it touches React state. The synth is
 // only mounted for audible items, so a caller wanting beats must sound something.
 export function Synth(
-  { bpm, volume = 0, tones = [], click = true, onClick }:
-    { bpm: number; volume?: number; tones?: SheetNote[]; click?: boolean; onClick?: () => void }
+  { bpm, volume = 0, tones = [], accents = [], click = true, onClick }:
+    { bpm: number; volume?: number; tones?: SheetNote[]; accents?: number[]; click?: boolean; onClick?: () => void }
 ): JSX.Element {
   const playerRef = useRef<Tone.Player | null>(null)
   const synthRef = useRef<Tone.PolySynth | null>(null)
@@ -74,9 +77,20 @@ export function Synth(
   // Same for the beat callback: a new closure each render must not reschedule.
   const onClickRef = useRef(onClick)
   onClickRef.current = onClick
+  // Read per beat too. A new pattern restarts the bar, so the next click is its
+  // first beat — the same beat a new tone sequence starts on.
+  const accentsRef = useRef(accents)
+  const beatRef = useRef(0)
+  if (accentsRef.current !== accents) {
+    accentsRef.current = accents
+    beatRef.current = 0
+  }
 
   useEffect(() => {
-    const player = new Tone.Player(metroWav).toDestination()
+    // The accent gain sits after the player, so it multiplies whatever volume
+    // the player is at — the break fade ramps `player.volume` independently.
+    const accent = new Tone.Gain(1).toDestination()
+    const player = new Tone.Player(metroWav).connect(accent)
     player.volume.value = volume
     playerRef.current = player
 
@@ -87,6 +101,9 @@ export function Synth(
     synthRef.current = synth
 
     Tone.getTransport().scheduleRepeat((time) => {
+      const pattern = accentsRef.current
+      const level = pattern.length > 0 ? pattern[beatRef.current++ % pattern.length] : 1
+      accent.gain.setValueAtTime(level, time)
       if (clickRef.current) player.start(time)
       // The click is silenceable, the beat is not: `onClick` counts beats even
       // when the click itself is muted.
@@ -105,6 +122,7 @@ export function Synth(
       try { Tone.getTransport().stop() } catch (e) { console.error(e) }
       try { Tone.getTransport().cancel() } catch (e) { console.error(e) }
       try { player.dispose() } catch (e) { console.error(e) }
+      try { accent.dispose() } catch (e) { console.error(e) }
       try { synth.dispose() } catch (e) { console.error(e) }
     }
   }, [])

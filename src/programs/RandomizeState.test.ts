@@ -10,7 +10,7 @@ import * as ToneLib from '../lib/ToneLib.ts'
 import {
   RState, RecalcDeps, ItemActions,
   reduceRecalc, reduceTimer, reduceSetBpm, reduceMetro, reduceMetroClick, reduceSpawn, reduceCleanSubdeck, reduceEnterDeck, reduceEnterSubdeck, hasSubdeck, liveSubdeckName, reducePopOne, reducePopTo, deckPath,
-  defaultBpm, defaultState, Scheduler, itemMetroBpm, itemMetroTones, recalcMetro,
+  defaultBpm, defaultState, Scheduler, itemMetroAccents, itemMetroBpm, itemMetroTones, recalcMetro,
   RStateV6, Session, migrateV5, migrateV6, migrateV7, migrateV8, migrateV9, withSession, reduceOpenPicker, reduceLoadSession, reduceDeleteSession, reduceLoadDrive, sessionStamp, resolveDecks, resolveAt, reduceRefresh, reduceNewText, reduceInsertItem,
 } from './RandomizeState.ts'
 
@@ -1497,5 +1497,25 @@ describe('sessions — stashing, the picker, loading', () => {
   test('a version 7 state moves its text into the session', () => {
     expect(migrateV7({ version: 7, text: 't', memory: 'm', session: { current: [DEFAULT_DECK, 0] } }))
       .toStrictEqual({ version: 8, memory: 'm', session: { current: [DEFAULT_DECK, 0], text: 't' } })
+  })
+})
+
+describe('accent tag — per-beat click volume', () => {
+  const tagged = (src: string): UserItem => toUserItem(evalContents(src)[0])
+
+  test('no accent tag means no pattern', () => {
+    expect(itemMetroAccents(tagged('Scale'))).toEqual([])
+  })
+
+  test('letters map to strong, semi-strong, weak and silent', () => {
+    expect(itemMetroAccents(tagged('Scale [`S s w -`]accent:hide'))).toEqual([1, 0.6, 0.3, 0])
+  })
+
+  test('letters may run together', () => {
+    expect(itemMetroAccents(tagged('Scale [`Swsw`]accent:hide'))).toEqual([1, 0.3, 0.6, 0.3])
+  })
+
+  test('numbers are taken as multipliers, mixed with letters', () => {
+    expect(itemMetroAccents(tagged('Scale [`1 .2 w`]accent:hide'))).toEqual([1, 0.2, 0.3])
   })
 })
