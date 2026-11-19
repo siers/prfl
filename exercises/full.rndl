@@ -24,6 +24,7 @@
 ::BassAgainstStatic: [allKeys()]:show-1 against [allKeys()]:stable:computed
 # BowDistribution
 -=- BowDistribution #unscheduled
+BD-Cue-PulsePerBeat
 BowDistribution1: [ss(`12345678`)]:computed [\[...ss(`G D A E`), ...ss(`GD DA AE EA AD DG G D A E GD DA AE EA AD DG GDA DAE EAD ADE GDG DGD DAD ADA AEA EAE`)\]]:show-1 [metroS(55, 10)]metro:show-2:inline
 BowDistribution1B: [zipLongestShuf(ss(`12345678`), ss(`G D A E`))]:computed [metroS(55, 10)]metro:show-2:inline
 BowDistribution1BC: [zipLongestShuf(ss(`12345678`), ss(`G D A E`), s(`|p,`), ss(`12345`))]:computed [metroS(55, 10)]metro:show-2:inline
@@ -35,7 +36,6 @@ BowDistribution4: [zipT(ss(`12345678`), zipLongest(ss(`GDAE`), ss(`(GD) (DA) (AE
 # BowingTasks
 -=-
 ::BowingRainbow: [zipLongest(ss('33% 50% 66%'), `:`, zipLongest(ss('G Dd Du Ad Au E'), ss(`GD DAu DAd AE`)).flat(), `:`, ss('up down'))]:inline:show-1 [metroS(42, 4)]metro:show-1:inline [ss(`P1 P2 P3 P4 P5`)]:show-1:inline
-::BowingPendulum
 # Entrances: [zipLongestShuf(ss(`GDAE`), ss(`0/1 1/1 1/2↑ 1/2↓ 1/4↑ 1/4↓ 3/4↑ 3/4↓ 1/3↑ 1/3↓ 2/3↑ 2/3↓`), ss(`Long Marc Spidey Fade SewMach`), ss(`airy crunchy normal ponti`))]:show-4
 ::Locations: [zipLongest(shuffleX(`0/1 1/1 1/2 1/4 3/4 1/3 2/3`, 4), ss(`GDAE`))] [`f`]next
 ::BowGym: [ss(`lowWrist seesaw minesweep frisbee rotate fwcircle bwcircle zigzaglevels lasso4 touch2 fingerSweep2 highLow tripods LR-in-front`)]
@@ -45,13 +45,15 @@ BowDistribution4: [zipT(ss(`12345678`), zipLongest(ss(`GDAE`), ss(`(GD) (DA) (AE
 ::ContactCircles: [zipLongestShuf(ss(`n, v`), `:`, ss(`GDAE`), `:`, perm(ss(`P1, P2, P3, P4, P5`),2).map(p=>p.join(``)))] [metroS(42, 4)]metro:show-1:inline
 ::ContactDirections: [zipLongestShuf(ss(`n, v`), `:`, ss(`+, –, +-, –+`), ss(`GDAE`))]
 ::ContactRainbow: [zipLongestShuf(ss(`GE`), `::::`, ss(`nv`), `::::`, ss(`P5 P1`))]
-::StringCrossingPartitions: [ss(`GD DA AE`).map(maybeReverse)]
--=- FullBows unscheduled
+::StringCrossingPartitions: [zipLongest(ss(`GD DA AE`).map(maybeReverse), `3468`)]
+-=- FullBows #unscheduled
 FullBows1: [shuffleX(ss(`GDAE`), 15)]:show-3:inline [metroS(60, 25)]metro:show-1:inline:nonrotated [ss(`f`)]next:hide
+FullBows1Pulsed: [zipLongestShuf(shuffleX(ss(`GDAE`), 15), `:`, ss(`2 3 4 5 6 8`))]:show-3:inline [metroS(60, 25)]metro:show-1:inline:nonrotated [ss(`f`)]next:hide
+FullBows1Tilt: [zipLongestShuf(shuffleX(ss(`GDAE`), 15), `:`, ss(`tiltFlat`))]:show-3:inline [metroS(60, 25)]metro:show-1:inline:nonrotated [ss(`f`)]next:hide
 FullBowsIncr: [shuffleX(ss(`GDAE`), 15)]:show-3:inline [range(40, 120).flatMap(x => \[x,x,x,x\])]metro:show-1:inline [ss(`f`)]next:hide
 FullBowsRange: [shuffleX(ss(`GDAE`), 15)]:show-3:inline [metroS(60, 25)]metro:show-1:inline:nonrotated [ss(`0-100% 0-50% 50-100% 25-75% 50%±FLIP`)]:show-1:inline:nonrotated [ss(`f`)]next:hide
 FullBowsRangeInc: [shuffleX(ss(`GDAE`), 15)]:show-3:inline [range(40, 120).flatMap(x => \[x,x,x,x\])]metro:show-1:inline [ss(`0-100% 0-50% 50-100% 25-75% 50%±FLIP`)]:show-1:inline:nonrotated [ss(`f`)]next:hide
-FullBowsCue1: try doubling every
+FullBowsCue1: two full bows for every one
 -=- S-Direction
 S-Direction: [keyz]:inline [zip(shuffleX(`uudd`, 8))]:show-1:inline [`4f`]next:inline
 S-Direction2: [keyz]:inline [zipLongestShuf(shuffleX(`uudd`, 8), `/`, ss(`ABCDEFG`)).map(x=>x.join(``))]:show-1:inline [`4f`]next:inline
@@ -69,13 +71,21 @@ S-PosBlues: [keyz]key:freeze:inline [ss(`1234567`)]:computed [`s 28r`]next
 S-PosPentMm: [keyz]key:freeze:inline [ss(`1234567`)]:computed [`s 28r`]next
 S-PosConnect: [keyz]key:freeze:inline [ss(`12 13 14 15 23 24 25 26 34 35 36 37`).map(maybeReverse)]
 S-Direction
-S-String: [keyz]key:freeze [ss(`G D A E`)]string:show-1:inline [s(`[3214][], -4321, -421, -321, 1233-4, -1, -1-2`)]inventory:show-1:nonrotated:inline [stringShiftsFingered(fields.key.at(0), fields.string.at(0), fields.inventory.at(0))]:computed:show-1:inline add 4 notes
+S-String: [keyz]key:freeze [ss(`G D A E`)]string:show-1:inline [s(`(3214), -4321, -421, -321, 1233-4, -1, -1-2`)]inventory:show-1:nonrotated:inline [stringShiftsFingered(fields.key.at(0), fields.string.at(0), fields.inventory.at(0))]:computed:show-1:inline add 4 notes
 S-Pos-ChromArp: [zipLongest(keys(), ss(`↑↓`))] [ss(`triads 4ads 6bdom`)] [ss(`base inv1 inv2`)] [ss(`straight flips`)] [ss(`p1,p2a,p2b,p3a,p3b,p4,p5a,p5b,p6a,p6b,p7`)] [metroS(50, 8)]metro:show-1:inline
+# S-CuePositions: all chromatic mediants
 S-Cue1: play in positions with finger restrictions [zipLongestShuf(...shuffle(range(1,4).map(n => shuffle(perm(`1234`, n).map(p=>p.join(``))))).map(x=>\[...x\])).flat()]
 S-Cue2: with vibrato
+S-Cue3Brigitte: twice repeated tetrachords in position tasks
+S-Cue3: approach the fingerboard without holding the violin at all (like a doll)
+S-Cue4Leonie: check that fingers are flat and in a line
+S-Cue5Carlos: search for the weight of the elbow, consequently shift activates through hand-on-violin (both directions)
+S-Cue6Leonie: palm inner rotation, wrist distance
 S-DimDbl: [keyz] [zipLongestShuf(ss(`3rd:13 3rd:24 6th:12 6th:23 6th:34`), `:`, ss(`GD DA AE`))]:show-3
 ChromaticSlide: [ExChromaticSlide.slides(shuffleX(`GDAE`, 4))]:show-4
+S-TwoOc-P1P2: [zipLongestShuf(allKeys(), `:`, ss(`12`))]
 -=- ViolinArps
+# A-Dims: changing keys, same dims, seed card
 A-3oc: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia,' })]
 A-3ocSuper: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia pent sus2 sus4 pentMm' })]
 A-3ocTritones: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: '2m 2M 3m 3M 4' })]
@@ -92,6 +102,14 @@ S-Direction
 ViolinScales [`30m/1w`]quota, ViolinArps [`30m/1w`]quota
 -=- warmup-key-tasks
 {zipT(...keyz.map(key => blockLines('warmup-key'))).flat()}
+# Cues
+Cues::CueCarlos1: LH shift order before bowchange, audial feedback
+Cues::CueCarlos2: LH sufficient force on the string
+# Cues::CueCarlos3: LH shift isolate search to finger, record [allKeys()]
+Cues::CueCarlos4: Piano: LH strong, RH: light, resonant
+Cues::CueCarlos5: Detache: almost perfectly equal n/v
+Cues::CueCarlos6: Bent knees
+Cues::CueCarlos7: Count Accidental String Touches
 # Piece Implementations
 -=- GluckMelodieTasks 
 GM8-b1: air for the last note
@@ -113,18 +131,15 @@ Parts: [ss(`P1 PDev PAnim PTranq PDim PCadenza PDolc PSul  PF1 PF2`)]
 ::FalseTuning: [zipT(s(`GDAE`), `::::`, pick(s(`0 0 0 0,  -2 0 2 4, -3 0 3 6, -4 0 4 8, -5 0 5 10`).map(t => maybeReverse(maybePolarizeL(s(t))).map(x=>''+x)).concat(\[1, 2\].map(c => \[0, 1, 2, 3\].map(i => ((i - c) * (1200 * Math.log2(3 / 2) - 700)).toFixed(1))))))]
 ::Flesch: [keyz] [ss(`1234`)]
 ::Kayser: Nr2
-CarlosCues::CueCarlos1: LH shift order before bowchange, audial feedback
-CarlosCues::CueCarlos2: LH sufficient force on the string
-# CarlosCues::CueCarlos3: LH shift isolate search to finger, record [allKeys()]
-CarlosCues::CueCarlos4: Piano: LH strong, RH: light, resonant
-CarlosCues::CueCarlos5: Detache: almost perfectly equal n/v
-CarlosCues::CueCarlos6: Bent knees
-CarlosCues::CueCarlos7: Count Accidental String Touches
 # Warmups
+
 -=- RhythmicalChains
 OffsetsInto8SubDiv: [ss(`1 2 3 4 5 6 7`)]:show-1
 Chains7Of4: [ss(`0+7 1+7 2+7 3+7 4+7 5+7 6+7 7+7`)]:show-1
 ChainsAgainst4: [ss(`3 5 6 7 8`)]chain:show-1 on [ss(`1 2 3 4`)]:show-1 starting from [shuffle(range(1, Number(fields.chain.at(0)) - 1))]offset:computed:show-1
+SyncopeTransitions: [ss(`on out-in out-out`)]:show-1
+RhythmSyntax-Prefix: try
+RhythmSyntax-Suffix: octave drop
 -=- Strokes
 AsymDistr: [zipLongest(zipLongest(ss(`GDAE`), ss(`(GD) (DA) (AE)`), ss(`G/D D/G D/A A/D A/E E/A`)).flatMap(x=>shuffle(x)),  ss(`↑↓↑↓`)).map(x=>x.join(``))] 2+1 [metroS(60, 20)]metro:show-1:inline
 Ta-tada: over scale
@@ -135,9 +150,14 @@ DominiqueHammonds: flying detache
 BowingRainbow, BowingClicks, BowDistribution, Locations, BowGym, FroschColle, Strokes, BowingPendulum, FullBows, StringCrossingPartitions
 BowBreath: in, out+[ss(`up down`)]
 BowShiftVibrato: [zipT(zipT(...divide(frets(10), 4).map(shuffle)).map(shuffle).flat(), shuffleX(ss(`↑↓↑↓`), 4), shuffleX(`detache slur detache slur`, 4), shuffleX(`+1 -1 +2 -2`, 4)).map(x=>x.join(''))]:show-1 spitze narrow [metroS(42, 4)]metro:show-1:inline [`s 8f 8f 8f 8f 8f 8f`]next
-Bowing5: catch tip LH, look away
+Bowing5: catch tip LH, look away (/add velocity)
 BowingCue6: isolate elbow oscillations
 BowingCue7: maintain index finger
+BowingCueLeonie8: use chair or table to feel how light the bow arm could be
+BowingCue9: explosive movements, Kreutzer 7
+BowingCueLeonie10: engage the fourth
+BowingCueLeonie11: stretch knuckles
+Problem-4stops: check function
 Problem-Bowing6plets: detache 6plets, while moving wrist(center) up/down
 -=- ContactPoint
 ContactCircles, ContactDirections, ContactRainbow
@@ -336,7 +356,7 @@ Jazz1*
 HalfDiminished
 Altered [`30m/1w`]quota
 Whole [`30m/1w`]quota
-JustYouJustMe: transpose [ss(`F G Bb D`)] [`30m/3d`]
+JustYouJustMe: transpose [ss(`F G Bb D`)] [`30m/3d`]quota
 JazzWorkshop
 JazzProblems
 VL
@@ -362,6 +382,7 @@ Lick-UN-fX1X: [allKeys()]
 VL-251-OSJ: iiadd4/5 V79b11s I675 [allKeys()]
 # VL-251-OSJ = https://www.youtube.com/shorts/BN-SoqkQSDI
 # Lick-UN-fX1X = https://www.instagram.com/reels/DfX1X-kNMDf/
+ProblemCue-C: full harmonic cycle without leaving C (Mehldau)
 -=- Altered
 Problem-FlatAlts: [ss(`F Bb Eb Ab Db Gb`)]
 Problem-AltChunk52b7: [shuffle(allKeysMinMaj())]:show-2
@@ -369,6 +390,7 @@ Problem-DimChunk2b1: [allKeys()]
 Problem-AltResolve: [allKeys()]:nonrotated:show-1 [ss(`2b 3b 4 5 6b 7b 7`)]:show-1
 Problem-25-alt-2b: [allKeys()]
 Problem-25-alt-2b3b: [allKeys()]
+Problem-JMM-Diatonic-Walkups: [allKeys()]
 VL-Sub
 S-Pos-Alt: [keyz]key:freeze:inline [ss(`1234567`)]:computed [`s 28r`]next
 -=- Whole
@@ -394,7 +416,8 @@ VoiceCue1-Chest: chest voice felt in the abdominals
 VoiceCue2-Chest: do “mm”, don’t let air through
 Emotions: rejection/satisfaction 1234, 5432
 -=- Physio
-ThrowRightArm: [zipLongest(ss(`H0 H45 H90`), `:`, ss(`V0 V45 V90 V135 V180`)).map(x=>x.join(``)).concat(s(`|`))]:show-1
+Physio-ThrowRightArm: [zipLongest(ss(`H0 H45 H90`), `:`, ss(`V0 V45 V90 V135 V180`)).map(x=>x.join(``)).concat(s(`|`))]:show-1
+Relax-BendDown: massage arms, feel the weight of the head
 # Focus
 -=- focus0
 AmyBeach1, GluckBar1, Bach1, FSRS-Test20261019
@@ -416,10 +439,10 @@ JMB, JKBL, TRN
 Voice: learn the accomp
 Jazz
 # VL: for violin
-# Standards, Physio
+# Standards
 # Main
 -=- warmup
-CarlosCues*, warmup-key-tasks*
+Cues*, warmup-key-tasks*
 Flesch [`10m/week`]quota
 RecognitionTasks [`30m/week`]quota
 BowingTasks [`15m/week`]quota
@@ -427,6 +450,7 @@ ContactPoint [`15m/week`]quota
 FrameExercises [`15m/2weeks`]quota
 RhythmicalChains [`10m/2weeks`]quota
 PianoScales [`15m/2weeks`]quota
+Physio [`3m/1month`]quota
 # ShiftingTasks
 StartPlayingSmooth
 -=- focuses
@@ -439,4 +463,3 @@ warmup*, ScalesRecord, focus1*, focus2*
 reminders*
 Choir
 keys*, FalseTuning, focus0*, focuses*
-
