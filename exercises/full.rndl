@@ -71,7 +71,7 @@ S-PosBlues: [keyz]key:freeze:inline [ss(`1234567`)]:computed [`s 28r`]next
 S-PosPentMm: [keyz]key:freeze:inline [ss(`1234567`)]:computed [`s 28r`]next
 S-PosConnect: [keyz]key:freeze:inline [ss(`12 13 14 15 23 24 25 26 34 35 36 37`).map(maybeReverse)]
 S-Direction
-S-String: [keyz]key:freeze [ss(`G D A E`)]string:show-1:inline [s(`(3214), -4321, -421, -321, 1233-4, -1, -1-2`)]inventory:show-1:nonrotated:inline [stringShiftsFingered(fields.key.at(0), fields.string.at(0), fields.inventory.at(0))]:computed:show-1:inline add 4 notes
+S-String: [keyz]key:freeze [ss(`G D A E`)]string:show-1:inline [s(`(3214)(), -4321, -421, -321, 1233-4, -1, -1-2`)]inventory:show-1:nonrotated:inline [stringShiftsFingered(fields.key.at(0), fields.string.at(0), fields.inventory.at(0))]:computed:show-1:inline add 4 notes
 S-Pos-ChromArp: [zipLongest(keys(), ss(`↑↓`))] [ss(`triads 4ads 6bdom`)] [ss(`base inv1 inv2`)] [ss(`straight flips`)] [ss(`p1,p2a,p2b,p3a,p3b,p4,p5a,p5b,p6a,p6b,p7`)] [metroS(50, 8)]metro:show-1:inline
 # S-CuePositions: all chromatic mediants
 S-Cue1: play in positions with finger restrictions [zipLongestShuf(...shuffle(range(1,4).map(n => shuffle(perm(`1234`, n).map(p=>p.join(``))))).map(x=>\[...x\])).flat()]

@@ -37,7 +37,7 @@ export const gensOf = ({ scales, modulations = '' }: Card) => ({
   tempo: ({ div, metro }) => [`${Number(div[0].match(/\d+/)![0]) * Number(metro[0])}`],
   // The `scales`, dealt over the seven modes of the moved key, else the key.
   mode: ({ key, target }) => shuffle(modeShifts((target ?? key)[0], s(scales).join(' '))),
-  inv: () => s(`[1234], -421, -321, 1233-4, -1, -1-2`),
+  inv: () => s(`[1234][], -421, -321, 1233-4, -1, -1-2`),
   shifts: ({ mode, inv }) => shiftsMD(mode[0], `${inv[0]}:1-2-34`, '011222233333'),
   additional: ({ mode }) => [desMS(mode[0]).additional || '-'],
 }) satisfies Record<string, TagGen>
