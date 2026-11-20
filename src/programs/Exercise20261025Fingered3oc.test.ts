@@ -65,6 +65,16 @@ describe('Fingered3oc', () => {
     expect(plans.some(plan => /[xywz]/.test(plan))).toBe(true)
   })
 
+  // `fifths` is a label for how to play it: fingered like any other scale
+  test('takes fifths, fingered as usual', () => {
+    for (let trial = 0; trial < 10; trial++) {
+      const line = evalRenderLine(card('Bb', `{ scales: 'dia fifths' }`))
+      fields(line).mode.forEach(mode => expect(['dia', 'fifths']).toContain(desMS(mode).scale))
+      expect(fields(line).shifts.length).toBeGreaterThan(0)
+      consistent(line)
+    }
+  })
+
   test('a re-roll keeps the key and stays consistent', () => {
     for (let trial = 0; trial < 20; trial++) consistent(evalRenderLine(card('D', `{ scales: 'dia,' }`)))
   })
