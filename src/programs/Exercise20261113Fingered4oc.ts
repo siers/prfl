@@ -22,13 +22,16 @@ const gensOf = (card: Card) => ({
     if (!mk) throw new Error(`S-4ocFingered: invalid key ${key[0]}`)
     return [serializeModeShift(lowestModeShiftGen(mk.key, scale[0], fourOctaves))]
   },
-  modeName: ({ mode }) => [desMS(mode[0]).mode],
+  modeShown: ({ mode }) => {
+    const { mode: name, start, end } = desMS(mode[0])
+    return [`${name}:${start}${end}`]
+  },
 }) satisfies Record<string, TagGen>
 
-// The mode prints as its name only: the scale has its own tag, and the rest of
-// the ModeShift only feeds the shifts. No `additional`: only `pos` has one.
+// The mode prints as its name and first/last fingers (`mix:14`): the scale has
+// its own tag, and the shift count only feeds the shifts. No `additional`: only `pos` has one.
 const specs = scales3ocSpecs.flatMap(spec =>
-  spec.startsWith('mode:') ? ['scale:show-1:inline', 'mode:computed:hide', 'modeName:computed:inline'] :
+  spec.startsWith('mode:') ? ['scale:show-1:inline', 'mode:computed:hide', 'modeShown:computed:inline'] :
     spec.startsWith('additional:') ? [] : [spec])
 
 export function tags(fields: Fields, rotating: boolean, card: Card): GeneratedTag[] {

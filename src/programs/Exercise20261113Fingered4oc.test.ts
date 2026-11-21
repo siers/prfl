@@ -55,11 +55,11 @@ describe('Fingered4oc', () => {
     consistent(line)
   })
 
-  test('prints the mode by name only, and no additional', () => {
+  test('prints the mode by name and first/last fingers, and no additional', () => {
     const line = card(['Db'], 'dia,')
-    expect(Object.keys(fields(line)).join(' ')).toBe('key div offset metro per tempo scale mode modeName inv shifts')
+    expect(Object.keys(fields(line)).join(' ')).toBe('key div offset metro per tempo scale mode modeShown inv shifts')
     expect(line.source?.substitutions?.find(s => s.tag === 'mode')?.tags).toStrictEqual(['computed', 'hide'])
-    expect(fields(line).modeName).toStrictEqual(['mix'])
+    expect(fields(line).modeShown).toStrictEqual(['mix:14'])
   })
 
   test('a re-roll stays consistent', () => {
