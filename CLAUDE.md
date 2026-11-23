@@ -7,3 +7,9 @@
   source of truth: when the two differ, update `full.rndl` from the doc. When you change
   one, make the same change in the other. In the doc, insert plain text only and leave
   its formatting alone.
+- What a card shows the user depends on both the doc and the deployed app version: many
+  cards only name a task (`ExFingered4oc.tags(...)`) whose behaviour lives in the code.
+  When the user reports how a card renders, the deployed build may still lack local
+  commits — check that before changing code.
+- Don't commit unless the user asks for it in that request. The one exception: refreshing
+  `full.rndl` from the doc may be committed on its own, as `full.rndl: sync from doc`.

@@ -112,6 +112,8 @@ Cues::CueCarlos5: Detache: almost perfectly equal n/v
 Cues::CueCarlos6: Bent knees
 Cues::CueCarlos7: Count Accidental String Touches
 # Piece Implementations
+-=- BachSonateAllegro
+BSA
 -=- GluckMelodieTasks 
 GM8-b1: air for the last note
 GM8-b8: every note strong, stop/regroup/shift [ss(`11 12 13 14 21 22 23 24 31 32 33 34`)]:show-1:inline [ss(`offset:+1/2 redistr:LS/2 redistr:SL/2 group:2+1/3 group:1+2/3 offset:+1/3 offset:+2/3`)]:show-1:inline [shiftsDistributed(5, '-3-214', 'GD')]:show-1:inline
@@ -127,11 +129,9 @@ Maple::Problem-Trio-End-Hands-Close
 Maple::Endings: [ss(`A1 A2 B1 B2 B3 T1 T2 F1 F2`)]
 -=- AmyBeach
 Parts: [ss(`P1 PDev PAnim PTranq PDim PCadenza PDolc PSul  PF1 PF2`)]
-# Voice Leading Implementations
-# Main Implementations
-::FalseTuning: [zipT(s(`GDAE`), `::::`, pick(s(`0 0 0 0,  -2 0 2 4, -3 0 3 6, -4 0 4 8, -5 0 5 10`).map(t => maybeReverse(maybePolarizeL(s(t))).map(x=>''+x)).concat(\[1, 2\].map(c => \[0, 1, 2, 3\].map(i => ((i - c) * (1200 * Math.log2(3 / 2) - 700)).toFixed(1))))))]
 ::Flesch: [keyz] [ss(`1234`)]
-::Kayser: Nr2
+::Kayser: Nr3
+::FalseTuning: [zipT(s(`GDAE`), `::::`, pick(s(`0 0 0 0,  -2 0 2 4, -3 0 3 6, -4 0 4 8, -5 0 5 10`).map(t => maybeReverse(maybePolarizeL(s(t))).map(x=>''+x)).concat(\[1, 2\].map(c => \[0, 1, 2, 3\].map(i => ((i - c) * (1200 * Math.log2(3 / 2) - 700)).toFixed(1))))))]
 # Warmups
 
 -=- RhythmicalChains
@@ -159,6 +159,7 @@ BowingCueLeonie8: use chair or table to feel how light the bow arm could be
 BowingCue9: explosive movements, Kreutzer 7
 BowingCueLeonie10: engage the fourth
 BowingCueLeonie11: stretch knuckles
+BowingCue12: observe direction of bow against violin movement [zipLongestShuf(ss(`n v`), ss(`up down left right`))]
 Problem-4stops: check function
 Problem-Bowing6plets: detache 6plets, while moving wrist(center) up/down
 -=- ContactPoint
@@ -175,6 +176,8 @@ ShiftingSevcik: Sevcik, no gliss [ss(`G D A E`)]
 ShiftingSnake: position: [ss(`2 3 4 5 6 7`)], [ss(`G D A E`)]
 # ShiftingAgainstWall: [ss(`snake, scale, ysaye`)]
 UnisonShifts: [ss(`GDAE`)] +[ss(`3 4 5 6 7`)]sem
+FreeShifting: [ss(`GDAE`)] [ss(`nnvv`)]
+FastShifts: [zipT(...divide(frets(6), 4).map(shuffle)).flat()]:show-2 on 8th div grid
 -=- VibratoTasks
 Vibrato: [ss(`12345678`)]:computed [zipT(zipT(...divide(frets(10), 4).map(shuffle)).map(shuffle).flat(), shuffleX(ss(`↑↓↑↓`), 4)).map(x=>x.join(''))]:show-4 spitze narrow [metroS(42, 4)]metro:show-1:inline [`14f`]nextDisable:hide
 -=- RecognitionTasks
@@ -194,30 +197,6 @@ SchubertSym4: [ss(`0 A B C D`)]
 SchumannSym3: [ss(`1 9 18 25 39 50 A B C D E F`)]
 # [shuffle(range(1, 28))]
 SmSy: [s(`123`)]
--=- Lobgesang-Pages #byReviews
-Problem-RemoveBigFingers
-LP-1-1
-LP-1-2
-LP-1-3
-LP-1-4
-LP-1-5
-LP-1-6
-LP-1-7
-LP-1-8
-LP-1-9
-LP-1-10
-LP-2-1
-LP-2-2
-LP-2-3
-LP-7-1
-LP-7-2
-LP-10-1
-LP-10-2
-LP-10-3
-LP-10-4
--=- JKBL
-Lobgesang: [shuffle(\[...pick(\[ss(`1:1+ 1:3+ 1:5+ 1:7+ 1:9+`), ss(`1:2- 1:4- 1:6- 1:8- 1:10-`)\]), ...ss(`2:1+ 2:4- 4 7:1+ 7:3- 8 10:1+ 10:4-`)\])]
-Lobgesang-Pages
 -=- Elgar 
 Theme
 Var-I: L'istesso tempo
@@ -427,25 +406,25 @@ Problem-AllOpen: [zipLongestShuf(shuffle(allKeysMinMaj()), `:`, ss(`5, 6, 64`))]
 Problem-SecondPositionAllKeys: [(allKeysMinMaj())]
 Problem-AllFifthsChromatic: [zipLongestShuf(allKeys(), `:`, ss(`fifths fourths`), `:`, ss(`up down`))]
 Problem-TriadWaves: [zipLongestShuf(allKeys(), ss(`open closed`))]
-Problem-MixTonInterval: for [allKeys()]:show-1:inline #br name interval against [allKeys()]:stable:computed
-Problem-MixTonIntervalUD: for [allKeys()]:show-1:inline #br name interval against [zipLongest(allKeys(), ss(`↑↓`))]:stable:computed
+Problem-MixTonInterval: for [allKeys()]:show-1:inline [s(`↑↓, no dir`)]dir:show-1:inline:nonrotated #br name interval against [fields.dir.at(0) == `↑↓` ? zipLongest(allKeys(), ss(`↑↓`)) : allKeys()]:stable:computed:maxlen-200
 # PositionSearch
 -=- focus1
 AmyBeach
-BachSonate
+BachSonateAllegro
 PianoReading: make the folder
 -=- focus2
 GluckMelodie, Kayser
-JMB, JKBL, TRN
+JMB, TRN
 # Maple, 
 Voice: learn the accomp
+Leclair: #5
 Jazz
 # VL: for violin
 # Standards
 # Main
 -=- warmup
 Cues*, warmup-key-tasks*
-Flesch [`10m/week`]quota
+# Flesch [`10m/week`]quota
 RecognitionTasks [`30m/week`]quota
 BowingTasks [`15m/week`]quota
 ContactPoint [`15m/week`]quota
@@ -453,14 +432,13 @@ FrameExercises [`15m/2weeks`]quota
 RhythmicalChains [`10m/2weeks`]quota
 PianoScales [`15m/2weeks`]quota
 Physio [`3m/1month`]quota
-# ShiftingTasks
+ShiftingTasks [`30m/1month`]quota
 StartPlayingSmooth
 -=- focuses
-warmup*, ScalesRecord, focus1*, focus2*
+warmup*
+ScalesRecord: arpegios and randomized slow one for speedup
+focus1*, focus2*
 -=- reminders
-# R-JKBL: #br fast sections seriously under tempo
-# R-TRN: #br a bunch of places fucked
-# R-Composition: #br nr1
 -=-
 reminders*
 Choir
