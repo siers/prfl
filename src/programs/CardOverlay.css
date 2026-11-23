@@ -1,4 +1,5 @@
-/* card menu — a long-pressed item's options; review table — its reviews */
+/* card menu — a long-pressed item's options; review table — its reviews, under
+   the items, the two scrolling together */
 
 .card-menu {
   position: fixed; inset: 0; z-index: 20;
@@ -16,7 +17,7 @@
 .card-menu-close { color: #4796e6; font-weight: 400; }
 
 .review-table {
-  position: relative; flex: 1; min-height: 0; overflow: auto;
+  position: relative; flex: none; overflow-x: auto;
   background: white; color: black;
   font-size: 16px; font-weight: 400;
   padding: 2.2em 1em 1em;
@@ -27,4 +28,5 @@
 }
 .review-table-quota { text-align: center; margin-bottom: 0.6em; }
 .review-table table { border-collapse: collapse; white-space: nowrap; font-variant-numeric: tabular-nums; margin: 0 auto; }
+.review-table-total td { font-weight: 700; }
 .review-table th, .review-table td { border: 1px solid #ddd; padding: 0.2em 0.6em; text-align: left; }

@@ -24,6 +24,7 @@ test('the review table lists every review, oldest first, bpm and typing speed wh
     [date(1500000), '3m20.00', '✗', '', '', ''],
     [date(1800000), '45.00s', '✓', '120', '', ''],
     [date(2000000), '30.00s', '✓', '', '71', '23.50s'],
+    ['total', '5m40.00', '', '', '', ''],
   ])
 })
 
@@ -43,7 +44,18 @@ test('without metro or typed reviews the bpm, wpm and typing columns are left ou
     ['date', 'time', ''],
     [date(1000000), '1m05.00', '✓'],
     [date(1500000), '3m20.00', '✗'],
+    ['total', '4m25.00', ''],
   ])
+})
+
+test('an empty review list gets no total row', () => {
+  const { container } = render(<ReviewTable card={{ reviews: [] }} quota="no quota" onClose={() => {}} />)
+  const rows = [...container.querySelectorAll('tr')].map(tr => [...tr.children].map(c => c.textContent))
+  expect(rows).toStrictEqual([
+    ['date', 'time', ''],
+    ['', '', ''],
+  ])
+  expect(container.querySelector('tbody')?.textContent).toBe('')
 })
 
 test('a card without reviews gets one empty row', () => {
@@ -73,6 +85,7 @@ test('the state column marks the FSRS review and puts the last ban and unban on 
     [date(1200000), '', '', 'ban'],
     [date(1500000), '45.00s', '✓', 'fsrs'],
     [date(1800000), '', '', 'unban'],
+    ['total', '1m50.00', '', ''],
   ])
 })
 

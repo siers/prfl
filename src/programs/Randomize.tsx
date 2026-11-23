@@ -695,7 +695,7 @@ function Randomize(controls: any): JSX.Element {
           {breadcrumb()}
 
           <ErrorBoundary fallback={<>item render crash</>}>
-            <div className="relative w-full flex flex-col flex-grow min-h-0 select-none">
+            <div className={`relative w-full flex flex-col flex-grow min-h-0 select-none ${tableOpen ? 'overflow-y-auto' : ''}`}>
               <div className="flex-1 content-center">
                 {itemRender()}
               </div>

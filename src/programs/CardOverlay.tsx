@@ -19,13 +19,14 @@ export function CardMenu({ onReviews, onUndone, onClose }: { onReviews: () => vo
   </div>
 }
 
-// A card's reviews, oldest first: a pane beside the items, scrolling within.
+// A card's reviews, oldest first: a pane under the items, scrolling with them.
 // Times read like the card's own timer; an accepted review gets a ✓, an
 // unaccepted one a ✗. The bpm column is only there when some review had the
 // metro on, the wpm and typing columns when some review was typed. The state
 // column marks the review the FSRS opt-in came with, and the last ban and
 // unban, which come with no review, on rows of their own; it too is only
-// there when it has something. The quota line sits above the table.
+// there when it has something. A last row totals the reviews' time. The quota
+// line sits above the table.
 export function ReviewTable({ card, bans = {}, quota, onClose }: { card: CardData | null, bans?: Bans, quota: string, onClose: () => void }) {
   const rows = reviewRows(card, bans)
   const metroed = rows.some(r => r.review?.bpm !== undefined)
@@ -48,6 +49,11 @@ export function ReviewTable({ card, bans = {}, quota, onClose }: { card: CardDat
           {typed && <td>{r?.typingMs === undefined ? '' : ms(r.typingMs / 1000)}</td>}
           {stated && <td>{state.join(', ')}</td>}
         </tr>)}
+        {!!card?.reviews?.length && <tr className="review-table-total">
+          <td>total</td>
+          <td>{ms(card.reviews.reduce((sum, r) => sum + r.length, 0) / 1000)}</td>
+          {header.slice(2).map((_, i) => <td key={i} />)}
+        </tr>}
         {/* No reviews yet: one empty row, so the table keeps its shape. */}
         {rows.length == 0 && <tr>{header.map((_, i) => <td key={i} />)}</tr>}
       </tbody>
