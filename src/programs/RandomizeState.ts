@@ -116,6 +116,7 @@ export type ItemActions = {
   regenerate?: 'new' | 'next',
   regenerateKey?: string,
   unreview?: boolean,
+  inPlace?: boolean, // an unreview that leaves the item where it is, not to top
   last?: boolean,
   ban?: boolean, // false lifts a ban
   fsrs?: boolean, // opts the card into FSRS scheduling; only the first counts
@@ -436,7 +437,7 @@ export function modifyItemState(
   const queueBottom = bottomOfQueue(list, currentDroppedCount, it => it.dropped || 0, exclude)
   const reordered: ListState<ItemRef> | null =
     controls.bury === true ? dropThree(list, excludeForBury, exclude, queueBottom)
-      : controls.unreview === true ? toTop(list)
+      : controls.unreview === true && !controls.inPlace ? toTop(list)
         : controls.last === true ? toBottom(list, exclude)
           : null
 

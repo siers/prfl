@@ -283,7 +283,7 @@ describe('Randomize — item long-press', () => {
   test('opens the card menu without moving the cursor; reviews swaps it for the table beside the items, ✕ closes it', () => {
     const { container, getByText } = setupExecuting(THREE_LINES)
     hold(container.querySelectorAll('.rendered-item')[1])
-    expect(menuText()).toBe('reviewsclose')
+    expect(menuText()).toBe('reviewsundoneclose')
     expect(currentItemText(container)).toBe('alpha')
 
     act(() => { fireEvent.click(getByText('reviews')) })
@@ -308,6 +308,25 @@ describe('Randomize — item long-press', () => {
     expect(currentItemText(container)).toBe('bravo')
     // …but the cursor moved on, and bravo has none.
     expect(tableText()).toBe('✕datetime')
+  })
+
+  test('undone takes back a ✅ and leaves the card where it is', () => {
+    const { container, getByText } = setupExecuting(THREE_LINES)
+    const items = () => container.querySelectorAll<HTMLElement>('.rendered-item')
+    act(() => { fireEvent.click(getByText('👁️')) })
+    act(() => { fireEvent.click(items()[1]) })
+    act(() => { fireEvent.click(getByText('✅')) })
+    expect(currentItemText(container)).toBe('bravo')
+
+    hold(items()[1])
+    act(() => { fireEvent.click(getByText('undone')) })
+    expect(menuText()).toBe(null)
+    expect(renderedItems(container)).toStrictEqual(['alpha', 'bravo', 'charlie'])
+    expect(currentItemText(container)).toBe('bravo')
+
+    // Off it, bravo is grey again, not done-green.
+    act(() => { fireEvent.click(items()[2]) })
+    expect(items()[1].style.color).toBe('rgb(187, 187, 187)')
   })
 
   test('close shuts the menu', () => {

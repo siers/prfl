@@ -145,6 +145,16 @@ describe('reduceRecalc — item actions', () => {
     expect(s.session?.current).toStrictEqual([DEFAULT_DECK, 0])
   })
 
+  test('an in-place unreview takes back the ✅ and leaves the item and cursor where they are', () => {
+    let s = stateOf(['a', 'b', 'c', 'd'], 2) // on 'c'
+    s = reduceRecalc(s, { hideDone: false, item: { reviewed: true, done: true } }, deps({ now: 42 }))
+    s = reduceRecalc(s, { item: { unreview: true, done: false, inPlace: true } }, deps({ now: 99 }))
+    expect(labels(s)).toStrictEqual(['a', 'b', 'c', 'd'])
+    expect(resolveDecks(s)[DEFAULT_DECK]?.[2].done).toBe(false)
+    expect(s.session?.current).toStrictEqual([DEFAULT_DECK, 2])
+    expect(cardMemory(mapParse(s.memory!))['c']).toStrictEqual({ bpm: defaultBpm })
+  })
+
   test('records review time using the injected now, not the wall clock', () => {
     let s = stateOf(['a', 'b'])
     s = reduceRecalc(s, { item: { reviewed: true, done: true } }, deps({ now: 42 }))

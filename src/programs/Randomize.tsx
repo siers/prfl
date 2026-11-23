@@ -492,6 +492,11 @@ function Randomize(controls: any): JSX.Element {
     recalc({ item: { unreview: true, done: false, ban: false } })
   }
 
+  // 🌟 without the move to top.
+  function itemUndone() {
+    recalc({ item: { unreview: true, done: false, ban: false, inPlace: true } })
+  }
+
   function reviewStats(): JSX.Element {
     // probably unit-tests use these
     const timerControls = <>
@@ -711,7 +716,7 @@ function Randomize(controls: any): JSX.Element {
   return (
     <>
       {inExecution && sheetFocus ? slimUI() : fullUI()}
-      {menuOpen && <CardMenu onReviews={() => { setTableOpen(true); setMenuOpen(false) }} onClose={() => setMenuOpen(false)} />}
+      {menuOpen && <CardMenu onReviews={() => { setTableOpen(true); setMenuOpen(false) }} onUndone={() => { itemUndone(); setMenuOpen(false) }} onClose={() => setMenuOpen(false)} />}
       {audible && <Synth bpm={metroBpm} volume={metro.volume || 0} tones={metroTones} accents={metroAccents} click={metroPower} onClick={driven && metroPower ? metroClick : undefined} />}
     </>
   )

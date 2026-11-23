@@ -12,7 +12,7 @@
   font-size: 1.2em; text-transform: uppercase; letter-spacing: 0.05em;
   box-shadow: 0 2px 10px rgba(0,0,0,0.15);
 }
-.card-menu-reviews { color: black; font-weight: 700; }
+.card-menu-reviews, .card-menu-undone { color: black; font-weight: 700; }
 .card-menu-close { color: #4796e6; font-weight: 400; }
 
 .review-table {
