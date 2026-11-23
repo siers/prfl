@@ -52,6 +52,17 @@ export function cardData(s: CardState): CardData {
   }
 }
 
+// When the card was last banned and last unbanned. The toggle keeps no older
+// ones.
+export function banTimes(s: CardState): Bans {
+  return {
+    ...(s.banned?.on && { on: s.banned.on.t }),
+    ...(s.banned?.off && { off: s.banned.off.t }),
+  }
+}
+
+export type Bans = { on?: number, off?: number }
+
 // Changes, each a state of its own: join it into the card, here and on every
 // phone it syncs to. `at` is a fresh tick of this phone's clock.
 

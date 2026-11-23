@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
-import { parseQuota, quotaLogged, quotaMet } from './RandomizeQuota'
+import { parseQuota, quotaLogged, quotaMet, quotaSummary } from './RandomizeQuota'
+import { evalContents } from './RandomizeLang'
 
 const MINUTE = 60 * 1000
 const DAY = 24 * 60 * MINUTE
@@ -35,4 +36,16 @@ test('quotaLogged sums the reviews within the window', () => {
   expect(quotaLogged(card, quota, now)).toBe(30 * MINUTE)
   expect(quotaMet(card, quota, now)).toBe(0.5)
   expect(quotaMet(undefined, quota, now)).toBe(0)
+})
+
+test('quotaSummary: logged time against the field, met or not', () => {
+  const [line] = evalContents('-=-\nScales [`1h/week`]quota')
+  const now = 10 * DAY
+  const card = { reviews: [{ time: now - 8 * DAY, length: 50 * MINUTE, accepted: true }, { time: now - DAY, length: 27 * MINUTE, accepted: true }] }
+  expect(quotaSummary(line, card, now)).toBe('quota 1h/week: 27m00.00 logged, not met')
+  expect(quotaSummary(line, { reviews: [...card.reviews, { time: now, length: 40 * MINUTE, accepted: true }] }, now)).toBe('quota 1h/week: 1h07m00.00 logged, met')
+  expect(quotaSummary(line, null, now)).toBe('quota 1h/week: 0.00s logged, not met')
+  expect(quotaSummary(evalContents('-=-\nScales [`1h/fortnight`]quota')[0], null, now)).toBe("quota 1h/fortnight: doesn't parse")
+  expect(quotaSummary(evalContents('-=-\nScales')[0], card, now)).toBe('no quota')
+  expect(quotaSummary(null, card, now)).toBe('no quota')
 })

@@ -1,5 +1,6 @@
 import './CardOverlay.css'
-import type { CardData } from './RandomizeTypes'
+import type { CardData, Review } from './RandomizeTypes'
+import type { Bans } from './CardLattice'
 import { ms } from './Timers.ts'
 
 // Local time, 2026.11.11. 14h05
@@ -21,29 +22,56 @@ export function CardMenu({ onReviews, onUndone, onClose }: { onReviews: () => vo
 // A card's reviews, oldest first: a pane beside the items, scrolling within.
 // Times read like the card's own timer; an accepted review gets a ✓, an
 // unaccepted one a ✗. The bpm column is only there when some review had the
-// metro on, the wpm and typing columns when some review was typed.
-export function ReviewTable({ card, onClose }: { card: CardData | null, onClose: () => void }) {
-  const reviews = card?.reviews || []
-  const metroed = reviews.some(r => r.bpm !== undefined)
-  const typed = reviews.some(r => r.wpm !== undefined || r.typingMs !== undefined)
-  const header = ['date', 'time', '', ...(metroed ? ['bpm'] : []), ...(typed ? ['wpm', 'typing'] : [])]
+// metro on, the wpm and typing columns when some review was typed. The state
+// column marks the review the FSRS opt-in came with, and the last ban and
+// unban, which come with no review, on rows of their own; it too is only
+// there when it has something. The quota line sits above the table.
+export function ReviewTable({ card, bans = {}, quota, onClose }: { card: CardData | null, bans?: Bans, quota: string, onClose: () => void }) {
+  const rows = reviewRows(card, bans)
+  const metroed = rows.some(r => r.review?.bpm !== undefined)
+  const typed = rows.some(r => r.review?.wpm !== undefined || r.review?.typingMs !== undefined)
+  const stated = rows.some(r => r.state.length > 0)
+  const header = ['date', 'time', '', ...(metroed ? ['bpm'] : []), ...(typed ? ['wpm', 'typing'] : []), ...(stated ? ['state'] : [])]
 
   return <div className="review-table">
     <a className="review-table-close" title="close" onClick={onClose}>✕</a>
+    <div className="review-table-quota">{quota}</div>
     <table>
       <thead><tr>{header.map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
       <tbody>
-        {reviews.map((r, i) => <tr key={i}>
-          <td>{reviewDate(r.time)}</td>
-          <td>{ms(r.length / 1000)}</td>
-          <td>{r.accepted ? '✓' : '✗'}</td>
-          {metroed && <td>{r.bpm ?? ''}</td>}
-          {typed && <td>{r.wpm ?? ''}</td>}
-          {typed && <td>{r.typingMs === undefined ? '' : ms(r.typingMs / 1000)}</td>}
+        {rows.map(({ time, review: r, state }, i) => <tr key={i}>
+          <td>{reviewDate(time)}</td>
+          <td>{r ? ms(r.length / 1000) : ''}</td>
+          <td>{r ? (r.accepted ? '✓' : '✗') : ''}</td>
+          {metroed && <td>{r?.bpm ?? ''}</td>}
+          {typed && <td>{r?.wpm ?? ''}</td>}
+          {typed && <td>{r?.typingMs === undefined ? '' : ms(r.typingMs / 1000)}</td>}
+          {stated && <td>{state.join(', ')}</td>}
         </tr>)}
         {/* No reviews yet: one empty row, so the table keeps its shape. */}
-        {reviews.length == 0 && <tr>{header.map((_, i) => <td key={i} />)}</tr>}
+        {rows.length == 0 && <tr>{header.map((_, i) => <td key={i} />)}</tr>}
       </tbody>
     </table>
   </div>
+}
+
+type ReviewRow = { time: number, review?: Review, state: string[] }
+
+// The reviews, with the FSRS opt-in and the bans put on the review made at the
+// same time, else on a row of their own. An unban shows only after a ban: 🌟
+// unbans every card it surfaces, banned or not.
+function reviewRows(card: CardData | null, bans: Bans): ReviewRow[] {
+  const rows: ReviewRow[] = (card?.reviews || []).map(review => ({ time: review.time, review, state: [] }))
+  const events: [number | undefined, string][] = [
+    [card?.fsrs, 'fsrs'],
+    [bans.on, 'ban'],
+    [bans.on === undefined ? undefined : bans.off, 'unban'],
+  ]
+  for (const [time, label] of events) {
+    if (time === undefined) continue
+    const row = rows.find(r => r.time === time)
+    if (row) row.state.push(label)
+    else rows.push({ time, state: [label] })
+  }
+  return rows.sort((a, b) => a.time - b.time)
 }

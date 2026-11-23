@@ -25,5 +25,6 @@
   position: absolute; top: 0; right: 0;
   color: black; font-size: 1.4em; padding: 0.2em 0.6em; cursor: pointer;
 }
+.review-table-quota { text-align: center; margin-bottom: 0.6em; }
 .review-table table { border-collapse: collapse; white-space: nowrap; font-variant-numeric: tabular-nums; margin: 0 auto; }
 .review-table th, .review-table td { border: 1px solid #ddd; padding: 0.2em 0.6em; text-align: left; }

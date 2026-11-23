@@ -2,7 +2,7 @@ import { Timer } from './Timers.ts'
 import { RenderLine } from './RandomizeLangTypes.js'
 import { fsrsWaiting } from './RandomizeFsrs'
 import { lineQuotaMet } from './RandomizeQuota'
-import { type CardState, cardData, cards, cardsClock } from './CardLattice'
+import { type Bans, type CardState, banTimes, cardData, cards, cardsClock } from './CardLattice'
 import { type Stamp, deviceReplica, tick } from './Clock'
 
 type UserItemData = {
@@ -77,6 +77,11 @@ export function cardChange(memory: any, key: string, change: CardState) {
 export function findCard(memory: any, key: string): CardData | null {
   const card = syncedCards(memory)[key]
   return card ? cardData(card) : null
+}
+
+export function findBans(memory: any, key: string): Bans {
+  const card = syncedCards(memory)[key]
+  return card ? banTimes(card) : {}
 }
 
 // Banned cards come back already done, and so do FSRS cards not due yet, and

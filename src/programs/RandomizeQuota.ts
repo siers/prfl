@@ -1,4 +1,5 @@
 import type { CardData } from './RandomizeTypes'
+import { ms } from './Timers.ts'
 import { RenderLine, quotaField } from './RandomizeLangTypes'
 
 // How much practice a card asks for: `amount` ms logged within the trailing
@@ -41,4 +42,14 @@ export function quotaMet(card: CardData | undefined, quota: Quota, now: number):
 export function lineQuotaMet(line: RenderLine, card: CardData | undefined, now: number): number | null {
   const quota = parseQuota(quotaField(line) ?? '')
   return quota === null ? null : quotaMet(card, quota, now)
+}
+
+// One line on a card's quota: `quota 1h/month: 27m00.00 logged, not met`.
+export function quotaSummary(line: RenderLine | null, card: CardData | null, now: number): string {
+  const field = quotaField(line)
+  if (field === null) return 'no quota'
+  const quota = parseQuota(field)
+  if (quota === null) return `quota ${field}: doesn't parse`
+  const met = quotaMet(card ?? undefined, quota, now) === 1 ? 'met' : 'not met'
+  return `quota ${field}: ${ms(quotaLogged(card ?? undefined, quota, now) / 1000)} logged, ${met}`
 }

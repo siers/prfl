@@ -3,7 +3,8 @@ import React, { JSX, MouseEventHandler, RefObject, useEffect, useRef, useState }
 
 import { interpolateSubtToString, interpolateSubtToStringPlain, renderLineContentWithTags } from './RandomizeLang.js'
 import { ContentOrTag, coverLabel, isCutSemi, isHidden, isInline, isLineBreak, isLink, isTyped, linkHref, makeEmptyMemory, maxLen, monospace, RenderLine, Substitution } from './RandomizeLangTypes.js'
-import { CardData, UserItem, findCard } from './RandomizeTypes.js'
+import { CardData, UserItem, findBans, findCard } from './RandomizeTypes.js'
+import { quotaSummary } from './RandomizeQuota.ts'
 import { Timer, padRight, timerLength, hm_ms, ms, hoursBetweenNow } from './Timers.ts'
 
 import { mapParse } from '../lib/Map.js'
@@ -697,7 +698,11 @@ function Randomize(controls: any): JSX.Element {
                 {itemRender()}
               </div>
 
-              {tableOpen && <ReviewTable card={findCardFromMemory(state.memory, items[currentIndex])} onClose={() => setTableOpen(false)} />}
+              {tableOpen && <ReviewTable
+                card={findCardFromMemory(state.memory, items[currentIndex])}
+                bans={findBans(memoryFromString(state.memory), items[currentIndex]?.key || '')}
+                quota={quotaSummary(items[currentIndex] ?? null, findCardFromMemory(state.memory, items[currentIndex]), Date.now())}
+                onClose={() => setTableOpen(false)} />}
 
               {sheetDisplay(items[currentIndex]?.source?.substitutions || [])}
 

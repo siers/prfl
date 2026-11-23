@@ -288,7 +288,7 @@ describe('Randomize — item long-press', () => {
 
     act(() => { fireEvent.click(getByText('reviews')) })
     expect(menuText()).toBe(null)
-    expect(tableText()).toBe('✕datetime')
+    expect(tableText()).toBe('✕no quotadatetime')
     expect(renderedItems(container)).toStrictEqual(['alpha', 'bravo', 'charlie'])
 
     act(() => { fireEvent.click(getByText('✕')) })
@@ -300,14 +300,14 @@ describe('Randomize — item long-press', () => {
     const { container, getByText } = setupExecuting(THREE_LINES)
     hold(container.querySelector('div.current-item')!)
     act(() => { fireEvent.click(getByText('reviews')) })
-    expect(tableText()).toBe('✕datetime')
+    expect(tableText()).toBe('✕no quotadatetime')
 
     // A ✅ long enough to be recorded: the table shows alpha's review…
     act(() => { vi.advanceTimersByTime(15000) })
     act(() => { fireEvent.click(getByText('✅')) })
     expect(currentItemText(container)).toBe('bravo')
     // …but the cursor moved on, and bravo has none.
-    expect(tableText()).toBe('✕datetime')
+    expect(tableText()).toBe('✕no quotadatetime')
   })
 
   test('undone takes back a ✅ and leaves the card where it is', () => {
