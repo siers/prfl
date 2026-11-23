@@ -472,6 +472,31 @@ describe('reduceTimer', () => {
     expect(resolveDecks(s)[DEFAULT_DECK][0].timer?.running).toBe(true) // untouched, still running
   })
 
+  test('restart-global restarts totalTimer, running or not, and leaves the leaf alone', () => {
+    let s = stateOf(['a', 'b'])
+    s = withSession(s, { totalTimer: { kind: 'started', start: NOW - 5000, running: true } })
+    s.session!.items![DEFAULT_DECK][0].timer = { kind: 'started', start: NOW - 1000, running: true }
+    s = reduceTimer(s, 'restart-global', null, NOW)
+    expect(s.session?.totalTimer).toStrictEqual({ kind: 'started', start: NOW, running: true })
+    expect(resolveDecks(s)[DEFAULT_DECK][0].timer).toStrictEqual({ kind: 'started', start: NOW - 1000, running: true })
+
+    s = withSession(s, { totalTimer: { kind: 'stopped', length: 5000, running: false } })
+    s = reduceTimer(s, 'restart-global', null, NOW)
+    expect(s.session?.totalTimer).toStrictEqual({ kind: 'stopped', length: 0, running: false })
+  })
+
+  test('restart-global while nested restarts the ancestor too, as the global timer shows it', () => {
+    let s = reduceSpawn(stateWithSpawnable(), 'zip', NOW, keepOrder)
+    s = withSession(s, { totalTimer: { kind: 'started', start: NOW - 5000, running: true } })
+    s.session!.items![DEFAULT_DECK][0].timer = { kind: 'started', start: NOW - 4000, running: true }
+    s.session!.items!['Scale/zip'][0].timer = { kind: 'started', start: NOW - 1000, running: true }
+
+    s = reduceTimer(s, 'restart-global', null, NOW)
+    expect(s.session?.totalTimer).toStrictEqual({ kind: 'started', start: NOW, running: true })
+    expect(resolveDecks(s)[DEFAULT_DECK][0].timer).toStrictEqual({ kind: 'started', start: NOW, running: true })
+    expect(resolveDecks(s)['Scale/zip'][0].timer).toStrictEqual({ kind: 'started', start: NOW - 1000, running: true })
+  })
+
   test('subtract-and-restart at the top level discounts totalTimer by the leaf item’s elapsed time', () => {
     let s = stateOf(['a', 'b'])
     s = withSession(s, { totalTimer: { kind: 'started', start: NOW - 5000, running: true } }) // 5s elapsed so far
@@ -526,10 +551,10 @@ describe('reduceTimer', () => {
     expect(resolveDecks(s)[DEFAULT_DECK][0].timer).toStrictEqual({ kind: 'stopped', length: 3000, running: false }) // subtracted, and still stopped
   })
 
-  test('a refresh leaves totalTimer stopped at zero, not silently running', () => {
+  test('a refresh keeps totalTimer\'s time but stops it, not silently running', () => {
     let s = stateOf(['a', 'b'], 0, { totalTimer: { kind: 'started', start: NOW - 5000, running: true } })
     s = reduceRecalc(s, { eval: true, contents: 'alpha\nbravo' }, deps())
-    expect(s.session?.totalTimer).toStrictEqual({ kind: 'stopped', length: 0, running: false })
+    expect(s.session?.totalTimer).toStrictEqual({ kind: 'stopped', length: 5000, running: false })
     expect(resolveAt(s, s.session!.current!)?.timer?.running).toBe(false) // leaf agrees
   })
 
@@ -1321,8 +1346,7 @@ describe('reduceNewText', () => {
     expect(s.session!.items![DEFAULT_DECK].map(r => r.done)).toStrictEqual([undefined, undefined])
     expect(s.session?.current).toStrictEqual([DEFAULT_DECK, 0])
     expect(s.execute).toBe(true)
-    expect(s.session?.totalTimer?.kind).toBe('stopped')
-    expect(timerLength(s.session?.totalTimer ?? null, NOW)).toBe(0)
+    expect(s.session?.totalTimer).toStrictEqual({ kind: 'stopped', length: 60000, running: false }) // only its ↑ restarts it
     expect(s.session!.items![DEFAULT_DECK].every(r => timerLength(r.timer ?? null, NOW) === 0)).toBe(true)
   })
 })

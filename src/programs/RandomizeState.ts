@@ -123,7 +123,7 @@ export type ItemActions = {
   typing?: { wpm: number, ms: number }, // a finished `type` passage, stored with the review
 }
 
-export type TimerCommand = 'start' | 'stop' | 'restart' | 'local-as-global' | 'subtract-and-restart'
+export type TimerCommand = 'start' | 'stop' | 'restart' | 'restart-global' | 'local-as-global' | 'subtract-and-restart'
 export type TimerAction = 'start' | 'stop' | 'restart' | ['subtract', Timer | null] | 'no-op'
 
 // ── helpers ──────────────────────────────────────────────────────────
@@ -333,7 +333,9 @@ export function recalcMetro(old: Metro, diff: Metro): Metro {
 // ── items ──────────────────────────────────────────────────────────────────
 
 // On a (re)eval we rebuild, otherwise return previous. The eval's memory comes
-// back too: it holds what the text `remember(…)`ed.
+// back too: it holds what the text `remember(…)`ed. The total timer keeps its
+// time through an eval, stopped like the fresh items' timers: only its ↑
+// swipe restarts it.
 function itemsAndTimer(
   decks: Decks<ItemRef>,
   lines: Lines,
@@ -345,6 +347,7 @@ function itemsAndTimer(
   images: ImageEntry[] | undefined,
   headers: BlockHeaders | undefined,
   defined: string[] | undefined,
+  now: number,
 ): [Decks<ItemRef>, Lines, Timer | undefined, DeckCursor[], BlockHeaders | undefined, string[] | undefined, string | undefined] {
   if (!eval_) return [decks, lines, total, stack, headers, defined, m]
 
@@ -352,7 +355,7 @@ function itemsAndTimer(
   const [pointedLines, refs] = storeLines({}, evaluated)
   const [newLines, newDefined] = storeDefinitions(pointedLines, definitions)
 
-  return [decksOf(markStartsDone(memory, refs, Date.now(), evaluated)), newLines, zeroedStoppedTimer(), [], newHeaders, newDefined, mapSerialize(memory)]
+  return [decksOf(markStartsDone(memory, refs, Date.now(), evaluated)), newLines, total ? toStoppedTimer(total, now) : zeroedStoppedTimer(), [], newHeaders, newDefined, mapSerialize(memory)]
 }
 
 // How long a card must have been worked on for a review to be recorded: a ✅
@@ -498,8 +501,8 @@ export function reduceTimer(s: RState | undefined, commandIn: TimerCommand, targ
 
   // running-state syncs from totalTimer; elapsed length is per-level, so a subtract corrects every level
   let commandTotal: TimerAction
-  let commandLeaf: TimerAction // the leaf may additionally get 'restart', unlike totalTimer
-  let ancestorSubtract: TimerAction[] = []
+  let commandLeaf: TimerAction
+  let ancestorFirst: TimerAction[] = [] // run on each ancestor before its resync to totalTimer
 
   if (commandIn == 'local-as-global') {
     commandTotal = 'no-op'
@@ -508,7 +511,12 @@ export function reduceTimer(s: RState | undefined, commandIn: TimerCommand, targ
     const minus = deckGet(ss.items || {}, leafCursor)?.timer || null
     commandTotal = ['subtract', minus]
     commandLeaf = 'restart'
-    ancestorSubtract = [['subtract', minus]]
+    ancestorFirst = [['subtract', minus]]
+  } else if (commandIn == 'restart-global') {
+    // The total and the decks above, as the global timer shows them; the leaf keeps its own.
+    commandTotal = 'restart'
+    commandLeaf = 'no-op'
+    ancestorFirst = ['restart']
   } else if (target == 'local') {
     commandTotal = 'no-op'
     commandLeaf = commandIn // restart/start/stop stays leaf-only
@@ -520,7 +528,7 @@ export function reduceTimer(s: RState | undefined, commandIn: TimerCommand, targ
   const totalTimer = modifyTimerPure(ss.totalTimer || undefined, commandTotal, now)
 
   const commandUpChain: TimerAction = totalTimer.kind == 'started' ? 'start' : 'stop'
-  const commandAncestor: TimerAction[] = [...ancestorSubtract, commandUpChain]
+  const commandAncestor: TimerAction[] = [...ancestorFirst, commandUpChain]
 
   const chain: [DeckCursor, TimerAction[], TimerAction[]][] = [
     ...stack.map(cursor => [cursor, commandAncestor, ['no-op']] satisfies [DeckCursor, TimerAction[], TimerAction[]]),
@@ -588,7 +596,7 @@ export function reduceRecalc(s: RState | undefined, a: Args, deps: RecalcDeps): 
   const prevCursor: DeckCursor = ss.current || [DEFAULT_DECK, 0]
   const deck = a.eval ? DEFAULT_DECK : prevCursor[0]
 
-  const [initDecks, initLines, totalTimer, cursorStack, blockHeaders, defined, evalMemory] = itemsAndTimer(ss.items || decksOf<ItemRef>([]), ss.lines || {}, s?.memory, !!a?.eval, contentsOr, ss.totalTimer, ss.cursorStack || [], s?.images, ss.blockHeaders, ss.defined)
+  const [initDecks, initLines, totalTimer, cursorStack, blockHeaders, defined, evalMemory] = itemsAndTimer(ss.items || decksOf<ItemRef>([]), ss.lines || {}, s?.memory, !!a?.eval, contentsOr, ss.totalTimer, ss.cursorStack || [], s?.images, ss.blockHeaders, ss.defined, deps.now)
   const initItems = deckItems(initDecks, deck)
 
   // Exclusion is built from the locally-resolved hideDone (which a.hideDone may

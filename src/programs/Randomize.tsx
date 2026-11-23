@@ -534,13 +534,15 @@ function Randomize(controls: any): JSX.Element {
       E: unlocked(),
       S: unlocked(),
     })
+    // The global timer outlives an eval, so ↑ is how it starts over.
+    const globalTimerWipe = useWipe({ N: { icon: '🔄', run: () => modifyTimer('restart-global') } })
     const localTimerMouseUp: MouseEventHandler<HTMLDivElement> = (_) => {
       if (timerLock != undefined) { unlockAudio(); modifyTimer(localTimer?.running ? 'stop' : 'start') }
     }
 
     return <div className="w-full pb-2 text-center font-mono">
       <div className="flex flex-row justify-center pt-2">
-        <div className="px-4 w-[7em] text-[#888]" ref={totalTimerRef}></div>
+        <div className="px-4 w-[7em] text-[#888]" {...globalTimerWipe} ref={totalTimerRef}></div>
         <div className="px-2 w-[7em] text-center" {...timerWipe} onMouseDown={_ => { timerLock = Math.random() }} onMouseUp={localTimerMouseUp} ref={localTimerRef}></div>
         <div className="px-4 w-[7em] text-[#888] text-right">{itemCounter}</div>
       </div>
