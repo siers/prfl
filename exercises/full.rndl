@@ -186,7 +186,7 @@ ShiftingSlides: [allKeys()]key:show-1:inline [ss(`GDAE`).map(s=>chromaticSlide(f
 ShiftingSevcik: Sevcik, no gliss [ss(`G D A E`)]
 ShiftingSnake: position: [ss(`2 3 4 5 6 7`)], [ss(`G D A E`)]
 # ShiftingAgainstWall: [ss(`snake, scale, ysaye`)]
-UnisonShifts: [ss(`GDAE`)] +[ss(`3 4 5 6 7`)]sem
+UnisonShifts: [ss(`GDAE`)] +[ss(`3 4 5 6 7`)]sem [shuffle(range(1, 4).flatMap(n => perm(s(`1234`), n)).map(p => p.join(``)))]:show-1
 FreeShifting: [ss(`GDAE`)] [ss(`nnvv`)]
 FastShifts: [zipT(...divide(frets(6), 4).map(shuffle)).flat()]:show-2 on 8th div grid
 -=- VibratoTasks
