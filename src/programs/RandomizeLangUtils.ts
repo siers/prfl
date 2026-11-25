@@ -21,6 +21,8 @@ import * as Comb from 'ts-combinatorics'
 import _ from 'lodash'
 import murmur from 'murmurhash3js'
 import { Picker } from 'bentools-picker'
+import RandExp from 'randexp'
+import genex from 'genex'
 
 export function s(s: string): string[] {
   let out: string[]
@@ -198,6 +200,16 @@ export function pick<A>(array: A[] | string): A | string {
 export function pickRotation<A>(array: A[] | string): A[] | string[] {
   if (typeof array === 'string') return rotateRandomly(s(array))
   else return rotateRandomly(array)
+}
+
+// Every string the regex matches.
+export function revRegex(pattern: string): string[] {
+  return genex(pattern).generate()
+}
+
+// One string the regex matches.
+export function revRegexPick(pattern: string): string {
+  return new RandExp(pattern).gen()
 }
 
 function rotateRandomly<A>(list: A[]): A[] {

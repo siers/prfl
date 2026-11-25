@@ -45,6 +45,8 @@ import {
   desMS,
   maybePolarize,
   maybePolarizeL,
+  revRegex,
+  revRegexPick,
 } from './RandomizeLangUtils'
 import _ from 'lodash'
 import { parseSheet } from '../lib/SheetNotation'
@@ -636,4 +638,22 @@ test('extendedIntervals: every interval once, as 8-bar sheets with two of each k
 
   const kind = ([a, b]: ToneLib.Note[]) => `${a.alter > 0 ? '#' : 'b'}${ToneLib.semi(b) > ToneLib.semi(a) ? 'up' : 'down'}`
   bars.slice(0, 24).forEach(sheet => expect(_.countBy(sheet, kind)).toStrictEqual({ '#up': 2, '#down': 2, 'bup': 2, 'bdown': 2 }))
+})
+
+test('revRegex', () => {
+  expect(revRegex('a b[cd] x(-one|-two)')).toStrictEqual(['a bc x-one', 'a bc x-two', 'a bd x-one', 'a bd x-two'])
+})
+
+test('revRegexPick', () => {
+  const picked = new Set(_.times(200, () => revRegexPick('[ab](x|y)')))
+  expect([...picked].sort()).toStrictEqual(['ax', 'ay', 'bx', 'by'])
+})
+
+test('revRegexPick chooses evenly at each branch', () => {
+  const counts = _.countBy(_.times(4000, () => revRegexPick('(a|b(c|d))')))
+  expect(Object.keys(counts).sort()).toStrictEqual(['a', 'bc', 'bd'])
+  // Expected 2000 / 1000 / 1000; the margins are over 6 standard deviations.
+  expect(Math.abs(counts.a - 2000)).toBeLessThan(200)
+  expect(Math.abs(counts.bc - 1000)).toBeLessThan(170)
+  expect(Math.abs(counts.bd - 1000)).toBeLessThan(170)
 })
