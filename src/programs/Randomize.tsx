@@ -1,16 +1,13 @@
 import { renderToString } from 'react-dom/server'
 import React, { JSX, MouseEventHandler, RefObject, useEffect, useRef, useState } from 'react'
 
-import { interpolateSubtToString, interpolateSubtToStringPlain, renderLineContentWithTags } from './RandomizeLang.js'
-import { ContentOrTag, coverLabel, isCutSemi, isHidden, isInline, isLineBreak, isLink, isTyped, linkHref, makeEmptyMemory, maxLen, monospace, RenderLine, Substitution } from './RandomizeLangTypes.js'
-import { CardData, UserItem, findBans, findCard } from './RandomizeTypes.js'
+import { interpolateSubtToStringPlain } from './RandomizeLang.js'
+import { isTyped, Substitution } from './RandomizeLangTypes.js'
+import { UserItem, findBans } from './RandomizeTypes.js'
 import { quotaSummary } from './RandomizeQuota.ts'
-import { Timer, padRight, timerLength, hm_ms, ms, hoursBetweenNow } from './Timers.ts'
-
-import { mapParse } from '../lib/Map.js'
+import { Timer, padRight, timerLength, hm_ms, ms } from './Timers.ts'
 
 import { clamp, parseInt } from 'lodash'
-import { linearSeekPast } from './LinearSeek.ts'
 import { DeckCursor, Decks, DEFAULT_DECK, deckItems, deckGet } from './Decks.ts'
 import { Synth, unlockAudio } from './Synth.tsx'
 import SheetOSMD from './SheetOSMD.tsx'
@@ -21,23 +18,16 @@ import {
   defaultBpm, defaultState,
   deckPath, hasSubdeck, liveSubdeckName, migrateV5, migrateV6, migrateV7, migrateV8, migrateV9, reduceLoadDrive, reduceOpenPicker, reduceLoadSession, reduceDeleteSession, resolveDecks, reduceRefresh, reduceNewText, itemMetroAccents, itemMetroTones, itemSkipped, reduceMetro, reduceMetroClick, reducePopOne, reducePopTo, reduceRecalc, reduceSpawn, reduceCleanSubdeck, reduceEnterSubdeck, reduceInsertItem, reduceTimer,
 } from './RandomizeState.ts'
-import { SpawnMode, isSpawnable } from './RandomizeDecks.ts'
+import { SpawnMode } from './RandomizeDecks.ts'
 import { findNextSubstitution, nextAction, parseNextSteps } from './RandomizeNext.ts'
 import { useWipe } from './SwipeHandlers.tsx'
+import { CurrentSubdeck, ItemContent, ItemHandlers, ItemList, findCardFromMemory, memoryFromString } from './RandomizeItems.tsx'
 import { CardMenu, ReviewTable } from './CardOverlay.tsx'
 import { burstEmojiNotif } from './Burst.tsx'
 import { DrivePicker } from './DrivePicker.tsx'
 import { DriveFile, fetchFileText } from '../lib/GoogleDrive.ts'
 import { deviceReplica, tick } from './Clock.ts'
 import { useSync } from './RandomizeSync.ts'
-
-function memoryFromString(mem?: string) {
-  return (mem && mapParse(mem)) || makeEmptyMemory()
-}
-
-function findCardFromMemory(memory?: string, item?: UserItem): CardData | null {
-  return findCard(memoryFromString(memory), item?.key || '')
-}
 
 // The two one-off insert commands: each evaluates a single DSL line and drops
 // the resulting item in right after the cursor. The `Foo: [...]` label is plain
@@ -97,10 +87,6 @@ function Randomize(controls: any): JSX.Element {
 
   function renderTimerToRef(ref: RefObject<HTMLDivElement>, timer: Timer | undefined, type: 'local' | 'global') {
     ref.current && (ref.current.innerHTML = renderToString(timerContent(timer, type)))
-  }
-
-  function itemSeekExcluded(item: UserItem): boolean {
-    return hideDone && itemSkipped(item)
   }
 
   useEffect(() => {
@@ -312,112 +298,28 @@ function Randomize(controls: any): JSX.Element {
     </div>
   }
 
-  function itemStyle(item: UserItem, index: number): React.CSSProperties {
-    const card = findCardFromMemory(state.memory, item)
-    const color =
-      index == currentIndex ? undefined
-        : item.done && hoursBetweenNow(card?.reviewed) > 12 ? 'red'
-          : item.done ? '#4caf50'
-            : timerLength(item.timer || null, Date.now()) >= 180 ? 'orange'
-              : '#bbb'
-    return {
-      ...(color && { color })
-    }
+  const currentItem: UserItem | undefined = items[currentIndex]
+  const currentSubdeck: CurrentSubdeck = {
+    live: currentItem ? liveSubdeckName(state, currentItem) : null,
+    enterable: !!currentItem && hasSubdeck(state, currentItem),
   }
 
-  function renderContentWithTags(item: RenderLine, isCurrent: boolean) {
-    const [contentTags, lookupTag] = renderLineContentWithTags(item)
-    return <>
-      {
-        contentTags.map((ct: ContentOrTag, idx: number) => {
-          const tag = ct[0] == 'tag'
-          const string = ct[0] == 'string'
-
-          const subst = tag ? (lookupTag.get(ct[1]) as Substitution) : undefined
-          const cutSemi = subst ? isCutSemi(subst) : false
-          const interpolate = tag && interpolateSubtToString(subst!.contents, cutSemi, maxLen(subst!, 50)) || ''
-          const cover = subst ? coverLabel(subst) : null
-
-          const content = string ? ct[1] : cover !== null ? `[${cover}]` : interpolate
-          const recalcF = () => recalc({ item: { 'regenerate': 'next', 'regenerateKey': ct[1] } })
-          const clickTag = () => (state.session?.picker && subst?.tag && sessionAction(subst.tag, String(subst.contents[0]))) || recalcF()
-
-          if (tag && !isCurrent) return null
-
-          // An empty block, not a `<br>`: after a block tag a `<br>` adds a blank line.
-          if (tag && isLineBreak(subst!)) return <div key={idx} />
-
-          // `hide` feeds the sheet/image displays without printing the value.
-          if (tag && isHidden(subst!)) return null
-          const TagName = string || (subst && isInline(subst)) ? 'span' : 'div'
-          const fontFamily = subst && monospace(subst) ? { fontFamily: 'monospace' } : {}
-          const fontSize = isCurrent ? string ? '2rem' : '1.5rem' : ''
-
-          // `link` turns each value into its own link; the brackets around them
-          // still rotate the field. Covered fields keep their label.
-          const links = tag && cover === null && isLink(subst!) && subst!.contents.filter(v => v.length > 0)
-          const linked = links && <>[{links.map((v, i) => {
-            const href = linkHref(v)
-            const text = v.length > maxLen(subst!, 50) ? `${v.slice(0, maxLen(subst!, 50))}...` : v
-            return <React.Fragment key={i}>
-              {i > 0 && ' '}
-              {href ? <a href={href} target="_blank" rel="noopener noreferrer" className="underline" onClick={e => e.stopPropagation()}>{text}</a> : text}
-            </React.Fragment>
-          })}]</>
-
-          return (string ? content.length > 0 : interpolate.length > 2) && <TagName key={idx} onClick={_ => tag && clickTag()} style={{ fontSize, ...fontFamily }} >
-            {linked || content}
-          </TagName>
-        })
-      }
-    </>
-  }
-
-  function itemRender(): JSX.Element {
-    const shownItems: [UserItem, number][] = [-1, 0, 1].flatMap(delta => {
-      const found = linearSeekPast(items, currentIndex, delta, itemSeekExcluded, 0, Math.abs(delta))
-        .slice(0, delta == 0 ? 1 : Math.abs(delta * 2))
-        .map(idx => [items[idx], idx] satisfies [UserItem, number])
-
-      return delta == -1 ? found.reverse() : found
-    })
-
-    items.length > 0 && shownItems.length == 0 && shownItems.push([items[currentIndex], currentIndex])
-
-    return <>
-      {shownItems.map(([item, index]) => {
-        const isCurrent = index == currentIndex
-        const showReeval = isCurrent && (items[currentIndex]?.source?.interpols?.length || 0) > 0
-        const deckName = isCurrent ? liveSubdeckName(state, item) : null
-        // Hidden or empty tags leave nothing on screen to spawn a subdeck from.
-        const visibleTags = (item.source?.substitutions || []).some(s => !isHidden(s) && interpolateSubtToStringPlain(s.contents).length > 0)
-        const showEnter = isCurrent && hasSubdeck(state, item)
-        const showSpawn = isCurrent && visibleTags && isSpawnable(item) && !deckName
-        const showCheckmark = isCurrent && itemSeekExcluded(item)
-
-        let wipeHandlers = useWipe({
-          E: [{ icon: '✅', run: itemReview }, { icon: '🧠', run: itemReviewFsrs }],
-          W: [{ icon: '📚', run: itemSuspend }, { icon: '🚫', run: itemBan }],
-          N: { icon: '🌟', run: itemSurface },
-          S: [{ icon: '✘', run: itemBury }, { icon: '🔚', run: itemToLast }],
-        }, { onHold: () => setMenuOpen(true) })
-        wipeHandlers.style = { ...wipeHandlers.style, ...itemStyle(item, index) }
-
-        return <div key={index} className={`w-full text-center text-wrap rendered-item ${isCurrent ? 'current-item' : ''}`} onClick={_ => recalc({ advance: ['set', index] })} {...wipeHandlers}>
-          {
-            showCheckmark ? <>✅</> : <>
-              {renderContentWithTags(item, isCurrent)}
-              {showReeval && <a className="pl-3 select-none" onClick={reroll}>🔄</a>}
-              {showReeval && <a className="pl-3 select-none" onClick={() => recalc({ item: { regenerate: 'next' } })}>⏩</a>}
-              {showSpawn && <a className="pl-3 select-none" title="spawn zipped deck" onClick={e => { e.stopPropagation(); spawn('zip') }}>⛓️</a>}
-              {showSpawn && <a className="pl-3 select-none" title="spawn cartesian deck" onClick={e => { e.stopPropagation(); spawn('cartesian') }}>🧬</a>}
-              {showEnter && <a className="pl-3 select-none" title="enter subdeck" onClick={e => { e.stopPropagation(); enterSubdeck(item) }}>📂</a>}
-              {deckName && <a className="pl-3 select-none" title="clean this subdeck" onClick={e => { e.stopPropagation(); cleanSubdeck(item) }}>🧹</a>}
-            </>
-          }
-        </div>
-      })}
-    </>
+  const itemHandlers: ItemHandlers = {
+    tag: (subst, key) => { (state.session?.picker && subst?.tag && sessionAction(subst.tag, String(subst.contents[0]))) || recalc({ item: { 'regenerate': 'next', 'regenerateKey': key } }) },
+    select: index => recalc({ advance: ['set', index] }),
+    reroll,
+    next: () => recalc({ item: { regenerate: 'next' } }),
+    spawn,
+    enter: enterSubdeck,
+    clean: cleanSubdeck,
+    review: itemReview,
+    reviewFsrs: itemReviewFsrs,
+    suspend: itemSuspend,
+    ban: itemBan,
+    surface: itemSurface,
+    bury: itemBury,
+    toLast: itemToLast,
+    hold: () => setMenuOpen(true),
   }
 
   function microBreakTransparencyControl(e: React.MouseEvent<HTMLAnchorElement>) {
@@ -668,7 +570,7 @@ function Randomize(controls: any): JSX.Element {
     const item = items[currentIndex]
     return <div className="w-[100dvw] flex-grow flex flex-col select-none">
       <div className="w-full shrink-0 pt-2 text-center text-wrap rendered-item current-item">
-        {item && renderContentWithTags(item, true)}
+        {item && <ItemContent item={item} isCurrent={true} onTag={itemHandlers.tag} />}
         <a className="pl-3" onClick={reroll}>🔄</a>
         <a className="pl-3" onClick={() => recalc({ item: { regenerate: 'next' } })}>⏩</a>
       </div>
@@ -697,7 +599,7 @@ function Randomize(controls: any): JSX.Element {
           <ErrorBoundary fallback={<>item render crash</>}>
             <div className={`relative w-full flex flex-col flex-grow min-h-0 select-none ${tableOpen ? 'overflow-y-auto' : ''}`}>
               <div className="flex-1 content-center">
-                {itemRender()}
+                <ItemList items={items} currentIndex={currentIndex} memory={state.memory} subdeck={currentSubdeck} hideDone={hideDone} on={itemHandlers} />
               </div>
 
               {tableOpen && <ReviewTable
@@ -738,11 +640,12 @@ export default Randomize
 // TODO: is the typeclass implementation of Lattice.ts good?
 
 // TODO: scheduling: flag to switch to a task on time interval basis (Learn Faster, Perform Better strategy)
-// TODO: navi: make items that are pointers to items inside of decks (VL › Major)
 // TODO: execution: view with one item
 // TODO: keys: validate items that are pointers
 // TODO: subdecks: allow just a list of RenderLines in the tag to spawn a subdeck
 // TODO: subdecks: blocks should take variables
+
+// TODO: navi: make items that are pointers to items inside of decks (VL › Major)
 
 // ---
 

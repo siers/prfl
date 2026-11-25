@@ -24,6 +24,7 @@ RenderLine[]                           items with resolved fields and tags
   │
   │  Randomize.tsx             the screen
   ▼
+  ├── RandomizeItems.tsx       the item list: text, tags, swipes, deck buttons
   ├── RandomizeState.ts        state machine: advance, review, spawn, metro
   ├── Decks.ts / RandomizeDecks.ts   queue, cursor, subdecks, parameter spawning
   ├── Timers.ts                total / per-deck / local
