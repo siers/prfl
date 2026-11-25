@@ -66,7 +66,7 @@ S-3oc: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: '
 S-3ocSuper: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'holes skips' })]
 S-3ocNear: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia,', modulations: '-1, +1, +6, sub' })]
 S-4ocFingered: [allKeysMinMaj()]key:show-1:inline:nonrotated [ExFingered4oc.tags(fields, rotating, { scales: 'dia hm mm' })]
-S-Pos: [keyz]key:freeze:inline [ss(`1234567`)]:computed [`s 28r`]next [s(`octaves thirds blues pentMm`)]
+S-Pos: [keyz]key:freeze:inline [s(`plain, -1, +1, +6, sub`)]modulation:show-1:inline [fields.modulation.at(0) == `plain` ? fields.key.at(0) : modulateModalKeyString(fields.key.at(0), fields.modulation.at(0)) || `-`]target:computed:inline [ss(`1234567`)]:computed [`s 28r`]next [s(`octaves thirds blues pentMm`)]
 # S-PosBlues: [keyz]key:freeze:inline [ss(`1234567`)]:computed [`s 28r`]next
 # S-PosPentMm: [keyz]key:freeze:inline [ss(`1234567`)]:computed [`s 28r`]next
 S-PosConnect: [keyz]key:freeze:inline [ss(`12 13 14 15 23 24 25 26 34 35 36 37`).map(maybeReverse)]
