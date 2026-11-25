@@ -534,7 +534,7 @@ function Randomize(controls: any): JSX.Element {
       E: unlocked(),
       S: unlocked(),
     })
-    // The global timer outlives an eval, so ↑ is how it starts over.
+    // The global timer outlives an eval, so ↑ takes the previous text's time off it.
     const globalTimerWipe = useWipe({ N: { icon: '🔄', run: () => modifyTimer('restart-global') } })
     const localTimerMouseUp: MouseEventHandler<HTMLDivElement> = (_) => {
       if (timerLock != undefined) { unlockAudio(); modifyTimer(localTimer?.running ? 'stop' : 'start') }

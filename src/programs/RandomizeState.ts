@@ -64,6 +64,9 @@ export type Session = {
   // Decks you descended into, parent-first. Spawning pushes the parent cursor.
   cursorStack?: DeckCursor[],
   totalTimer?: Timer,
+  // The total timer's ms at the last eval, i.e. spent on the previous text:
+  // all that restarting the total takes off it.
+  totalCarried?: number,
 }
 
 export type RState = {
@@ -513,10 +516,11 @@ export function reduceTimer(s: RState | undefined, commandIn: TimerCommand, targ
     commandLeaf = 'restart'
     ancestorFirst = [['subtract', minus]]
   } else if (commandIn == 'restart-global') {
-    // The total and the decks above, as the global timer shows them; the leaf keeps its own.
-    commandTotal = 'restart'
+    // Only the time carried over from the previous text comes off, so the
+    // total never drops below what this text's items took. The decks above
+    // came after the eval, so they carry nothing; the leaf keeps its own.
+    commandTotal = ['subtract', { kind: 'stopped', length: ss.totalCarried ?? 0, running: false }]
     commandLeaf = 'no-op'
-    ancestorFirst = ['restart']
   } else if (target == 'local') {
     commandTotal = 'no-op'
     commandLeaf = commandIn // restart/start/stop stays leaf-only
@@ -543,7 +547,7 @@ export function reduceTimer(s: RState | undefined, commandIn: TimerCommand, targ
     })),
   }), ss.items || {})
 
-  return withSession(s, { totalTimer, items })
+  return withSession(s, { totalTimer, items, ...(commandIn == 'restart-global' ? { totalCarried: 0 } : {}) })
 }
 
 // ── bpm / metro ──────────────────────────────────────────────────────────────
@@ -653,6 +657,7 @@ export function reduceRecalc(s: RState | undefined, a: Args, deps: RecalcDeps): 
       current: nextCursor,
       cursorStack,
       totalTimer,
+      ...(a.eval ? { totalCarried: logicalTimerLength(totalTimer ?? null, deps.now) } : {}),
     },
   } satisfies RState
 

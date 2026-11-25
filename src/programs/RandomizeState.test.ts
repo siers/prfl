@@ -472,28 +472,46 @@ describe('reduceTimer', () => {
     expect(resolveDecks(s)[DEFAULT_DECK][0].timer?.running).toBe(true) // untouched, still running
   })
 
-  test('restart-global restarts totalTimer, running or not, and leaves the leaf alone', () => {
+  test('restart-global takes only the carried time off totalTimer, running or not, and leaves the leaf alone', () => {
     let s = stateOf(['a', 'b'])
-    s = withSession(s, { totalTimer: { kind: 'started', start: NOW - 5000, running: true } })
+    s = withSession(s, { totalTimer: { kind: 'started', start: NOW - 5000, running: true }, totalCarried: 3000 })
     s.session!.items![DEFAULT_DECK][0].timer = { kind: 'started', start: NOW - 1000, running: true }
     s = reduceTimer(s, 'restart-global', null, NOW)
-    expect(s.session?.totalTimer).toStrictEqual({ kind: 'started', start: NOW, running: true })
+    expect(s.session?.totalTimer).toStrictEqual({ kind: 'started', start: NOW - 2000, running: true })
+    expect(s.session?.totalCarried).toBe(0)
     expect(resolveDecks(s)[DEFAULT_DECK][0].timer).toStrictEqual({ kind: 'started', start: NOW - 1000, running: true })
 
-    s = withSession(s, { totalTimer: { kind: 'stopped', length: 5000, running: false } })
+    s = withSession(s, { totalTimer: { kind: 'stopped', length: 5000, running: false }, totalCarried: 3000 })
     s = reduceTimer(s, 'restart-global', null, NOW)
-    expect(s.session?.totalTimer).toStrictEqual({ kind: 'stopped', length: 0, running: false })
+    expect(s.session?.totalTimer).toStrictEqual({ kind: 'stopped', length: 2000, running: false })
   })
 
-  test('restart-global while nested restarts the ancestor too, as the global timer shows it', () => {
+  test('restart-global again, with nothing carried, leaves totalTimer as it is', () => {
+    let s = stateOf(['a', 'b'])
+    s = withSession(s, { totalTimer: { kind: 'stopped', length: 5000, running: false } })
+    s = reduceTimer(s, 'restart-global', null, NOW)
+    expect(s.session?.totalTimer).toStrictEqual({ kind: 'stopped', length: 5000, running: false })
+  })
+
+  test('an eval carries the total timer, and restart-global after it keeps only the new text\'s time', () => {
+    let s = stateOf(['a', 'b'], 0, { totalTimer: { kind: 'started', start: NOW - 5000, running: true } })
+    s = reduceRecalc(s, { eval: true, contents: 'alpha\nbravo' }, deps())
+    expect(s.session?.totalCarried).toBe(5000)
+
+    s = reduceTimer(s, 'start', null, NOW)
+    s = reduceTimer(s, 'restart-global', null, NOW + 2000)
+    expect(s.session?.totalTimer).toStrictEqual({ kind: 'started', start: NOW, running: true })
+  })
+
+  test('restart-global while nested leaves the ancestor alone: it holds no carried time', () => {
     let s = reduceSpawn(stateWithSpawnable(), 'zip', NOW, keepOrder)
-    s = withSession(s, { totalTimer: { kind: 'started', start: NOW - 5000, running: true } })
+    s = withSession(s, { totalTimer: { kind: 'started', start: NOW - 5000, running: true }, totalCarried: 1000 })
     s.session!.items![DEFAULT_DECK][0].timer = { kind: 'started', start: NOW - 4000, running: true }
     s.session!.items!['Scale/zip'][0].timer = { kind: 'started', start: NOW - 1000, running: true }
 
     s = reduceTimer(s, 'restart-global', null, NOW)
-    expect(s.session?.totalTimer).toStrictEqual({ kind: 'started', start: NOW, running: true })
-    expect(resolveDecks(s)[DEFAULT_DECK][0].timer).toStrictEqual({ kind: 'started', start: NOW, running: true })
+    expect(s.session?.totalTimer).toStrictEqual({ kind: 'started', start: NOW - 4000, running: true })
+    expect(resolveDecks(s)[DEFAULT_DECK][0].timer).toStrictEqual({ kind: 'started', start: NOW - 4000, running: true })
     expect(resolveDecks(s)['Scale/zip'][0].timer).toStrictEqual({ kind: 'started', start: NOW - 1000, running: true })
   })
 
