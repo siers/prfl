@@ -646,6 +646,8 @@ export default Randomize
 // TODO: subdecks: blocks should take variables
 
 // TODO: navi: make items that are pointers to items inside of decks (VL › Major)
+// TODO: scheduling: give "gas" to tasks, so they get temporarily bumped (solved by "bury" button and dynamic scheduling by date)
+//        - reasoning: adding something into the plan once only is easier than moving and then cancelling it
 
 // ---
 
@@ -663,7 +665,6 @@ export default Randomize
 // TODO: backlog: metronome: power status is false on start unless permissions are correct
 // TODO: backlog: metronome: tap to get rhythm
 // TODO: backlog: interpret: make sure that eval gets a new scope, not window, so it could be wiped between rerandomization (comlink)
-// TODO: backlog: scheduling: give "gas" to tasks, so they get temporarily bumped (solved by "bury" button and dynamic scheduling by date)
 
 // TODO: backlog: metro: subdecks should use the bpm from the top card, if it's not defined yet
 // TODO: backlog: metro: subdecks should be able to start fresh metro times
