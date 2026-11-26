@@ -623,6 +623,17 @@ describe('ToneLib', () => {
     }))
   })
 
+  test('parseModalKey with a degree rotates the key\'s own scale, major and minor alike', () => {
+    const rendered = (s: string) => renderModalKey(parseModalKey(s)!)
+
+    expect(['Dd1', 'Dd2', 'Dd5', 'Dd7'].map(rendered).join(' ')).toBe('D EM1 AM4 C#M6')
+    expect(['Bmd1', 'Bmd2', 'Bmd3', 'Bmd7'].map(rendered).join(' ')).toBe('Bm C#M6 D AM4')
+    expect(['EM1d1', 'EM1d7'].map(rendered).join(' ')).toBe('EM1 D')
+    expect(parseModalKey('Bmd2')).toStrictEqual(parseModalKey('C#M6'))
+    expect(parseModalKey('Dd0')).toBeUndefined()
+    expect(parseModalKey('Dd8')).toBeUndefined()
+  })
+
   test('modulateModalKeyString', () => {
     expect(modulateModalKeyString('D', '+1')).toBe('Eb')
     expect(modulateModalKeyString('D', '-1')).toBe('Db')

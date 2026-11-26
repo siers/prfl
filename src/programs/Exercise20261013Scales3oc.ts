@@ -1,7 +1,7 @@
 import { modulateModalKeyString, modulations } from '../lib/ToneLib'
 import type { Modulation } from '../lib/ToneLib'
 import type { GeneratedTag, InterpolateSubstT } from './RandomizeLangTypes'
-import { desMS, forceSignZero, metroS, modeShifts, range, s, shiftsMD, shuffle } from './RandomizeLangUtils'
+import { desMS, forceSignZero, degreeShifts, metroS, modeShifts, range, s, shiftsMD, shuffle } from './RandomizeLangUtils'
 
 // The S-3oc card: three-octave scales in a key, with a subdivision, a starting
 // offset into it, a metronome and the shifts for the first mode.
@@ -10,7 +10,9 @@ import { desMS, forceSignZero, metroS, modeShifts, range, s, shiftsMD, shuffle }
 // scales to deal over the key's modes, and optionally modulations: then the
 // modes are dealt in the key moved by one of them. Both are split like `s()`
 // splits: on commas if there are any, else spaces, else into characters — so a
-// single scale needs its trailing comma, `dia,`.
+// single scale needs its trailing comma, `dia,`. With `degrees` (`d1`, `d1 d3 d5`),
+// the scales are dealt over those degrees of the key's own scale instead: `d1` is
+// ion for D, aeo for Bm. They split on commas and spaces only, so `d1` needs no comma.
 // `S-3oc: [keyz]key:freeze:inline [ExScales3oc.tags(fields, rotating, { scales: 'dia hm mm' })]`
 // `S-3oc-near: [keyz]key:freeze:inline [ExScales3oc.tags(fields, rotating, { scales: 'dia,', modulations: '-1, +1, +6, sub' })]`
 
@@ -19,11 +21,11 @@ export type Fields = Record<string, InterpolateSubstT>
 // The values a tag offers, given the tags resolved before it.
 export type TagGen = (fields: Fields) => InterpolateSubstT
 
-export type Card = { scales: string, modulations?: string }
+export type Card = { scales: string, modulations?: string, degrees?: string }
 
 const isModulation = (m: string): m is Modulation => Object.hasOwn(modulations, m)
 
-export const gensOf = ({ scales, modulations = '' }: Card) => ({
+export const gensOf = ({ scales, modulations = '', degrees }: Card) => ({
   modulation: () => shuffle(s(modulations).filter(isModulation)),
   // `key` moved by the modulation; `-` when it can't be.
   target: ({ key, modulation }) => {
@@ -35,8 +37,10 @@ export const gensOf = ({ scales, modulations = '' }: Card) => ({
   metro: () => metroS(42, 4),
   per: () => [`/`],
   tempo: ({ div, metro }) => [`${Number(div[0].match(/\d+/)![0]) * Number(metro[0])}`],
-  // The `scales`, dealt over the seven modes of the moved key, else the key.
-  mode: ({ key, target }) => shuffle(modeShifts((target ?? key)[0], s(scales).join(' '))),
+  // The `scales`, dealt over the seven modes of the moved key, else the key, or over its `degrees`.
+  mode: ({ key, target }) => shuffle(degrees
+    ? degreeShifts((target ?? key)[0], s(scales), degrees.split(/[\s,]+/).filter(d => d))
+    : modeShifts((target ?? key)[0], s(scales).join(' '))),
   inv: () => s(`[1234][], -421, -321, 1233-4, -1, -1-2`),
   shifts: ({ mode, inv }) => shiftsMD(mode[0], `${inv[0]}:1-2-34`, '011222233333'),
   additional: ({ mode }) => [desMS(mode[0]).additional || '-'],

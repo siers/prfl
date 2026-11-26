@@ -418,13 +418,15 @@ export function serializeModeShift(ms: ModeShift): string {
   return `${ms.scale == 'pos' ? '' : `${ms.mode}.`}${ms.scale}:${ms.start}${ms.end};s${ms.shifts}:a${ms.additional}`
 }
 
-export function deserializeModeShift(s: string): ModeShift {
+// A degree (`d2`) is the key's own scale from that note, so its modeNr needs the
+// key's mode, `baseMode`: d2 is dor in D (0), loc in Bm (5).
+export function deserializeModeShift(s: string, baseMode: number = 0): ModeShift {
   const match = s.match(/^((?<mode>[^.:]+)\.)?(?<scale>[^:]+):(?<start>\d)(?<end>\d);s(?<shifts>-?\d+):a(?<additional>[^:]*)$/)
   if (!match) throw new Error(`invalid ModeShift: ${s}`)
   let { mode, scale, start, end, shifts, additional } = match.groups!
   mode = mode || 'ion'
   return {
-    modeNr: modes.indexOf(mode),
+    modeNr: /^d[1-7]$/.test(mode) ? (baseMode + Number(mode.slice(1)) - 1) % modes.length : modes.indexOf(mode),
     mode,
     scale,
     start: Number(start),

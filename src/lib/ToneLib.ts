@@ -370,8 +370,10 @@ export function renderModalKey(mk: ModalKey): string {
   return renderN(mk.root) + suffix
 }
 
+// D, Bm, EM1, and any of them with a degree: `d${1-7}` rotates the key's own scale to
+// start on that degree, alike for major and minor — Dd2 = EM1, Bmd2 = C#M6
 export function parseModalKey(s: string): ModalKey | undefined {
-  const match = s.match(/^(?<root>[a-gA-G][b#]{0,2})(?<mode>m|M[0-6])?$/)
+  const match = s.match(/^(?<root>[a-gA-G][b#]{0,2})(?<mode>m|M[0-6])?(d(?<degree>[1-7]))?$/)
   if (!match?.groups) return undefined
 
   const root = parseNote(match.groups.root)
@@ -379,7 +381,14 @@ export function parseModalKey(s: string): ModalKey | undefined {
 
   const modeStr = match.groups.mode
   const mode = !modeStr ? majorMode : modeStr === 'm' ? minorMode : parseInt(modeStr.slice(1), 10)
-  return keyCenters(mode).find(k => equalNote(k.root, root))
+  const mk = keyCenters(mode).find(k => equalNote(k.root, root))
+  return mk && match.groups.degree ? rotateModalKey(mk, Number(match.groups.degree)) : mk
+}
+
+// the key's own scale from its `degree`th note (1-based): D 2 = EM1, Bm 2 = C#M6
+export function rotateModalKey(mk: ModalKey, degree: number): ModalKey {
+  const mode = (mk.mode + degree - 1) % mk.key.length
+  return { ...mk, mode, root: mk.key[mode] }
 }
 
 // where a modal key moves: rooted this many semitones away, in the same mode unless the

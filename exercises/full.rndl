@@ -89,7 +89,7 @@ S-PosRand: [zipLongestShuf(allKeysMinMaj(), `:m`, ss(`1234567`), `:`, ss(`â†‘1 â
 # A-Dims: changing keys, same dims, seed card
 A-3oc: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia,' })]
 A-3ocSuper: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia pent sus2 sus4 pentMm fifths' })]
-A-3ocTritones: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: '2m 2M 3m 3M 4' })]
+A-3ocTritones: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: '2m 2M 3m 3M 4', degrees: 'd1' })]
 A-3ocDims: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dim- dim dim+' })]
 S-DimDbl: [keyz] [zipLongestShuf(ss(`3rd:13 3rd:24 6th:12 6th:23 6th:34`), `:`, ss(`GD DA AE`))]:show-3
 S-Direction

@@ -214,6 +214,13 @@ describe('ToneLibViolin', () => {
       expect(deserializeModeShift(serialized)).toStrictEqual(ms)
     })
 
+    test('deserializes a degree by the key\'s mode', () => {
+      const modeNrs = (s: string) => [0, 5].map(base => deserializeModeShift(s, base).modeNr).join(' ')
+      expect(['d1.maj:24;s5:a', 'd2.maj:24;s5:a', 'd7.maj:24;s5:a', 'phr.maj:24;s5:a'].map(modeNrs).join(', '))
+        .toBe('0 5, 1 6, 6 4, 2 2')
+      expect(serializeModeShift(deserializeModeShift('d2.maj:24;s5:a', 5))).toBe('d2.maj:24;s5:a')
+    })
+
     test('round-trips', () => {
       expect(deserializeModeShift(serializeModeShift(ms))).toStrictEqual(ms)
       expect(serializeModeShift(deserializeModeShift(serialized))).toBe(serialized)

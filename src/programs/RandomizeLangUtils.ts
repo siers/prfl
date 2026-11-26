@@ -544,6 +544,20 @@ export function modeShifts(keyIn: Note | string, scales?: string, endNoteOffset?
   return modeShiftsLib(key, scales, 0, 0, endNoteOffset, modulation)
 }
 
+// `modeShifts`, but the scales dealt over `degrees` of the ModalKey's own scale, alike for
+// major and minor: `d1` is ion for D, aeo for Bm; `d2` dor for D, loc for Bm. The mode
+// shows as the degree, `d2.2m:14;s5:a`, which `desMS` reads back given the key's mode.
+export function degreeShifts(keyIn: string, scales: string[], degrees: string[], endNoteOffset?: number): string[] {
+  const mk = ToneLib.parseModalKey(keyIn)
+  if (!mk) throw new Error(`degreeShifts: invalid key ${keyIn}`)
+  return zipLongestShuf(degrees, scales).map(([degree, scale]) => {
+    const match = degree.match(/^d([1-7])$/)
+    if (!match) throw new Error(`degreeShifts: invalid degree ${degree}`)
+    const { key, mode } = ToneLib.rotateModalKey(mk, Number(match[1]))
+    return ToneLibViolin.serializeModeShift({ ...ToneLibViolin.modeShiftGen(key, mode, scale, 0, 0, endNoteOffset), mode: degree })
+  })
+}
+
 // a string key is a ModalKey (D, Bm, EM1): two octaves of its major key on one string, per scale
 export function stringShifts(keyIn: Note | string, scales: string, string: ToneLibViolin.StringName): string[] {
   const key = typeof keyIn === 'string' ? ToneLib.parseModalKey(keyIn)?.key : ToneLib.findMajor(keyIn)
@@ -556,9 +570,10 @@ export function stringShifts(keyIn: Note | string, scales: string, string: ToneL
 // sketches are kept to its starting string and up, and the playable ones are
 // fingered, each with its trace. `endNoteOffset` as in `modeShifts`.
 export function shiftsFingeredGen(keyIn: string, serMS: string, inv: string, distrib: string, endNoteOffset?: number): { ms: ToneLibViolin.ModeShiftGen, fingerings: Fingering[] } {
-  const key = ToneLib.parseModalKey(keyIn)?.key
-  if (!key) throw new Error(`shiftsFingered: invalid key ${keyIn}`)
-  const { modeNr, scale, start, end } = deserializeModeShift(serMS)
+  const mk = ToneLib.parseModalKey(keyIn)
+  if (!mk) throw new Error(`shiftsFingered: invalid key ${keyIn}`)
+  const { key } = mk
+  const { modeNr, scale, start, end } = deserializeModeShift(serMS, mk.mode)
   // non-zero finger targets are picked as given, and an open start has only 0
   const ms = ToneLibViolin.modeShiftGen(key, modeNr, scale, start, end, endNoteOffset)
   const sketches = shiftsDistributed(ms.diatonicShifts, inv, distrib, ms.startString)

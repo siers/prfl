@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import _ from 'lodash'
 import { evalContents, evalRenderLine, rotateInterpolableLine } from './RandomizeLang'
 import type { RenderLine } from './RandomizeLangTypes'
-import { desMS } from './RandomizeLangUtils'
+import { desMS, shiftsFingeredGen } from './RandomizeLangUtils'
 
 const card = (key: string, params: string) =>
   evalContents(`S-3ocFingered: [\\[${JSON.stringify(key)}\\]]key:freeze:inline [ExFingered3oc.tags(fields, rotating, ${params})]`)[0]
@@ -43,6 +43,25 @@ describe('Fingered3oc', () => {
       fields(line).mode.forEach(mode => expect(['hm', 'mm', 'chr']).toContain(desMS(mode).scale))
       consistent(line)
     }
+  })
+
+  test('takes the degrees of the key\'s own scale, major and minor alike', () => {
+    // shown as the degree, fingered in the mode it stands for
+    const modes = (key: string, degrees = 'd1') => {
+      const line = evalRenderLine(card(key, `{ scales: '2m 2M 3m 3M 4', degrees: '${degrees}' }`))
+      consistent(line)
+      const shown = fields(line).mode
+      const fingeredIn = shiftsFingeredGen(key, shown[0], '[1234][]', '011222233333').ms.mode
+      return `${shown.map(m => m.split(':')[0]).sort().join(' ')} = ${fingeredIn}`
+    }
+
+    expect(modes('D')).toBe('d1.2M d1.2m d1.3M d1.3m d1.4 = ion')
+    expect(modes('Bm')).toBe('d1.2M d1.2m d1.3M d1.3m d1.4 = aeo')
+    expect(modes('Bmd2')).toBe('d1.2M d1.2m d1.3M d1.3m d1.4 = loc')
+    expect(modes('Dd4')).toBe('d1.2M d1.2m d1.3M d1.3m d1.4 = lyd')
+    expect(modes('D', 'd2')).toBe('d2.2M d2.2m d2.3M d2.3m d2.4 = dor')
+    expect(modes('Bm', 'd2')).toBe('d2.2M d2.2m d2.3M d2.3m d2.4 = loc')
+    expect(modes('Bm', 'd2,')).toBe('d2.2M d2.2m d2.3M d2.3m d2.4 = loc')
   })
 
   test('takes the modulations, fingering in the moved key', () => {
