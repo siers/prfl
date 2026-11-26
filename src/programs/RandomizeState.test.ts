@@ -1489,12 +1489,18 @@ describe('sessions — stashing, the picker, loading', () => {
       expect(resolveDecks(s)[DEFAULT_DECK][0].done).toBe(true)
     })
 
-    test('a file loaded again from elsewhere starts afresh, the old session kept', () => {
-      let s = drive(undefined, 'A.rndl', '-=-\na')
-      s = drive(s, 'B.rndl', '-=-\nb')
-      s = drive(s, 'A.rndl', '-=-\na')
-      s = reduceOpenPicker(s, deps({ now: T }))
-      expect(Object.keys(s.sessions!).sort()).toStrictEqual(['A.rndl', 'A.rndl-2', 'B.rndl'])
+    test('a file loaded again from elsewhere brings its stashed session back, keeping progress', () => {
+      let s = drive(undefined, 'A.rndl', '-=-\na1\na2')
+      s = reduceRecalc(reduceTimer(s, 'start', null, T), { item: { done: true } }, deps({ now: T + 20_000 }))
+      s = drive(s, 'B.rndl', '-=-\nb', T + 30_000)
+      s = drive(s, 'A.rndl', '-=-\na1\na2\na3', T + 40_000)
+      expect(s.session?.name).toBe('A.rndl')
+      expect(labels(s)).toStrictEqual(['a1', 'a2', 'a3'])
+      expect(resolveDecks(s)[DEFAULT_DECK][0].done).toBe(true)
+      expect(Object.keys(s.sessions!)).toStrictEqual(['B.rndl'])
+
+      s = reduceOpenPicker(s, deps({ now: T + 50_000 }))
+      expect(Object.keys(s.sessions!).sort()).toStrictEqual(['A.rndl', 'B.rndl'])
     })
 
     test('the unattended load starts over in execution', () => {

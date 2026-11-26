@@ -944,14 +944,21 @@ export function reduceLoadSession(s: RState | undefined, key: string, now: numbe
   return { ...stashActive({ ...s, sessions }, now), session: { ...loaded, opened: now } }
 }
 
-// A Drive file names its session. Loading the file the active session came
-// from refreshes it like typing does; any other file stashes the active session
-// and starts a fresh one. The unattended `?load=` path always starts over, in
-// execution.
+// A Drive file names its session, and keeps a single one. Loading the file the
+// active session came from refreshes it like typing does; a file whose session
+// is stashed brings that one back first and refreshes it the same way; any
+// other file stashes the active session and starts a fresh one. The unattended
+// `?load=` path always starts over, in execution.
 export function reduceLoadDrive(s: RState | undefined, text: string, file: DriveFile, deps: RecalcDeps, autoLoad = false): RState {
+  const stashedKey = Object.entries(s?.sessions || {})
+    .filter(([, session]) => session.name === file.name)
+    .sort(([, a], [, b]) => (b.opened ?? 0) - (a.opened ?? 0))
+    .at(0)?.[0]
   const base: RState = s && s.session?.name === file.name
     ? s
-    : { ...stashOrEmpty(s, deps.now), session: { name: file.name } }
+    : stashedKey
+      ? reduceLoadSession(s, stashedKey, deps.now)
+      : { ...stashOrEmpty(s, deps.now), session: { name: file.name } }
   const loaded = autoLoad
     ? reduceRecalc(base, { contents: text, eval: true, execute: true }, deps)
     : reduceNewText(base, text, deps)
