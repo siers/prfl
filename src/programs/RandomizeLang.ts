@@ -615,10 +615,13 @@ function rerunForRotation(command: string | undefined, fields: Record<string, In
 //   (matched by origin), once per source however many computed tags it has.
 //   Each such tag takes the value the source now returns under its name; a
 //   name the source no longer returns keeps its old value. The source's
-//   non-computed tags are never touched here: they keep their rotated values.
+//   non-computed tags keep their rotated values, unless they have `deps-` flags.
 // A field with `deps-` flags re-derives only when a field it names changed from
 // `previous` or was itself re-derived; `deps-random` always re-derives. One left
 // alone keeps its values, and later fields read those.
+// A tag from a multi-tag source that is not `computed` but has `deps-` flags is
+// regenerated the same way — it takes the source's new values when a field it
+// names changed — and otherwise keeps the values its rotation gave it.
 function refreshComputedSubstitutions(l: RenderLine, source: NonNullable<RenderLine['source']>, previous: Substitution[], substitutions: Substitution[], mem: Memory): RenderLine {
   const context = initContext(mem)
   const byMarker = new Map((source.interpols || []).map(i => [i.marker, i]))
@@ -649,7 +652,8 @@ function refreshComputedSubstitutions(l: RenderLine, source: NonNullable<RenderL
   }
 
   const newSubst = substitutions.map(s => {
-    if (!isComputed(s)) return s
+    const regenerated = s.origin !== undefined && depsOf(s).length > 0
+    if (!isComputed(s) && !regenerated) return s
     const next = stale(s) ? rederive(s) : s
     if (next.tag) fields[next.tag] = next.contents
     if (next.tag && next !== s) changed.add(next.tag)

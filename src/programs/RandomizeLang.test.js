@@ -1162,6 +1162,16 @@ describe('computed deps', () => {
     expect(rotateInterpolableLine(item, 'b').contents).toBe("Line: [A B] [2 1] [AB21] [AB21!]")
   })
 
+  test('a non-computed tag of a source with `deps-` is regenerated when a dep changed, else rotated', () => {
+    const src = "Line: [({ a: { contents: s('A B'), tags: s('nonrotated,') }, n: { contents: s('1 2').map(n => (rotating ? fields.a.at(0) : 'A') + n), tags: s('deps-a,') } })]src"
+    const item = evalContents(src)[0]
+    expect(item.contents).toBe("Line: [A B] [A1 A2]")
+
+    expect(rotateInterpolableLine(item, 'a').contents).toBe("Line: [B A] [B1 B2]")
+    expect(rotateInterpolableLine(item, 'n').contents).toBe("Line: [A B] [A2 A1]")
+    expect(rotateInterpolableLine(item).contents).toBe("Line: [A B] [A2 A1]")
+  })
+
   test('without `deps-` flags a computed field re-derives on every rotation', () => {
     const item = evalContents(`Line: [s('A B')]a [s('1 2')]b [${both}]ab:computed`)[0]
 

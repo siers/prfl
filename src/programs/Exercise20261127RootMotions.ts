@@ -1,19 +1,20 @@
 import { modulateModalKeySemi, parseModalKey, renderModalKey } from '../lib/ToneLib'
 import type { Fields, TagGen } from './Exercise20261013Scales3oc'
 import type { GeneratedTag } from './RandomizeLangTypes'
-import { arrayRotate, pickRotation, range, shuffle, ss } from './RandomizeLangUtils'
+import { arrayRotate, pickRotation, range, s, shuffle, ss } from './RandomizeLangUtils'
 
 // The RootMotions card: a mode (maj/min), the size of the root motion (rm2m … rm4#) and its
 // direction, each held still by ⏩ and changed by a click, and the keys: a
 // chain from a random root, moving by that interval in that direction, until
 // it is back at its start.
-// The direction is dirUp, dirDown or dirRand: up or down, drawn with the card
-// and kept by the chain until 🔄 draws again.
+// The direction is dirRand (the default), dirUp or dirDown; dirRand is up or
+// down, drawn with the card and kept by the chain until 🔄 draws again.
 // The size splits the twelve roots into equivalence classes, one chain each,
 // named by opaque ids eq1 … eqN, fixed per class: eq1 is the one holding C.
-// `eq` offers the ids as options, in `eqOrder` — eqFw a semitone up, eqBw a
-// semitone down, eqRand shuffled — from a random one: clicking it moves to the
-// next class. The keys are computed from the fields, so a click on any tag
+// `eq` offers the ids as options, in `eqOrder` — eqRand shuffled (the default),
+// eqFw a semitone up, eqBw a semitone down — from a random one: clicking it moves to the
+// next class. Clicking size or eqOrder rebuilds the options, keeping the
+// current class when the new size has it. The keys are computed from the fields, so a click on any tag
 // re-derives them: `eq` picks the class, hidden `start` the root within it and
 // `drawnDir` what dirRand means; hidden `step` counts ⏩, each moving the chain
 // on by one key, round the class. 🔄 draws everything fresh.
@@ -38,12 +39,14 @@ const gcd = (a: number, b: number): number => b === 0 ? a : gcd(b, a % b)
 
 const classCount = (size: string): number => gcd(12, semisOf(size))
 
-// the class ids in `eqOrder`, from a random one: rm3m eqFw = eq1 eq2 eq3, eq2 eq3 eq1 or eq3 eq1 eq2
-export function eqOptions(size: string, eqOrder: string): string[] {
+// the class ids in `eqOrder`, from `current` if the size has it, else from a
+// random one: rm3m eqFw = eq1 eq2 eq3, eq2 eq3 eq1 or eq3 eq1 eq2
+export function eqOptions(size: string, eqOrder: string, current?: string): string[] {
   const count = classCount(size)
   const ids = range(1, count).map(i => `eq${i}`)
   const ordered = eqOrder === 'eqRand' ? shuffle(ids) : eqOrder === 'eqBw' ? [ids[0], ...ids.slice(1).reverse()] : ids
-  return pickRotation(ordered)
+  const at = current === undefined ? -1 : ordered.indexOf(current)
+  return at === -1 ? pickRotation(ordered) : arrayRotate(ordered, at)
 }
 
 // the chain of class `eq` (its roots' semitones above C, modulo the class
@@ -60,14 +63,14 @@ export function keysOf({ mode, size, dir, drawnDir, start, step, eq }: Fields): 
 }
 
 const gens = {
-  mode: () => shuffle(ss(`maj min`)),
+  mode: () => ss(`maj min`),
   size: () => shuffle(sizes.map(([size]) => size)),
-  dir: () => shuffle(ss(`dirUp dirDown dirRand`)),
-  drawnDir: () => shuffle(ss(`dirUp dirDown`)),
+  dir: () => s(`dirRand dirUp dirDown`),
+  drawnDir: () => ss(`dirUp dirDown`),
   start: () => shuffle(range(0, 11)),
   step: () => range(0, 11),
-  eqOrder: () => shuffle(ss(`eqFw eqBw eqRand`)),
-  eq: ({ size, eqOrder }) => eqOptions(size[0], eqOrder[0]),
+  eqOrder: () => s(`eqRand eqFw eqBw`),
+  eq: ({ size, eqOrder, eq }) => eqOptions(size[0], eqOrder[0], eq?.[0]),
   br: () => [''],
   keys: keysOf,
 } satisfies Record<string, TagGen>
@@ -80,17 +83,19 @@ const specs = [
   ['start', 'stable:nonrotated:hide'],
   ['step', 'stable:hide'],
   ['eqOrder', 'stable:nonrotated:show-1:inline'],
-  ['eq', 'stable:nonrotated:show-1:inline'],
+  ['eq', 'stable:nonrotated:show-1:inline:deps-size:deps-eqOrder'],
   ['br', 'stable:nonrotated'],
   ['keys', 'computed:show-4:inline'],
 ] as const
 
 // A 🔄 rolls every tag fresh; a rotation (`rotating`) keeps the current values
-// of the rolled tags and re-derives the `computed` ones from them.
+// of the rolled tags and re-derives the `computed` ones from them, and the ones
+// with `deps-`, which the card takes only when a field they name changed.
 export function tags(fields: Fields, rotating: boolean): GeneratedTag[] {
-  const resolved: Fields = { ...fields }
+  const resolved: Fields = rotating ? { ...fields } : {}
   return specs.map(([name, flags]) => {
-    const keep = rotating && !flags.split(':').includes('computed') && fields[name] !== undefined
+    const derived = flags.split(':').some(f => f === 'computed' || f.startsWith('deps-'))
+    const keep = rotating && !derived && fields[name] !== undefined
     resolved[name] = keep ? fields[name] : gens[name](resolved)
     return { tag: name, tags: flags.split(':'), contents: resolved[name] }
   })

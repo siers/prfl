@@ -85,6 +85,11 @@ describe('RootMotions', () => {
     ].join('\n'))
   })
 
+  test('a fresh card starts on dirRand and eqRand; clicks cycle on from there', () => {
+    const t = Object.fromEntries(tags({}, false).map(g => [g.tag, g.contents]))
+    expect([t.dir, t.eqOrder]).toStrictEqual([['dirRand', 'dirUp', 'dirDown'], ['eqRand', 'eqFw', 'eqBw']])
+  })
+
   test('the tags and their flags', () => {
     expect(tags({}, false).map(g => `${g.tag}:${g.tags!.join(':')}`)).toStrictEqual([
       'mode:stable:nonrotated:show-1:inline',
@@ -94,7 +99,7 @@ describe('RootMotions', () => {
       'start:stable:nonrotated:hide',
       'step:stable:hide',
       'eqOrder:stable:nonrotated:show-1:inline',
-      'eq:stable:nonrotated:show-1:inline',
+      'eq:stable:nonrotated:show-1:inline:deps-size:deps-eqOrder',
       'br:stable:nonrotated',
       'keys:computed:show-4:inline',
     ])
@@ -110,6 +115,28 @@ describe('RootMotions', () => {
       for (const tag of ['mode', 'size', 'dir', 'drawnDir', 'start', 'eqOrder', 'eq'])
         expect(after[tag]).toStrictEqual(first[tag])
       expect(after.keys).toStrictEqual([...before.keys.slice(1), before.keys[0]])
+    }
+  })
+
+  test('eqOptions keeps the current class first when the size has it', () => {
+    expect(eqOptions('rm3m', 'eqFw', 'eq3').join(' ')).toBe('eq3 eq1 eq2')
+    expect(eqOptions('rm3m', 'eqBw', 'eq3').join(' ')).toBe('eq3 eq2 eq1')
+    expect(eqOptions('rm4', 'eqFw', 'eq3').join(' ')).toBe('eq1')
+    expect(rotations('eq1 eq2 eq3')).toContain(eqOptions('rm3m', 'eqFw', 'eq5').join(' '))
+  })
+
+  test('clicking size or eqOrder rebuilds eq for them, keeping the class it can', () => {
+    for (let i = 0; i < 30; i++) {
+      let line = card()
+      for (const tag of ['size', 'eqOrder', 'size', 'size', 'eq', 'eqOrder', 'size']) {
+        const before = fields(line)
+        line = rotateInterpolableLine(line, tag)
+        const f = fields(line)
+        const count = { rm2m: 1, rm2M: 2, rm3m: 3, rm3M: 4, rm4: 1, 'rm4#': 6 }[f.size[0]]!
+        expect([...f.eq].sort()).toStrictEqual(Array.from({ length: count }, (_, j) => `eq${j + 1}`).sort())
+        if (tag !== 'eq' && Number(before.eq[0].slice(2)) <= count) expect(f.eq[0]).toBe(before.eq[0])
+        expect(f.keys).toStrictEqual(keysOf(f))
+      }
     }
   })
 
