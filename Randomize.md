@@ -329,7 +329,7 @@ Six actions, all swipes on the item card:
 | **E** → | review ✅ | `{reviewed: now, bpm}`, accepted review if timer ≥ 10 s | — |
 | far **E** →→ | review + FSRS 🧠 | as review; `fsrs: now` the first time | — |
 | **W** ← | suspend 📚 | unaccepted review if timer ≥ 10 s | — |
-| far **W** ←← | ban 🚫 | `banned: true` | — |
+| far **W** ←← | ban 🚫 | `banned: true`; on a banned card, unbans | — |
 | **N** ↑ | surface 🌟 | `reviewed: 0`, `dropped: 0`, unbanned | **to top** |
 | **S** ↓ | bury ✘ | unaccepted review if timer ≥ 10 s | **drops down** |
 

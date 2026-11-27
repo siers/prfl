@@ -382,7 +382,13 @@ function Randomize(controls: any): JSX.Element {
     recalc({ item: { reviewed: false, done: true, bury: false } })
   }
 
+  // On a banned card the same swipe unbans it, in place and not done.
   function itemBan() {
+    if (findCardFromMemory(state.memory, items[currentIndex])?.banned) {
+      if (!confirm('unban this card?')) return false
+      recalc({ item: { done: false, ban: false } })
+      return
+    }
     if (!confirm('ban this card?')) return false
     recalc({ item: { done: true, ban: true } })
   }
