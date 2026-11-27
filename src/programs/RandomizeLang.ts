@@ -334,7 +334,10 @@ function executeCommand(command: string, context: Context, where: string, extra:
     memory,
     evalItem: context.get('evalItem'),
   }
-  const fullContext = { ...Utils, ...randomizeLangUtils(context, memory), ...additionalContext, ...extra }
+  // `rootMotions()` & co. default to this line's `fields` and `rotating`.
+  const sources = _.mapValues(Utils.fieldSources, f =>
+    (fields = extra.fields ?? {}, rotating = extra.rotating ?? false) => f(fields, rotating))
+  const fullContext = { ...Utils, ...randomizeLangUtils(context, memory), ...additionalContext, ...sources, ...extra }
 
   return executeInContext(fullContext, command, where)
 }

@@ -428,6 +428,10 @@ space-separated:
 [s('C G').map((v, i) => ({ tag: 'k' + i, contents: v }))]src
 ```
 
+A source registered in `fieldSources` (`RandomizeLangUtils.ts`) can be called
+bare, reading the line's own `fields` and `rotating`: `[rootMotions()]` is
+`[rootMotions(fields, rotating)]`.
+
 An entry is `name: values` or `name: { contents, tags }`; values take any shape
 a single `[]` may return. The source names and flags each tag: nothing is
 inherited from its own `tag:flags`, whose flags only place it in a resolution

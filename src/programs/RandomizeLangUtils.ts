@@ -491,6 +491,16 @@ export * as ExFingered4oc from './Exercise20261113Fingered4oc'
 export * as ExPositionChromatics from './Exercise20261101PositionChromatics'
 export * as ExChromaticSlide from './Exercise20261102ChromaticSlide'
 export * as ExRootMotions from './Exercise20261127RootMotions'
+import * as ExRootMotions from './Exercise20261127RootMotions'
+import type { Fields } from './Exercise20261013Scales3oc'
+import type { GeneratedTag } from './RandomizeLangTypes'
+
+// Multi-tag sources: functions of the line's `fields` and `rotating`. A card may
+// call them bare — `[rootMotions()]` — and they read the line's own; the
+// evaluator binds them (see `executeCommand`).
+export const fieldSources = {
+  rootMotions: (fields: Fields, rotating: boolean) => ExRootMotions.tags(fields, rotating),
+} satisfies Record<string, (fields: Fields, rotating: boolean) => GeneratedTag[]>
 export { chromaticSlide, octaveFrames } from '../lib/ToneLibViolin'
 export { modulateModalKeyString } from '../lib/ToneLib'
 export { shiftStrings, uniqueShiftsF as uniqueShifts } from '../lib/Combinatorics'
