@@ -334,9 +334,10 @@ function executeCommand(command: string, context: Context, where: string, extra:
     memory,
     evalItem: context.get('evalItem'),
   }
-  // `rootMotions()` & co. default to this line's `fields` and `rotating`.
-  const sources = _.mapValues(Utils.fieldSources, f =>
-    (fields = extra.fields ?? {}, rotating = extra.rotating ?? false) => f(fields, rotating))
+  // `rootMotions()` & co. get this line's `fields` and `rotating`.
+  const ctx: Utils.FieldSourceContext = { fields: extra.fields ?? {}, rotating: extra.rotating ?? false }
+  const sources = _.mapValues(Utils.fieldSources, (f: (ctx: Utils.FieldSourceContext, ...args: any[]) => GeneratedTag[]) =>
+    (...args: any[]) => f(ctx, ...args))
   const fullContext = { ...Utils, ...randomizeLangUtils(context, memory), ...additionalContext, ...sources, ...extra }
 
   return executeInContext(fullContext, command, where)

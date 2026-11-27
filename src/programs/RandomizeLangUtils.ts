@@ -491,16 +491,21 @@ export * as ExFingered4oc from './Exercise20261113Fingered4oc'
 export * as ExPositionChromatics from './Exercise20261101PositionChromatics'
 export * as ExChromaticSlide from './Exercise20261102ChromaticSlide'
 export * as ExRootMotions from './Exercise20261127RootMotions'
+export * as ExKeyChoice from './Exercise20261127KeyChoice'
 import * as ExRootMotions from './Exercise20261127RootMotions'
+import * as ExKeyChoice from './Exercise20261127KeyChoice'
 import type { Fields } from './Exercise20261013Scales3oc'
 import type { GeneratedTag } from './RandomizeLangTypes'
 
-// Multi-tag sources: functions of the line's `fields` and `rotating`. A card may
-// call them bare — `[rootMotions()]` — and they read the line's own; the
-// evaluator binds them (see `executeCommand`).
+// Multi-tag sources: functions of the line's `fields` and `rotating`, then the
+// card's own arguments. A card calls them with its arguments only —
+// `[rootMotions()]`, `[keyChoice('kRm')]` — and the evaluator passes the line's
+// own `fields` and `rotating` (see `executeCommand`).
+export type FieldSourceContext = { fields: Fields, rotating: boolean }
 export const fieldSources = {
-  rootMotions: (fields: Fields, rotating: boolean) => ExRootMotions.tags(fields, rotating),
-} satisfies Record<string, (fields: Fields, rotating: boolean) => GeneratedTag[]>
+  rootMotions: ({ fields, rotating }: FieldSourceContext) => ExRootMotions.tags(fields, rotating),
+  keyChoice: ({ fields, rotating }: FieldSourceContext, choice?: string) => ExKeyChoice.tags(fields, rotating, choice),
+} satisfies Record<string, (ctx: FieldSourceContext, ...args: any[]) => GeneratedTag[]>
 export { chromaticSlide, octaveFrames } from '../lib/ToneLibViolin'
 export { modulateModalKeyString } from '../lib/ToneLib'
 export { shiftStrings, uniqueShiftsF as uniqueShifts } from '../lib/Combinatorics'

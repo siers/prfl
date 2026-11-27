@@ -428,9 +428,11 @@ space-separated:
 [s('C G').map((v, i) => ({ tag: 'k' + i, contents: v }))]src
 ```
 
-A source registered in `fieldSources` (`RandomizeLangUtils.ts`) can be called
-bare, reading the line's own `fields` and `rotating`: `[rootMotions()]` is
-`[rootMotions(fields, rotating)]`.
+A source registered in `fieldSources` (`RandomizeLangUtils.ts`) is called with
+its own arguments only; the evaluator passes it the line's `fields` and
+`rotating`: `[rootMotions()]`, `[keyChoice('kRm')]`. `keyChoice` is a clickable
+choice of keys — kMin, kMaj, kMinmaj, or the RootMotions card (kRm) — starting
+on the one given, kMaj by default.
 
 An entry is `name: values` or `name: { contents, tags }`; values take any shape
 a single `[]` may return. The source names and flags each tag: nothing is

@@ -402,6 +402,14 @@ describe('Randomize — buttons tag', () => {
   })
 })
 
+describe('Randomize — keyChoice', () => {
+  test('a key list renders only the choice and the keys; the empty tags render nothing', () => {
+    const { container } = setupExecuting("-=-\nKeys [keyChoice('kMaj')]\nnext")
+    // the 15 major keys, each once (show-16 doesn't repeat them), then the buttons
+    expect(currentItemText(container)).toMatch(/^Keys \[kMaj\] {9}\[([A-G][b#]? ){14}[A-G][b#]?\]🔄⏩⛓️🧬$/)
+  })
+})
+
 describe('Randomize — type flag', () => {
   const TYPED = "-=-\nQuote [`the  quick   brown fox `]q:type\nnext"
 

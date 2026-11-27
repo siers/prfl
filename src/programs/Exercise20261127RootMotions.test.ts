@@ -93,8 +93,8 @@ describe('RootMotions', () => {
     expect([t.mode, t.dir, t.eqOrder]).toStrictEqual([['maj', 'min'], ['dirRand', 'dirUp', 'dirDown'], ['eqRand', 'eqFw', 'eqBw']])
   })
 
-  test('rootMotions reads the line\'s fields and rotating, or takes them explicitly', () => {
-    for (const src of ['[rootMotions()]', '[rootMotions(fields, rotating)]', '[ExRootMotions.tags(fields, rotating)]']) {
+  test('rootMotions() reads the line\'s fields and rotating; ExRootMotions.tags takes them explicitly', () => {
+    for (const src of ['[rootMotions()]', '[ExRootMotions.tags(fields, rotating)]']) {
       const line = evalContents(`RootMotions: ${src}`)[0]
       const before = fields(line)
       const after = fields(rotateInterpolableLine(line))

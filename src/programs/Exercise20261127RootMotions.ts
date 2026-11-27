@@ -20,7 +20,7 @@ import { arrayRotate, pickRotation, range, s, shuffle, ss } from './RandomizeLan
 // root within it and `drawnDir` what dirRand means — from the same key when
 // the new chain has it. 🔄 draws everything fresh.
 // The keys go on a line of their own, after a `br`.
-// `RootMotions: #buttons #br [rootMotions()]` (or `rootMotions(fields, rotating)`)
+// `RootMotions: #buttons #br [rootMotions()]` (or `ExRootMotions.tags(fields, rotating)`)
 
 // interval shorthand, prefixed `rm` (root motion) so 4 reads as a 4th, not a
 // number; semitones. A list, as an object would order a numeric key first.
@@ -91,13 +91,14 @@ const specs = [
 ] as const
 
 // A 🔄 rolls every tag fresh; a rotation (`rotating`) keeps the current values
-// of the rolled tags and re-derives the ones with `deps-`, which the card takes
-// only when a field they name changed.
+// of the rolled tags — rolling the empty ones, which `keyChoice` leaves when
+// it shows a key list instead — and re-derives the ones with `deps-`, which
+// the card takes only when a field they name changed.
 export function tags(fields: Fields, rotating: boolean): GeneratedTag[] {
   const resolved: Fields = rotating ? { ...fields } : {}
   return specs.map(([name, flags]) => {
     const derived = flags.split(':').some(f => f.startsWith('deps-'))
-    const keep = rotating && !derived && fields[name] !== undefined
+    const keep = rotating && !derived && (fields[name]?.length ?? 0) > 0
     resolved[name] = keep ? fields[name] : gens[name](resolved)
     return { tag: name, tags: flags.split(':'), contents: resolved[name] }
   })

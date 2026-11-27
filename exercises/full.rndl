@@ -374,6 +374,7 @@ VL-251-OSJ: iiadd4/5 V79b11s I675 [allKeys()]
 # VL-251-OSJ = https://www.youtube.com/shorts/BN-SoqkQSDI
 # Lick-UN-fX1X = https://www.instagram.com/reels/DfX1X-kNMDf/
 ProblemCue-C: full harmonic cycle without leaving C (Mehldau)
+ProblemViolinAccompMinorBlues
 -=- Altered
 Problem-FlatAlts: [ss(`F Bb Eb Ab Db Gb`)]
 Problem-AltChunk52b7: [shuffle(allKeysMinMaj())]:show-2
@@ -420,6 +421,7 @@ Problem-MixTonInterval: for [allKeys()]:show-1:inline [s(`↑↓, no dir`)]dir:s
 Lick-270920026: [zipLongestShuf(allKeys(), `:`, ss(`2m 2M 3m 3M 4 5`), `:`, ss(`up down`))]
 Lick-ImVm-6plets: [zipLongest(...pickKeys({ split: 4, shuffle: true })).flat()] [`https://www.instagram.com/reels/DgNt9p9tEFe/`]instagram:link:covered
 Lick-AntoniKuzakMinorShred: [allKeysMin()] [`https://www.instagram.com/reel/DgOdqF_oA_1/?hvrq=a2hxczFjeTRrdHp2`]instagram:link:covered
+VL-Problem-TwoFifths: [keyChoice()] minor second apart [`https://www.instagram.com/p/DfsUcBDtXrH/`]instagram:link:covered
 RootMotions: #buttons #br [rootMotions()]
 # PositionSearch
 -=- focus1
@@ -429,7 +431,7 @@ BachSonateAllegro
 GluckMelodie, Kayser
 JMB, TRN
 # Maple, 
-Voice: learn the accomp
+Voice: find one with easiest accomp
 Leclair: Nr5
 Jazz
 PianoBatch202612
