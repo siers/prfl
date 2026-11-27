@@ -66,16 +66,18 @@ export function ItemContent({ item, isCurrent, onTag }: { item: RenderLine, isCu
         const fontSize = isCurrent ? string ? '2rem' : '1.5rem' : ''
 
         // `link` turns each value into its own link; the brackets around them
-        // still rotate the field. Covered fields keep their label.
-        const links = tag && cover === null && isLink(subst!) && subst!.contents.filter(v => v.length > 0)
-        const linked = links && <>[{links.map((v, i) => {
-          const href = linkHref(v)
-          const text = v.length > maxLen(subst!, 50) ? `${v.slice(0, maxLen(subst!, 50))}...` : v
-          return <React.Fragment key={i}>
-            {i > 0 && ' '}
-            {href ? <a href={href} target="_blank" rel="noopener noreferrer" className="underline" onClick={e => e.stopPropagation()}>{text}</a> : text}
-          </React.Fragment>
-        })}]</>
+        // still rotate the field. A covered link shows only its label, linking
+        // to the current value.
+        const links = tag && isLink(subst!) && subst!.contents.filter(v => v.length > 0)
+        const anchor = (href: string | null, text: string, key: number) => <React.Fragment key={key}>
+          {key > 0 && ' '}
+          {href ? <a href={href} target="_blank" rel="noopener noreferrer" className="underline" onClick={e => e.stopPropagation()}>{text}</a> : text}
+        </React.Fragment>
+        const linked = links && (cover !== null
+          ? <>[{anchor(links.length > 0 ? linkHref(links[0]) : null, cover, 0)}]</>
+          : <>[{links.map((v, i) =>
+            anchor(linkHref(v), v.length > maxLen(subst!, 50) ? `${v.slice(0, maxLen(subst!, 50))}...` : v, i)
+          )}]</>)
 
         return (string ? content.length > 0 : interpolate.length > 2) && <TagName key={idx} onClick={_ => tag && onTag(subst, ct[1])} style={{ fontSize, ...fontFamily }} >
           {linked || content}

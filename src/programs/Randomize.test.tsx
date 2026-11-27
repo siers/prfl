@@ -373,6 +373,16 @@ describe('Randomize — link tag', () => {
 
     expect(currentItemText(container)).toBe(before)
   })
+
+  test('a covered link shows its label, linking to the current value', () => {
+    const { container } = setupExecuting("-=-\nLick [`https://example.com/reel`]instagram:link:covered\nnext")
+    const anchors = [...container.querySelectorAll('div.current-item a[target="_blank"]')] as HTMLAnchorElement[]
+
+    expect(anchors.map(a => [a.textContent, a.getAttribute('href')])).toStrictEqual([
+      ['instagram', 'https://example.com/reel'],
+    ])
+    expect(currentItemText(container)).toBe('Lick [instagram]🔄⏩')
+  })
 })
 
 describe('Randomize — type flag', () => {

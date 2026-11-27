@@ -420,6 +420,7 @@ Problem-AllFifthsChromatic: [zipLongestShuf(allKeys(), `:`, ss(`fifths fourths`)
 Problem-TriadWaves: [zipLongestShuf(allKeys(), ss(`open closed`))]
 Problem-MixTonInterval: for [allKeys()]:show-1:inline [s(`↑↓, no dir`)]dir:show-1:inline:nonrotated #br name interval against [fields.dir.at(0) == `↑↓` ? zipLongest(allKeys(), ss(`↑↓`)) : allKeys()]:stable:computed:maxlen-200
 Lick-270920026: [zipLongestShuf(allKeys(), `:`, ss(`2m 2M 3m 3M 4 5`), `:`, ss(`up down`))]
+Lick-ImVm-6plets: [zipLongest(...pickKeys({ split: 4, shuffle: true })).flat()] [`https://www.instagram.com/reels/DgNt9p9tEFe/`]instagram:link:covered
 # PositionSearch
 -=- focus1
 AmyBeach

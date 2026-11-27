@@ -478,6 +478,7 @@ back-compat alias for the same map.)
 | `covered` / `covered-xyz` | prints `[name]` (or `[xyz]`) instead of the value — which still feeds sheet/tones/image and stays re-rollable |
 | `inline` | `<span>` instead of `<div>` — stays on the same visual line |
 | `mono` | monospace |
+| `link` | each value renders as a link opening in a new tab: ``[`https://example.com/x`]ref:link``. `http(s)://` is kept, a bare `example.com` gets `https://`, any other scheme stays plain text. Clicking the link neither advances nor rotates. With `covered`, only the label shows, as a link to the current value: ``[`https://…`]instagram:link:covered`` renders `[instagram]` |
 | `type` | a typing passage (ported from TypeRacer), shown under the cards like sheet/image: the value slides past a caret on one line as you type it into the box below. The field itself is hidden on the card, as with `hide`. The first keystroke starts the card's timer, Enter accepts the card like ✅ — once the passage is finished, that also saves its `wpm` and `typingMs` (first keystroke to finish) on the card, beside the timer's own time — Escape leaves the box so the arrow/space keys step the deck again |
 | `br` | a tag *name*, not a flag — `[…]br` or `#br` prints nothing but ends the visual line |
 | `cut-semi` | each value cut at the first `;` for display |
