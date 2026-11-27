@@ -19,7 +19,7 @@
 ::FindAllVln: [allKeys()] [ss(`GDAE`)]:computed
 ::FindAllVln2: [shuffle(range(40, 40+11).map(s => ToneLib.render(pick(ToneLib.enharmonics(s)),false)))]
 ::PositionSearch: [allKeys()]key:show-1:inline:nonrotated:covered [ss(`1234567`)]pos:show-1:inline:covered [ss(`seqBlocks mixBlocks`)]blocks:show-1:inline [ss(`norm ver rand`)]scramble:show-1:inline [ss(`fw bw randBar randWhole`)]flip:show-1:inline #br [ExScales.gen(fields)]sheet:hide:computed
-::PositionSearchSharpFlat: [allKeys()]key:show-1:inline:nonrotated:covered [ss(`1234567`)]pos:show-1:inline:covered [ss(`seqBlocks mixBlocks`)]blocks:show-1:inline [ss(`norm ver rand`)]scramble:show-1:inline [ss(`fw bw randBar randWhole`)]flip:show-1:inline [ss(`♮ # b rand#b opp`)]spelling:show-1:inline #br [ExScales.gen(fields)]sheet:hide:computed
+::PositionSearchSharpFlat: [allKeys()]key:show-1:inline:nonrotated:covered [ss(`1234567`)]pos:show-1:inline:covered [s(`seqBlocks mixBlocks`)]blocks:show-1:inline:nonrotated [ss(`norm ver rand`)]scramble:show-1:inline [ss(`fw bw randBar randWhole`)]flip:show-1:inline [ss(`♮ # b rand#b opp`)]spelling:show-1:inline #br [ExScales.gen(fields)]sheet:hide:computed
 ::PositionChromatics: [ss(`GD DA AE ALL`)]string:show-1:inline:nonrotated [s(`1a 1b 2a 2b 3a 3b 4 5a 5b 6a 6b 7`)]position:show-1:inline:nonrotated [ss(`forwards backwards dirRand`)]dir:show-1:inline:nonrotated [ss(`01`)]flip:hide [ExPositionChromatics.gen(fields)]sheet:computed:hide
 ::BassAgainstStatic: [allKeys()]:show-1 against [allKeys()]:stable:computed
 # BowDistribution
@@ -61,19 +61,11 @@ S-Direction3: [keyz]:inline [zipLongestShuf(shuffleX(`uudd`, 8), `/`, ss(`ABCDEF
 S-Direction4: [keyz]:inline [zipLongestShuf(shuffleX(`uudd`, 8), `/`, ss(`ABCDEFG`), `/`, ss(`1p 2p 3p 4p 5p 6p 7p`)).map(x=>x.join(``))]:show-1:inline [`4f`]next:inline
 S-DirectionSub: [keyz]key:hide [zipLongestShuf(shuffleX(`uudd`, 8), `/`, shuffleX(\[fields.key.at(0), fields.key.at(0), modulateModalKeyString(fields.key.at(0), 'sub') ?? '-', modulateModalKeyString(fields.key.at(0), 'sub') ?? '-'\], 8)).map(x=>x.join(``))]:show-1:inline [`4f`]next:inline
 # Scales
--=- ViolinScales
-S-3oc: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia hm mm' })]
-S-3ocSuper: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'holes skips' })]
-S-3ocNear: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia,', modulations: '-1, +1, +6, sub' })]
-S-4ocFingered: [allKeysMinMaj()]key:show-1:inline:nonrotated [ExFingered4oc.tags(fields, rotating, { scales: 'dia hm mm' })]
-S-Pos: [keyz]key:freeze:inline [s(`plain, -1, +1, +6, sub`)]modulation:show-1:inline [fields.modulation.at(0) == `plain` ? fields.key.at(0) : modulateModalKeyString(fields.key.at(0), fields.modulation.at(0)) || `-`]target:computed:inline [ss(`1234567`)]:computed [`s 28r`]next [s(`octaves thirds blues pentMm`)]
-# S-PosBlues: [keyz]key:freeze:inline [ss(`1234567`)]:computed [`s 28r`]next
-# S-PosPentMm: [keyz]key:freeze:inline [ss(`1234567`)]:computed [`s 28r`]next
-S-PosConnect: [keyz]key:freeze:inline [ss(`12 13 14 15 23 24 25 26 34 35 36 37`).map(maybeReverse)]
-S-Direction
-S-String: [keyz]key:freeze [ss(`G D A E`)]string:show-1:inline [s(`(3214)(), -4321, -421, -321, 1233-4, -1, -1-2`)]inventory:show-1:nonrotated:inline [stringShiftsFingered(fields.key.at(0), fields.string.at(0), fields.inventory.at(0))]:computed:show-1:inline add 4 notes
-S-Pos-ChromArp: [zipLongest(keys(), ss(`↑↓`))] [ss(`triads 4ads 6bdom`)] [ss(`base inv1 inv2`)] [ss(`straight flips`)] [ss(`p1,p2a,p2b,p3a,p3b,p4,p5a,p5b,p6a,p6b,p7`)] [metroS(50, 8)]metro:show-1:inline
-# S-CuePositions: all chromatic mediants
+-=- S-ChromArp #unscheduled
+S-Pos-ChromArp1: [zipLongest(ss(`↑↓`), ss(`p1,p2a,p2b,p3a,p3b,p4,p5a,p5b,p6a,p6b,p7`))] [metroS(50, 8)]metro:show-1:inline
+S-Pos-ChromArp2: #br [zipLongestShuf(ss(`↑↓`), ss(`triads quartal dim`).concat(zipLongest(ss(`base inv1 inv2`), ss(`straight flips`)).flat()))]:show-3:inline [metroS(50, 8)]metro:show-1:inline [ss(`p1,p2a,p2b,p3a,p3b,p4,p5a,p5b,p6a,p6b,p7`)]
+S-Pos-ChromArp3: #br [zipLongest(keys(), ss(`↑↓`))]:inline [ss(`triads quartal dim`).concat(zipLongest(ss(`base inv1 inv2`), ss(`straight flips`)).flat())]:show-3 [ss(`p1,p2a,p2b,p3a,p3b,p4,p5a,p5b,p6a,p6b,p7`)] [metroS(50, 8)]metro:show-1:inline
+-=- S-Cues
 S-Cue1: play in positions with finger restrictions [zipLongestShuf(...shuffle(range(1,4).map(n => shuffle(perm(`1234`, n).map(p=>p.join(``))))).map(x=>\[...x\])).flat()]
 S-Cue2: with vibrato
 S-Cue3Brigitte: twice repeated tetrachords in position tasks
@@ -81,10 +73,29 @@ S-Cue3: approach the fingerboard without holding the violin at all (like a doll)
 S-Cue4Leonie: check that fingers are flat and in a line
 S-Cue5Carlos: search for the weight of the elbow, consequently shift activates through hand-on-violin (both directions)
 S-Cue6Leonie: palm inner rotation, wrist distance
-S-DimDbl: [keyz] [zipLongestShuf(ss(`3rd:13 3rd:24 6th:12 6th:23 6th:34`), `:`, ss(`GD DA AE`))]:show-3
-ChromaticSlide: [ExChromaticSlide.slides(shuffleX(`GDAE`, 4))]:show-4
+-=- S-Positions
+S-Pos: [keyz]key:freeze:inline [s(`plain, -1, +1, +6, sub`)]modulation:show-1:inline [fields.modulation.at(0) == `plain` ? fields.key.at(0) : modulateModalKeyString(fields.key.at(0), fields.modulation.at(0)) || `-`]target:computed:inline [ss(`1234567`)]:computed [`s 28r`]next [s(`octaves,`).concat(shuffle(ss(`chromatic thirds blues pentMm`).concat(ss(`holesUp, holesDown`).at(0))))]
+# S-PosBlues: [keyz]key:freeze:inline [ss(`1234567`)]:computed [`s 28r`]next
+# S-PosPentMm: [keyz]key:freeze:inline [ss(`1234567`)]:computed [`s 28r`]next
+S-PosConnect: [keyz]key:freeze:inline [ss(`12 13 14 15 23 24 25 26 34 35 36 37`).map(maybeReverse)]
 S-TwoOc-P1P2: [zipLongestShuf(allKeys(), `:`, ss(`12`))]
+# TwoOcP1P2 is a removal candidate
 S-PosRand: [zipLongestShuf(allKeysMinMaj(), `:m`, ss(`1234567`), `:`, ss(`↑1 ↓3 ↑2 ↓4`))]
+S-PosTranspose: [zipLongest(ss(`d1, d2, d3, d4, d5, d6, d7, |`), ss(`↑↓`))]:nonrotated:stable [allKeysMinMaj()]
+S-PosNeighbors: [keyz] [ss(`p1, p2, p3, p4, p5, p6, p7`)]:stable [ss(`III7, VIb, IIIm, IIIo, VI7, VI#m, IIb(/Vor/VI), IIIb, VIIb, VII, VIm, II7, Vm, IVo`)]
+-=- S-Oc
+S-3oc: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia hm mm' })]
+S-3ocSuper: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'holes skips chrom' })]
+S-3ocNear: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia,', modulations: '-1, +1, +6, sub' })]
+S-4ocFingered: [allKeysMinMaj()]key:show-1:inline:nonrotated [ExFingered4oc.tags(fields, rotating, { scales: 'dia hm mm' })]
+-=- S-StringB
+::S-String: [keyz]key:freeze [ss(`G D A E`)]string:show-1:inline [ss(`(3214)(), (231)(), (111234)()`)]inventory:show-1:nonrotated:inline [stringShiftsFingered(fields.key.at(0), fields.string.at(0), fields.inventory.at(0))]:computed:show-1
+# , -4321, -421, -321, 1233-4, -1, -1-2
+-=- ViolinScales
+S-Oc, S-Direction, S-Cues, S-StringB*, S-ChromArp
+# S-CuePositions: all chromatic mediants
+S-DimDbl: [keyz] [zipLongestShuf(ss(`3rd:13 3rd:24 6th:12 6th:23 6th:34`), `:`, ss(`GD DA AE`))]:show-3
+S-ChromaticSlide: [ExChromaticSlide.slides(shuffleX(`GDAE`, 4))]:show-4
 -=- ViolinArps
 # A-Dims: changing keys, same dims, seed card
 A-3oc: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia,' })]
@@ -93,9 +104,8 @@ A-3ocTritones: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { s
 A-3ocDims: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dim- dim dim+' })]
 S-DimDbl: [keyz] [zipLongestShuf(ss(`3rd:13 3rd:24 6th:12 6th:23 6th:34`), `:`, ss(`GD DA AE`))]:show-3
 S-Direction
-::DblStops: [keyz]:freeze [ss(`thirds fourths sixths octaves tenths harm unisons`)] [zipLongest(ss(`DAE`), ':', ss(`0+H-W+H, 0+W-H`), ss(`1234`))]
-# dia chr arp hm mm +1 -1 +6 sub wT wD pos
-# arps don’t have: positions, chromatics, arps have
+DblStops: [keyz]:freeze [ss(`thirds fourths sixths octaves tenths harm unisons`)] [zipLongest(ss(`DAE`), ':', ss(`0+H-W+H, 0+W-H`), ss(`1234`))]
+Whole
 # Warmup Main
 -=- keys
 {keyz}
@@ -114,6 +124,8 @@ Cues::CueCarlos7: Count Accidental String Touches
 # Piece Implementations
 -=- BachSonateAllegro
 BSA-Parts: [ss(`1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21`)]
+BSA-Parts-Memorized: [ss(`1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21`)]
+BSA-Parts-Fucked: [ss(`1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21`)]
 BSA-Pages-Tracking: [ss(`12`)]
 -=- GluckMelodieTasks 
 GM8-b1: air for the last note
@@ -128,8 +140,13 @@ Maple::integration: [pyramid(`1 2 Trio Finale`, 3).map(shuffle).flat().slice(1)]
 Maple::Problem-Trio-Connect-Eyes
 Maple::Problem-Trio-End-Hands-Close
 Maple::Endings: [ss(`A1 A2 B1 B2 B3 T1 T2 F1 F2`)]
+-=- Leclair
+LeclairNr5-Parts: [zipLongestShuf(ss(`V1 V2`), ss(`P1, P2, P3`), ss(`L1 L2 L3 L4 L5`)).map(x=>x.join(`:`))]
+LeclairNr5-PartsTight: [product(ss(`V1 V2`), ss(`P1, P2, P3`), ss(`L1 L2 L3 L4 L5`)).map(x=>x.join(`:`))]
 -=- AmyBeach
-Parts: [ss(`P1 PDev PAnim PTranq PDim PCadenza PDolc PSul  PF1 PF2`)]
+Parts: [ss(`P1 PDev PAnim PTranq PDim PCadenza PSul PDolc PPass PF1 PF2`)]
+Parts-Memorized: [ss(`P1 PDev PAnim PTranq PDim PCadenza PSul PDolc PPass PF1 PF2`)]
+Parts-Fucked: [ss(`P1 PDev PAnim PTranq PDim PCadenza PSul PDolc PPass PF1 PF2`)]
 ::Flesch: [keyz] [ss(`1234`)]
 ::Kayser: Nr3
 ::FalseTuning: [zipT(s(`GDAE`), `::::`, pick(s(`0 0 0 0,  -2 0 2 4, -3 0 3 6, -4 0 4 8, -5 0 5 10`).map(t => maybeReverse(maybePolarizeL(s(t))).map(x=>''+x)).concat(\[1, 2\].map(c => \[0, 1, 2, 3\].map(i => ((i - c) * (1200 * Math.log2(3 / 2) - 700)).toFixed(1))))))]
@@ -140,11 +157,11 @@ BartokForChildren4: 1st volume, hungarian folk tunes
 SchumannOp68Melodie: Clavierstücke für die Jugend
 SchumannOp68Soldatenmarsch: Clavierstücke für die Jugend
 BachInventionNr4:
+CPEBachSolfeggio
 TchaikovskyAlbumYoungNr1: Morning prayer
 TchaikovskyAlbumYoungNr7: Sick doll
 ChopinPreludesNr6 
 # Warmups
-
 -=- RhythmicalChains
 OffsetsInto8SubDiv: [ss(`1 2 3 4 5 6 7`)]:show-1
 Chains7Of4: [ss(`0+7 1+7 2+7 3+7 4+7 5+7 6+7 7+7`)]:show-1
@@ -199,7 +216,8 @@ ChromaticSheet: [chromaticSheets()]runs:hide [fields.runs.at(0)]sheet:computed:h
 -=- PianoScales
 PiaScale: [keyz] [shuffle(s(`regular, russian, thirds, sixths, octaves`).concat(zipLongestShuf(s('chrom,'), ':', pickKeys({shuffle:true}).flat(), ':', ss(`1,2,3,4,5,6,7,8,9,10,11`)).slice(0, 3).map(x=>x.join('')).flat()))]
 PiaArp: [keyz] [ss(`I, Im, VIb, VIm, IV, IVm, I7, VIb7, IV7, II7, Idim7`)]
-PiaNeighbors: [keyz] [ss(`III7, VIb, IIIm, IIIo, VI7, VI#m, IIb(/Vor/VI), IIIb, VIIb, VII, VIm, II7, Vm, IVo `)]
+PiaNeighbors: [keyz] [ss(`III7, VIb, IIIm, IIIo, VI7, VI#m, IIb(/Vor/VI), IIIb, VIIb, VII, VIm, II7, Vm, IVo `)] stepwise, where possible
+PiaHoles: [keyz]:inline resolve: [ss(`up down`)]
 # Orchestra
 -=- JMB
 K621: [ss(`0 A B C D E F`)]
@@ -209,26 +227,6 @@ SchubertSym4: [ss(`0 A B C D`)]
 SchumannSym3: [ss(`1 9 18 25 39 50 A B C D E F`)]
 # [shuffle(range(1, 28))]
 SmSy: [s(`123`)]
--=- Elgar 
-Theme
-Var-I: L'istesso tempo
-Var-II: Allegro
-Var-III: Allegretto
-Var-IV: Allegro di molto
-Var-V: Moderato
-Var-VI: Andantino
-Var-VII: Presto
-Var-VIII: Allegretto
-Var-IX: Adagio
-Var-X: Intermezzo: Allegretto
-Var-XI: Allegro di molto
-Var-XII: Andante
-Var-XIII: Romanza: Moderato
-Var-XIV: Finale: Allegro
--=- TRN
-Holst
-Elgar
-Gregson
 # Jazz Sections
 -=- jazz-piece
 # also, Bass, Comp(rootless), Melody, Guides (37s), Shells (17, 13)
@@ -421,6 +419,8 @@ Problem-TriadWaves: [zipLongestShuf(allKeys(), ss(`open closed`))]
 Problem-MixTonInterval: for [allKeys()]:show-1:inline [s(`↑↓, no dir`)]dir:show-1:inline:nonrotated #br name interval against [fields.dir.at(0) == `↑↓` ? zipLongest(allKeys(), ss(`↑↓`)) : allKeys()]:stable:computed:maxlen-200
 Lick-270920026: [zipLongestShuf(allKeys(), `:`, ss(`2m 2M 3m 3M 4 5`), `:`, ss(`up down`))]
 Lick-ImVm-6plets: [zipLongest(...pickKeys({ split: 4, shuffle: true })).flat()] [`https://www.instagram.com/reels/DgNt9p9tEFe/`]instagram:link:covered
+Lick-AntoniKuzakMinorShred: [allKeysMin()] [`https://www.instagram.com/reel/DgOdqF_oA_1/?hvrq=a2hxczFjeTRrdHp2`]instagram:link:covered
+RootMotions: [ExRootMotions.tags(fields, rotating)]
 # PositionSearch
 -=- focus1
 AmyBeach

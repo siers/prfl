@@ -498,6 +498,63 @@ describe('ToneLib', () => {
     expect(Object.keys(blackKeysExpected)).toHaveLength(keysMajor().length)
   })
 
+  // every physical key (pitch class), with the key names keyCenters spells on it
+  // also known as: semi -> key embeddings
+  test('key names per physical key acceptance', () => {
+    const physicalKeys = 'C Db/C# D Eb/D# E F Gb/F# G Ab/G# A Bb/A# B'.split(' ')
+    const table = (...modes: number[]) => physicalKeys.map(physical => {
+      const pc = pitchClass(parseNote(physical.split('/')[0])!)
+      const names = modes.flatMap(mode => keyCenters(mode)).filter(k => pitchClass(k.root) === pc).map(renderModalKey)
+      return `${physical}: ${names.join(' ')}`
+    }).join('\n')
+
+    expect(table(0)).toBe([
+      'C: C',
+      'Db/C#: Db C#',
+      'D: D',
+      'Eb/D#: Eb',
+      'E: E',
+      'F: F',
+      'Gb/F#: F# Gb',
+      'G: G',
+      'Ab/G#: Ab',
+      'A: A',
+      'Bb/A#: Bb',
+      'B: Cb B',
+    ].join('\n'))
+
+    expect(table(minorMode)).toBe([
+      'C: Cm',
+      'Db/C#: C#m',
+      'D: Dm',
+      'Eb/D#: D#m Ebm',
+      'E: Em',
+      'F: Fm',
+      'Gb/F#: F#m',
+      'G: Gm',
+      'Ab/G#: Abm G#m',
+      'A: Am',
+      'Bb/A#: Bbm A#m',
+      'B: Bm',
+    ].join('\n'))
+
+    // major and minor key sets combined: 30 keys on 12 physical keys
+    expect(table(0, minorMode)).toBe([
+      'C: C Cm',
+      'Db/C#: Db C# C#m',
+      'D: D Dm',
+      'Eb/D#: Eb D#m Ebm',
+      'E: E Em',
+      'F: F Fm',
+      'Gb/F#: F# Gb F#m',
+      'G: G Gm',
+      'Ab/G#: Ab Abm G#m',
+      'A: A Am',
+      'Bb/A#: Bb Bbm A#m',
+      'B: Cb B Bm',
+    ].join('\n'))
+  })
+
   test('keyHasSemi — search by pitch-class offset', () => {
     const b = parseNote('b')!
     const f = parseNote('f')!
