@@ -1,7 +1,7 @@
 import React, { JSX } from 'react'
 
 import { interpolateSubtToString, interpolateSubtToStringPlain, renderLineContentWithTags } from './RandomizeLang.js'
-import { ContentOrTag, coverLabel, isCutSemi, isHidden, isInline, isLineBreak, isLink, linkHref, makeEmptyMemory, maxLen, monospace, RenderLine, Substitution } from './RandomizeLangTypes.js'
+import { ContentOrTag, coverLabel, hasButtons, isButtons, isCutSemi, isHidden, isInline, isLineBreak, isLink, linkHref, makeEmptyMemory, maxLen, monospace, RenderLine, Substitution } from './RandomizeLangTypes.js'
 import { CardData, UserItem, findCard } from './RandomizeTypes.js'
 import { timerLength, hoursBetweenNow } from './Timers.ts'
 import { mapParse } from '../lib/Map.js'
@@ -39,7 +39,8 @@ export type ItemHandlers = {
 }
 
 // One item's text, with its tags interpolated; only the current item shows tags.
-export function ItemContent({ item, isCurrent, onTag }: { item: RenderLine, isCurrent: boolean, onTag: ItemHandlers['tag'] }): JSX.Element {
+// A `buttons` tag renders `buttons` in its place.
+export function ItemContent({ item, isCurrent, onTag, buttons }: { item: RenderLine, isCurrent: boolean, onTag: ItemHandlers['tag'], buttons?: JSX.Element }): JSX.Element {
   const [contentTags, lookupTag] = renderLineContentWithTags(item)
   return <>
     {
@@ -58,6 +59,7 @@ export function ItemContent({ item, isCurrent, onTag }: { item: RenderLine, isCu
 
         // An empty block, not a `<br>`: after a block tag a `<br>` adds a blank line.
         if (tag && isLineBreak(subst!)) return <div key={idx} />
+        if (tag && isButtons(subst!)) return <React.Fragment key={idx}>{buttons}</React.Fragment>
 
         // `hide` feeds the sheet/image displays without printing the value.
         if (tag && isHidden(subst!)) return null
@@ -139,16 +141,20 @@ export function ItemList({ items, currentIndex, memory, subdeck, hideDone, on }:
       }, { onHold: on.hold })
       wipeHandlers.style = { ...wipeHandlers.style, ...itemStyle(item, index) }
 
+      const buttons = <>
+        {showReeval && <a className="pl-3 select-none" onClick={on.reroll}>🔄</a>}
+        {showReeval && <a className="pl-3 select-none" onClick={on.next}>⏩</a>}
+        {showSpawn && <a className="pl-3 select-none" title="spawn zipped deck" onClick={e => { e.stopPropagation(); on.spawn('zip') }}>⛓️</a>}
+        {showSpawn && <a className="pl-3 select-none" title="spawn cartesian deck" onClick={e => { e.stopPropagation(); on.spawn('cartesian') }}>🧬</a>}
+        {showEnter && <a className="pl-3 select-none" title="enter subdeck" onClick={e => { e.stopPropagation(); on.enter(item) }}>📂</a>}
+        {deckName && <a className="pl-3 select-none" title="clean this subdeck" onClick={e => { e.stopPropagation(); on.clean(item) }}>🧹</a>}
+      </>
+
       return <div key={index} className={`w-full text-center text-wrap rendered-item ${isCurrent ? 'current-item' : ''}`} onClick={_ => on.select(index)} {...wipeHandlers}>
         {
           showCheckmark ? <>✅</> : <>
-            <ItemContent item={item} isCurrent={isCurrent} onTag={on.tag} />
-            {showReeval && <a className="pl-3 select-none" onClick={on.reroll}>🔄</a>}
-            {showReeval && <a className="pl-3 select-none" onClick={on.next}>⏩</a>}
-            {showSpawn && <a className="pl-3 select-none" title="spawn zipped deck" onClick={e => { e.stopPropagation(); on.spawn('zip') }}>⛓️</a>}
-            {showSpawn && <a className="pl-3 select-none" title="spawn cartesian deck" onClick={e => { e.stopPropagation(); on.spawn('cartesian') }}>🧬</a>}
-            {showEnter && <a className="pl-3 select-none" title="enter subdeck" onClick={e => { e.stopPropagation(); on.enter(item) }}>📂</a>}
-            {deckName && <a className="pl-3 select-none" title="clean this subdeck" onClick={e => { e.stopPropagation(); on.clean(item) }}>🧹</a>}
+            <ItemContent item={item} isCurrent={isCurrent} onTag={on.tag} buttons={buttons} />
+            {!hasButtons(item) && buttons}
           </>
         }
       </div>

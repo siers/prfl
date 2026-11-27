@@ -221,6 +221,10 @@ export const isCutSemi = (x: Tagged): boolean => (x.tags || []).includes('cut-se
 export const isHidden = (x: Tagged & { tag: string | null }): boolean => x.tag === 'quota' || isTyped(x) || (x.tags || []).includes('hide')
 // A tag named `br` (`#br`) renders nothing but still ends the visual line.
 export const isLineBreak = (x: { tag: string | null }): boolean => x.tag === 'br'
+// A tag named `buttons` (`#buttons`) renders the item's buttons (🔄 ⏩ …) in its
+// place, instead of after the item.
+export const isButtons = (x: { tag: string | null }): boolean => x.tag === 'buttons'
+export const hasButtons = (line: RenderLine): boolean => (line.source?.substitutions || []).some(isButtons)
 // Prints a label in place of the value, which stays live for sheet/image displays
 // and re-rolls: `covered` shows the tag's name, `covered-xyz` shows "xyz".
 export const coverLabel = (x: Tagged & { tag: string | null }): string | null => {

@@ -18,7 +18,7 @@ import { arrayRotate, pickRotation, range, shuffle, ss } from './RandomizeLangUt
 // `drawnDir` what dirRand means; hidden `step` counts ⏩, each moving the chain
 // on by one key, round the class. 🔄 draws everything fresh.
 // The keys go on a line of their own, after a `br`.
-// `RootMotions: [ExRootMotions.tags(fields, rotating)]`
+// `RootMotions: #buttons #br [ExRootMotions.tags(fields, rotating)]`
 
 // interval shorthand, prefixed `rm` (root motion) so 4 reads as a 4th, not a
 // number; semitones. A list, as an object would order a numeric key first.

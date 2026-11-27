@@ -385,6 +385,23 @@ describe('Randomize — link tag', () => {
   })
 })
 
+describe('Randomize — buttons tag', () => {
+  test('without it, the buttons come after the item', () => {
+    const { container } = setupExecuting("-=-\nRead [`a`]x #br more\nnext")
+    expect(currentItemText(container)).toBe('Read [a]  more🔄⏩')
+  })
+
+  test('#buttons renders them in its place, and not after the item', () => {
+    const { container } = setupExecuting("-=-\nRead [`a`]x #buttons #br more\nnext")
+    expect(currentItemText(container)).toBe('Read [a] 🔄⏩  more')
+  })
+
+  test('a buttons tag from a multi-tag source works the same', () => {
+    const { container } = setupExecuting("-=-\nRead [({ x: 'a', buttons: '', br: '', y: 'b' })]src\nnext")
+    expect(currentItemText(container)).toBe('Read [a] 🔄⏩  [b]')
+  })
+})
+
 describe('Randomize — type flag', () => {
   const TYPED = "-=-\nQuote [`the  quick   brown fox `]q:type\nnext"
 

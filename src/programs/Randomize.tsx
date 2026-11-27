@@ -2,7 +2,7 @@ import { renderToString } from 'react-dom/server'
 import React, { JSX, MouseEventHandler, RefObject, useEffect, useRef, useState } from 'react'
 
 import { interpolateSubtToStringPlain } from './RandomizeLang.js'
-import { isTyped, Substitution } from './RandomizeLangTypes.js'
+import { hasButtons, isTyped, Substitution } from './RandomizeLangTypes.js'
 import { UserItem, findBans } from './RandomizeTypes.js'
 import { quotaSummary } from './RandomizeQuota.ts'
 import { Timer, padRight, timerLength, hm_ms, ms } from './Timers.ts'
@@ -568,11 +568,14 @@ function Randomize(controls: any): JSX.Element {
 
   function slimUI(): JSX.Element {
     const item = items[currentIndex]
+    const buttons = <>
+      <a className="pl-3" onClick={reroll}>🔄</a>
+      <a className="pl-3" onClick={() => recalc({ item: { regenerate: 'next' } })}>⏩</a>
+    </>
     return <div className="w-[100dvw] flex-grow flex flex-col select-none">
       <div className="w-full shrink-0 pt-2 text-center text-wrap rendered-item current-item">
-        {item && <ItemContent item={item} isCurrent={true} onTag={itemHandlers.tag} />}
-        <a className="pl-3" onClick={reroll}>🔄</a>
-        <a className="pl-3" onClick={() => recalc({ item: { regenerate: 'next' } })}>⏩</a>
+        {item && <ItemContent item={item} isCurrent={true} onTag={itemHandlers.tag} buttons={buttons} />}
+        {!(item && hasButtons(item)) && buttons}
       </div>
 
       {sheetDisplay(item?.source?.substitutions || [])}
