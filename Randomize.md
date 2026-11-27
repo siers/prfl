@@ -328,10 +328,10 @@ Six actions, all swipes on the item card:
 |---|---|---|---|
 | **E** → | review ✅ | `{reviewed: now, bpm}`, accepted review if timer ≥ 10 s | — |
 | far **E** →→ | review + FSRS 🧠 | as review; `fsrs: now` the first time | — |
-| **W** ← | suspend 📚 | unaccepted review if timer > 3 min | — |
+| **W** ← | suspend 📚 | unaccepted review if timer ≥ 10 s | — |
 | far **W** ←← | ban 🚫 | `banned: true` | — |
 | **N** ↑ | surface 🌟 | `reviewed: 0`, `dropped: 0`, unbanned | **to top** |
-| **S** ↓ | bury ✘ | unaccepted review if timer > 3 min | **drops down** |
+| **S** ↓ | bury ✘ | unaccepted review if timer ≥ 10 s | **drops down** |
 
 Review marks done and records *when* and *at what bpm*. Suspend marks done
 **without** recording practice — hidden, but not counted as done. Surface undoes
@@ -340,9 +340,8 @@ a review and pulls the item back to the front.
 Each card also keeps its history in `reviews`, oldest first: `{time, length,
 accepted}`, where `length` is the ms on the item's own timer. A review appends
 an accepted one if the timer reached ten seconds — `reviewed` is set either
-way. Suspend and bury append an unaccepted one only if the item's
-timer is past three minutes — a long try that didn't land — and otherwise
-record nothing.
+way. Suspend and bury append an unaccepted one under the same ten-second
+threshold — a try that didn't land — and otherwise record nothing.
 
 **FSRS is opt-in per card.** The far right swipe reviews the card and, the first
 time and after a confirmation, turns on [FSRS](https://github.com/open-spaced-repetition/ts-fsrs) for it

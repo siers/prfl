@@ -173,7 +173,7 @@ describe('reduceRecalc — item actions', () => {
     })
   })
 
-  test('records reviews: ✅ accepted from ten seconds, bury/suspend unaccepted only past three minutes', () => {
+  test('records reviews: ✅ accepted from ten seconds, bury/suspend unaccepted, both from ten seconds', () => {
     const minutes = (n: number) => n * 60 * 1000
     const reviewsAfter = (item: ItemActions, length: number) => {
       const s = stateOf(['a', 'b'])
@@ -186,7 +186,8 @@ describe('reduceRecalc — item actions', () => {
     expect(reviewsAfter({ reviewed: false, bury: true }, minutes(4))).toStrictEqual([{ time: 42, length: minutes(4), accepted: false }])
     expect(reviewsAfter({ reviewed: false, done: true }, minutes(4))).toStrictEqual([{ time: 42, length: minutes(4), accepted: false }])
     expect(reviewsAfter({ reviewed: true, done: true }, 9000)).toBeUndefined()
-    expect(reviewsAfter({ reviewed: false, bury: true }, minutes(2))).toBeUndefined()
+    expect(reviewsAfter({ reviewed: false, bury: true }, 10000)).toStrictEqual([{ time: 42, length: 10000, accepted: false }])
+    expect(reviewsAfter({ reviewed: false, bury: true }, 9000)).toBeUndefined()
   })
 
   test('a ✅ with a finished typing passage stores its wpm and typing time on the review', () => {

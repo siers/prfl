@@ -34,7 +34,7 @@ export function resolveItem(lines: Lines, ref: ItemRef): UserItem {
   return { ...line, ...progress }
 }
 
-// A ✅ is an accepted review; leaving a card unreviewed after a long time on
+// A ✅ is an accepted review; leaving a card unreviewed after ten seconds on
 // it is an unaccepted one.
 export type Review = {
   time: number, // Date.now()

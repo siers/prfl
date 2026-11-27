@@ -364,8 +364,7 @@ function itemsAndTimer(
 // How long a card must have been worked on for a review to be recorded: a ✅
 // as accepted, leaving it unreviewed as unaccepted. A ✅ on a finished typing
 // passage is always recorded, its speed with it.
-const ACCEPTED_REVIEW_MIN_MS = 10 * 1000
-const UNACCEPTED_REVIEW_MIN_MS = 3 * 60 * 1000
+const REVIEW_MIN_MS = 10 * 1000
 
 // Apply an item action to the deck-local flat list. `current` is the in-deck
 // index. Returns the new list, new memory, and — for reorders (bury/unreview/last)
@@ -397,15 +396,15 @@ export function modifyItemState(
 
     if (controls.reviewed === true)
       cardChange(memory, key, reviewedAt(at, currentMetro,
-        (length >= ACCEPTED_REVIEW_MIN_MS || controls.typing) ? {
+        (length >= REVIEW_MIN_MS || controls.typing) ? {
           length, accepted: true,
           ...(metroOn && { bpm: currentMetro }),
           ...(controls.typing && { wpm: controls.typing.wpm, typingMs: controls.typing.ms }),
         } : undefined,
       ))
 
-    // Bury and suspend leave it unreviewed: only a long try is worth recording.
-    if (controls.reviewed === false && length > UNACCEPTED_REVIEW_MIN_MS)
+    // Bury and suspend leave it unreviewed: a try that didn't land.
+    if (controls.reviewed === false && length >= REVIEW_MIN_MS)
       cardChange(memory, key, unacceptedAt(at, { length, accepted: false, ...(metroOn && { bpm: currentMetro }) }))
 
     if (controls.unreview === true)
