@@ -38,6 +38,23 @@ export function ss(sentence: string): string[] {
   return shuffle(s(sentence))
 }
 
+// `ss` with a clickable order: ``[ssUI(`1234567`)]pos:show-1`` puts the values
+// in `pos`, under the flags written on it, shuffled (🔀) or as written (🔢), and
+// `posOrder` switches between them — clicking it rebuilds the values, and 🔄
+// keeps it. Written order also flags the values `ordered`, so a deck spawned
+// from the card keeps their order. Untagged, it goes by `tagN` like any `[]`.
+export const ssOrders = ['🔀', '🔢']
+export function ssUI({ fields, tag, tags }: FieldSourceContext, sentence: string): GeneratedTag[] {
+  const name = tag ?? 'ss'
+  const orderTag = `${name}Order`
+  const order = fields[orderTag]?.length ? fields[orderTag] : ssOrders
+  const written = order[0] === '🔢'
+  return [
+    { tag: name, tags: [...tags, `deps-${orderTag}`, ...(written ? ['ordered'] : [])], contents: written ? s(sentence) : ss(sentence) },
+    { tag: orderTag, tags: ['stable', 'nonrotated', 'show-1'], contents: order },
+  ]
+}
+
 export function j<A>(as: A[]): string {
   return as.join(' ')
 }
@@ -500,11 +517,13 @@ import type { GeneratedTag } from './RandomizeLangTypes'
 // Multi-tag sources: functions of the line's `fields` and `rotating`, then the
 // card's own arguments. A card calls them with its arguments only —
 // `[rootMotions()]`, `[keyChoice('kRm')]` — and the evaluator passes the line's
-// own `fields` and `rotating` (see `executeCommand`).
-export type FieldSourceContext = { fields: Fields, rotating: boolean }
+// own `fields` and `rotating`, and the tag and flags written on the `[]` itself
+// (see `executeCommand`).
+export type FieldSourceContext = { fields: Fields, rotating: boolean, tag: string | null, tags: string[] }
 export const fieldSources = {
   rootMotions: ({ fields, rotating }: FieldSourceContext) => ExRootMotions.tags(fields, rotating),
   keyChoice: ({ fields, rotating }: FieldSourceContext, choice?: string) => ExKeyChoice.tags(fields, rotating, choice),
+  ssUI,
 } satisfies Record<string, (ctx: FieldSourceContext, ...args: any[]) => GeneratedTag[]>
 export { chromaticSlide, octaveFrames } from '../lib/ToneLibViolin'
 export { modulateModalKeyString } from '../lib/ToneLib'

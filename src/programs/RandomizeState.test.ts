@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { UserItem, cardMemory, toUserItem } from './RandomizeTypes.ts'
 import { fromCardsData } from './CardLattice.ts'
 import { mapParse } from '../lib/Map.ts'
-import { evalContents } from './RandomizeLang.js'
+import { evalContents, rotateInterpolableLine } from './RandomizeLang.js'
 import { Decks, DEFAULT_DECK } from './Decks.ts'
 import { SpawnMode } from './RandomizeDecks.ts'
 import { type Timer, timerLength } from './Timers.ts'
@@ -714,6 +714,13 @@ function stateWithSpawnable(): RState {
 }
 
 describe('reduceSpawn — descend into a spawned deck', () => {
+  test('an ssUI card switched to written order spawns in that order; the order tag is no parameter', () => {
+    const line = rotateInterpolableLine(evalContents('Pos: [ssUI(`1234567`)]pos')[0], 'posOrder')
+    const s = fromV6({ version: 6, ...decked({ [DEFAULT_DECK]: [toUserItem(line)] }), current: [DEFAULT_DECK, 0] })
+    expect(resolveDecks(reduceSpawn(s, 'zip', NOW))['Pos/zip']?.map(i => i.contents)).toStrictEqual(
+      ['1', '2', '3', '4', '5', '6', '7'].map(v => `Pos: [${v}] [🔢 🔀]`))
+  })
+
   test('cartesian spawn creates the deck, descends, and pushes the parent cursor', () => {
     const out = reduceSpawn(stateWithSpawnable(), 'cartesian', NOW, keepOrder)
     expect(resolveDecks(out)['Scale/cartesian']?.map(i => i.contents)).toStrictEqual([

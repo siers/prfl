@@ -432,11 +432,18 @@ its own arguments only; the evaluator passes it the line's `fields` and
 `rotating`: `[rootMotions()]`, `[keyChoice('kRm')]`. `keyChoice` is a clickable
 choice of keys — kMin, kMaj, kMinmaj, or the RootMotions card (kRm) — starting
 on the one given, kMaj by default.
+``[ssUI(`1234567`)]pos:show-1`` is `ss` with a clickable order: `pos` holds
+the values, under the flags written on it, and `posOrder` (🔀 shuffled / 🔢 as
+written) switches them; 🔄 keeps the order. Untagged, it goes by the `tagN` any `[]`
+gets. Written order also flags `pos` `ordered`, so a deck spawned from the
+card keeps it; the order tag is `stable`, no spawn parameter. A spawned deck
+that's still live is re-entered as-is, so a switch shows in the next one.
 
 An entry is `name: values` or `name: { contents, tags }`; values take any shape
 a single `[]` may return. The source names and flags each tag: nothing is
-inherited from its own `tag:flags`, whose flags only place it in a resolution
-tier (`freeze`, `computed`). Each generated tag is a field like any other:
+inherited from its own `tag:flags` unless the source reads them — it's given
+them, as `ssUI` uses them — and the flags place it in a resolution tier
+(`freeze`, `computed`). Each generated tag is a field like any other:
 `fields.<name>`, ⏩, tag clicks, spawning.
 
 A generated tag flagged `computed` is re-derived on ⏩ and tag clicks: the
@@ -480,7 +487,7 @@ back-compat alias for the same map.)
 | `freeze` | resolves first and is **not re-executed** on re-roll — the prior value is reused |
 | `computed` | resolves last, sees every other field; on ⏩ it is **re-derived**, not rotated |
 | `nonrotated` | held still by ⏩ but re-rolled by 🔄; clicking its own tag still rotates it |
-| `deps-<tag>` | on a `computed` field: ⏩, tag clicks and edits re-derive it only when field `<tag>` changed or was itself re-derived; `deps-random` re-derives it every time, and with it every field that depends on it. With no `deps-` flags it re-derives every time. On a tag from a multi-tag source that is *not* `computed`, it makes the tag regenerate from the source when `<tag>` changed — `ExRootMotions` rebuilds its clickable `eq` when you click size — and otherwise rotate as usual |
+| `deps-<tag>` | on a `computed` field: ⏩, tag clicks and edits re-derive it only when field `<tag>` changed or was itself re-derived; `deps-random` re-derives it every time, and with it every field that depends on it. With no `deps-` flags it re-derives every time. On a tag from a multi-tag source that is *not* `computed`, it makes the tag regenerate from the source — values and flags — when `<tag>` changed — `ExRootMotions` rebuilds its clickable `eq` when you click size — and otherwise rotate as usual |
 | `hide` | renders nothing, but still exists — feeds sheet/tones/image and stays re-rollable |
 | `covered` / `covered-xyz` | prints `[name]` (or `[xyz]`) instead of the value — which still feeds sheet/tones/image and stays re-rollable |
 | `inline` | `<span>` instead of `<div>` — stays on the same visual line |

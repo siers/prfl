@@ -328,14 +328,16 @@ function cardOrigin(contents: string, key: string | null = null): string {
   return LineKeyPattern.test(contents) ? contents : `${key ?? hashKey(contents)}: ${contents}`
 }
 
-function executeCommand(command: string, context: Context, where: string, extra: Record<string, any> = {}): any {
+// `own` is the tag and flags written on the command's own `[]`, for a
+// multi-tag source to name and flag its tags by.
+function executeCommand(command: string, context: Context, where: string, extra: Record<string, any> = {}, own: Pick<Interpolate, 'tag' | 'tags'> = { tag: null, tags: null }): any {
   const memory = context.get('memory') as Memory
   const additionalContext = {
     memory,
     evalItem: context.get('evalItem'),
   }
-  // `rootMotions()` & co. get this line's `fields` and `rotating`.
-  const ctx: Utils.FieldSourceContext = { fields: extra.fields ?? {}, rotating: extra.rotating ?? false }
+  // `rootMotions()` & co. get this line's `fields` and `rotating`, and the `[]`'s own tag.
+  const ctx: Utils.FieldSourceContext = { fields: extra.fields ?? {}, rotating: extra.rotating ?? false, tag: own.tag, tags: own.tags ?? [] }
   const sources = _.mapValues(Utils.fieldSources, (f: (ctx: Utils.FieldSourceContext, ...args: any[]) => GeneratedTag[]) =>
     (...args: any[]) => f(ctx, ...args))
   const fullContext = { ...Utils, ...randomizeLangUtils(context, memory), ...additionalContext, ...sources, ...extra }
@@ -390,7 +392,7 @@ function evalInterpolate(
     // `computed` fields, evaluated last, thus see every default/frozen field.
     const fields = fieldsContext([...frozen, ...ss])
     const extra = { fields, frozen: fields, rotating: false }
-    const substOut: any = executeCommand(i.command, context, where, extra)
+    const substOut: any = executeCommand(i.command, context, where, extra, i)
     if (substOut?.kind === 'error') return [errorLine(`error: failed to compile: ${substOut}`), ss]
 
     // Several tags: an empty result falls through to an empty tag named by the source.
@@ -604,9 +606,9 @@ export function rotateInterpolableLine(l_: RenderLine, tag: string | null = null
 // non-computed `fields` and with `rotating` set. Returns its raw output, or
 // null if the command is missing or errors — the caller then keeps the old
 // values.
-function rerunForRotation(command: string | undefined, fields: Record<string, InterpolateSubstT>, context: Context, where: string): unknown {
-  if (command === undefined) return null
-  const out: any = executeCommand(command, context, where, { fields, frozen: fields, rotating: true })
+function rerunForRotation(interpol: Interpolate | undefined, fields: Record<string, InterpolateSubstT>, context: Context, where: string): unknown {
+  if (interpol === undefined) return null
+  const out: any = executeCommand(interpol.command, context, where, { fields, frozen: fields, rotating: true }, interpol)
   return out?.kind === 'error' ? null : out
 }
 
@@ -624,8 +626,8 @@ function rerunForRotation(command: string | undefined, fields: Record<string, In
 // `previous` or was itself re-derived; `deps-random` always re-derives. One left
 // alone keeps its values, and later fields read those.
 // A tag from a multi-tag source that is not `computed` but has `deps-` flags is
-// regenerated the same way — it takes the source's new values when a field it
-// names changed — and otherwise keeps the values its rotation gave it.
+// regenerated the same way — it takes the source's new values and flags when a
+// field it names changed — and otherwise keeps the values its rotation gave it.
 function refreshComputedSubstitutions(l: RenderLine, source: NonNullable<RenderLine['source']>, previous: Substitution[], substitutions: Substitution[], mem: Memory): RenderLine {
   const context = initContext(mem)
   const byMarker = new Map((source.interpols || []).map(i => [i.marker, i]))
@@ -635,15 +637,15 @@ function refreshComputedSubstitutions(l: RenderLine, source: NonNullable<RenderL
   // origin marker -> tag name -> the values the re-run source gave it. A
   // source re-runs once, against the fields as they stand at its first tag.
   const regenerate = _.memoize((origin: string) => new Map(
-    (toGeneratedTags(rerunForRotation(byMarker.get(origin)?.command, { ...fields }, context, where)) || []).map(g => [g.tag, g.contents]),
+    (toGeneratedTags(rerunForRotation(byMarker.get(origin), { ...fields }, context, where)) || []).map(g => [g.tag, g]),
   ))
 
   const rederive = (s: Substitution): Substitution => {
     if (s.origin !== undefined) {
-      const contents = regenerate(s.origin).get(s.tag ?? '')
-      return contents ? { ...s, contents } : s
+      const g = regenerate(s.origin).get(s.tag ?? '')
+      return g ? { ...s, contents: g.contents, tags: g.tags } : s
     }
-    const out = rerunForRotation(byMarker.get(s.marker)?.command, { ...fields }, context, where)
+    const out = rerunForRotation(byMarker.get(s.marker), { ...fields }, context, where)
     return out === null ? s : { ...s, contents: toInterpolateSubst(out) }
   }
 
