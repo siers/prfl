@@ -10,7 +10,7 @@ const card = (args = '') => evalContents(`Keys: [keyChoice(${args})]`)[0]
 
 const majors = 'A Ab B Bb C C# Cb D Db E Eb F F# G Gb'
 const minors = 'A#m Abm Am Bbm Bm C#m Cm D#m Dm Ebm Em F#m Fm G#m Gm'
-const rmTags = ['mode', 'size', 'dir', 'drawnDir', 'start', 'eqOrder', 'eq']
+const rmTags = ['mode', 'size', 'dir', 'seed', 'eqOrder', 'eq', 'eqFrom']
 
 // which key set a list is, or `rm` for a RootMotions chain
 const shape = (f: Record<string, string[]>) => {
@@ -38,7 +38,7 @@ describe('keyChoice', () => {
 
   test('every tag but k is rebuilt by a click on k', () => {
     const tags = (card().source?.substitutions || []).map(s => `${s.tag}:${(s.tags || []).includes('deps-k')}`)
-    expect(tags).toStrictEqual(['k:false', 'mode:true', 'size:true', 'dir:true', 'drawnDir:true', 'start:true', 'eqOrder:true', 'eq:true', 'br:true', 'keys:true'])
+    expect(tags).toStrictEqual(['k:false', 'mode:true', 'size:true', 'dir:true', 'seed:true', 'eqOrder:true', 'eq:true', 'eqFrom:true', 'br:true', 'keys:true'])
   })
 
   test('clicking k walks the choices, round and back, each consistent', () => {
@@ -56,7 +56,7 @@ describe('keyChoice', () => {
   test('under kRm the RootMotions clicks work as on their own card; ⏩ steps the keys under any choice', () => {
     for (let i = 0; i < 20; i++) {
       let line = card(`'kRm'`)
-      for (const tag of ['mode', 'size', 'dir', 'eq', 'keys', null, 'eqOrder']) {
+      for (const tag of ['mode', 'size', 'dir', 'seed', 'eq', 'keys', null, 'eqOrder']) {
         line = rotateInterpolableLine(line, tag)
         expect(shape(fields(line))).toBe('rm')
       }

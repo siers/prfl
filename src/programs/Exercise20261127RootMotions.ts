@@ -1,24 +1,27 @@
+import _ from 'lodash'
 import { modulateModalKeySemi, parseModalKey, pitchClass, renderModalKey } from '../lib/ToneLib'
 import type { Fields, TagGen } from './Exercise20261013Scales3oc'
 import type { GeneratedTag } from './RandomizeLangTypes'
-import { arrayRotate, pickRotation, range, s, shuffle, ss } from './RandomizeLangUtils'
+import { arrayRotate, pickRotation, range, s, shuffle } from './RandomizeLangUtils'
 
 // The RootMotions card: a mode (maj, the default, or min), the size of the root motion (rm2m … rm4#) and its
-// direction, each held still by ⏩ and changed by a click, and the keys: a
-// chain from a random root, moving by that interval in that direction, until
-// it is back at its start.
+// direction, each held still by ⏩ and changed by a click, a seed, and the keys:
+// a chain from a root, moving by that interval in that direction, until it is
+// back at its start.
+// The seed is one of seed1 … seed20, held still by ⏩; clicking it moves to the
+// next. It stands for the random choices: what dirRand means and the class, both
+// per size, and the root within the class.
 // The direction is dirRand (the default), dirUp or dirDown; dirRand is up or
-// down, drawn with the card and kept by the chain until 🔄 draws again.
+// down, as the seed and the size say.
 // The size splits the twelve roots into equivalence classes, one chain each,
 // named by opaque ids eq1 … eqN, fixed per class: eq1 is the one holding C.
 // `eq` offers the ids as options, in `eqOrder` — eqRand shuffled (the default),
-// eqFw a semitone up, eqBw a semitone down — from a random one: clicking it moves to the
-// next class. Clicking size or eqOrder rebuilds the options, keeping the
-// current class when the new size has it. The keys are the class's chain:
-// ⏩ or a click on them moves it on by one key, round the class. Clicking mode,
-// size, dir or eq rebuilds them — `eq` picks the class, hidden `start` the
-// root within it and `drawnDir` what dirRand means — from the same key when
-// the new chain has it. 🔄 draws everything fresh.
+// eqFw a semitone up, eqBw a semitone down — from the class the seed and the
+// size pick: clicking it moves to the next class. Clicking size, eqOrder or the
+// seed rebuilds the options. The keys are the class's chain: ⏩ or a click on
+// them moves it on by one key, round the class. Clicking mode, size, dir, eq or
+// the seed rebuilds them from the same key when the new chain has it, else from
+// the root the seed picks. 🔄 draws everything fresh.
 // The keys go on a line of their own, after a `br`.
 // `RootMotions: #buttons #br [rootMotions()]` (or `ExRootMotions.tags(fields, rotating)`)
 
@@ -40,6 +43,23 @@ const gcd = (a: number, b: number): number => b === 0 ? a : gcd(b, a % b)
 
 const classCount = (size: string): number => gcd(12, semisOf(size))
 
+export const seeds = range(1, 20).map(i => `seed${i}`)
+
+// a number in 0 … n-1 that the seed and `salt` fix: the seed's place in an
+// order of the seeds that `salt` shuffles, modulo n, so each number gets every
+// n-th seed, and different salts pick unrelated ones
+export function seeded(seed: string, salt: string, n: number): number {
+  const hash = (s: string) => {
+    let h = 2166136261
+    for (const c of `${s}/${salt}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619)
+    return Math.imul(h ^ (h >>> 15), 2246822507) >>> 0
+  }
+  return _.sortBy(seeds, hash).indexOf(seed) % n
+}
+
+// the class id the seed picks for the size
+export const seededEq = (seed: string, size: string): string => `eq${seeded(seed, size, classCount(size)) + 1}`
+
 // the class ids in `eqOrder`, from `current` if the size has it, else from a
 // random one: rm3m eqFw = eq1 eq2 eq3, eq2 eq3 eq1 or eq3 eq1 eq2
 export function eqOptions(size: string, eqOrder: string, current?: string): string[] {
@@ -51,29 +71,33 @@ export function eqOptions(size: string, eqOrder: string, current?: string): stri
 }
 
 // the chain of class `eq` (its roots' semitones above C, modulo the class
-// count, plus one), from the root `start` picks in it, or from the key on the
+// count, plus one), from the root the seed picks in it, or from the key on the
 // same piano key as the current `keys` when it has one:
-// rm3m dirUp, eq2, start 0 = Db E G Bb; with keys E… = E G Bb Db
-export function keysOf({ mode, size, dir, drawnDir, start, eq, keys: current }: Fields): string[] {
+// rm3m dirUp eq2 = Db E G Bb, E G Bb Db or …; with keys E… = E G Bb Db
+export function keysOf({ mode, size, dir, seed, eq, keys: current }: Fields): string[] {
   const count = classCount(size[0])
   const id = (Number(eq[0].slice('eq'.length)) - 1) % count
-  const root = id + count * Math.floor(Number(start[0]) / count)
+  const root = id + count * seeded(seed[0], 'start', 12 / count)
   const c = parseModalKey(mode[0] === 'min' ? 'Cm' : 'C')!
-  const direction = dir[0] === 'dirRand' ? drawnDir[0] : dir[0]
+  const direction = dir[0] === 'dirRand' ? (seeded(seed[0], `dir ${size[0]}`, 2) ? 'dirDown' : 'dirUp') : dir[0]
   const keys = chain(renderModalKey(modulateModalKeySemi(c, root)[0]), (direction === 'dirDown' ? -1 : 1) * semisOf(size[0]))
   const on = current?.[0] && parseModalKey(current[0])
   const at = on ? keys.findIndex(k => pitchClass(parseModalKey(k)!.root) === pitchClass(on.root)) : -1
   return at === -1 ? keys : arrayRotate(keys, at)
 }
 
+const eqFromOf = (size: string[], eqOrder: string[], seed: string[]) => `${seed[0]} ${size[0]} ${eqOrder[0]}`
+
 const gens = {
   mode: () => s(`maj min`),
   size: () => shuffle(sizes.map(([size]) => size)),
   dir: () => s(`dirRand dirUp dirDown`),
-  drawnDir: () => ss(`dirUp dirDown`),
-  start: () => shuffle(range(0, 11)),
+  seed: () => shuffle(seeds),
   eqOrder: () => s(`eqRand eqFw eqBw`),
-  eq: ({ size, eqOrder, eq }) => eqOptions(size[0], eqOrder[0], eq?.[0]),
+  // kept as rotated while the seed, size and eqOrder it was drawn for stand
+  eq: ({ size, eqOrder, seed, eq, eqFrom }) =>
+    eq?.length && eqFrom?.[0] === eqFromOf(size, eqOrder, seed) ? eq : eqOptions(size[0], eqOrder[0], seededEq(seed[0], size[0])),
+  eqFrom: ({ size, eqOrder, seed }) => [eqFromOf(size, eqOrder, seed)],
   br: () => [''],
   keys: keysOf,
 } satisfies Record<string, TagGen>
@@ -82,12 +106,12 @@ const specs = [
   ['mode', 'stable:nonrotated:show-1:inline'],
   ['size', 'stable:nonrotated:show-1:inline'],
   ['dir', 'stable:nonrotated:show-1:inline'],
-  ['drawnDir', 'stable:nonrotated:hide'],
-  ['start', 'stable:nonrotated:hide'],
+  ['seed', 'stable:nonrotated:show-1:inline'],
   ['eqOrder', 'stable:nonrotated:show-1:inline'],
-  ['eq', 'stable:nonrotated:show-1:inline:deps-size:deps-eqOrder'],
+  ['eq', 'stable:nonrotated:show-1:inline:deps-size:deps-eqOrder:deps-seed'],
+  ['eqFrom', 'stable:nonrotated:hide:deps-size:deps-eqOrder:deps-seed'],
   ['br', 'stable:nonrotated'],
-  ['keys', 'show-16:inline:deps-mode:deps-size:deps-dir:deps-eq'],
+  ['keys', 'show-16:inline:deps-mode:deps-size:deps-dir:deps-eq:deps-seed'],
 ] as const
 
 // A 🔄 rolls every tag fresh; a rotation (`rotating`) keeps the current values

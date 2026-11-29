@@ -1,8 +1,9 @@
+import _ from 'lodash'
 import { describe, expect, test } from 'vitest'
 import { evalContents, rotateInterpolableLine } from './RandomizeLang'
 import type { RenderLine } from './RandomizeLangTypes'
 import { parseModalKey, pitchClass } from '../lib/ToneLib'
-import { chain, eqOptions, keysOf, sizes, tags } from './Exercise20261127RootMotions'
+import { chain, eqOptions, keysOf, seeded, seededEq, seeds, sizes, tags } from './Exercise20261127RootMotions'
 
 const fields = (line: RenderLine): Record<string, string[]> =>
   Object.fromEntries((line.source?.substitutions || []).map(s => [s.tag ?? '', s.contents]))
@@ -54,38 +55,55 @@ describe('RootMotions', () => {
     }
   })
 
-  test('keysOf: the class from eq, its root from start, or from the current key', () => {
-    const keys = (mode: string, size: string, dir: string, eq: string, start: string, current = '', drawnDir = 'dirUp') =>
-      `${mode} ${size} ${dir} ${eq} start ${start}${current ? ` at ${current}` : ''}: ` +
-      keysOf({ mode: [mode], size: [size], dir: [dir], drawnDir: [drawnDir], eq: [eq], start: [start], ...(current ? { keys: [current] } : {}) }).join(' ')
+  test('keysOf: the class from eq, its root and dirRand from the seed, or from the current key', () => {
+    const seedFor = (pred: (seed: string) => boolean) => seeds.find(pred)!
+    const up = seedFor(s => seeded(s, 'dir rm3m', 2) === 0)
+    const down = seedFor(s => seeded(s, 'dir rm3m', 2) === 1)
+    const rm3m0 = seedFor(s => seeded(s, 'start', 4) === 0)
+    const rm3m2 = seedFor(s => seeded(s, 'start', 4) === 2)
+    const keys = (mode: string, size: string, dir: string, eq: string, seed: string, current = '') =>
+      `${mode} ${size} ${dir} ${eq}${current ? ` at ${current}` : ''}: ` +
+      keysOf({ mode: [mode], size: [size], dir: [dir], eq: [eq], seed: [seed], ...(current ? { keys: [current] } : {}) }).join(' ')
 
     expect([
-      keys('maj', 'rm3m', 'dirUp', 'eq1', '0'),
-      keys('maj', 'rm3m', 'dirUp', 'eq1', '0', 'Eb'),
-      keys('maj', 'rm3m', 'dirUp', 'eq1', '0', 'D#m'),
-      keys('maj', 'rm3m', 'dirUp', 'eq1', '0', 'E'),
-      keys('maj', 'rm3m', 'dirUp', 'eq2', '0', 'E'),
-      keys('maj', 'rm3m', 'dirUp', 'eq3', '7'),
-      keys('min', 'rm3m', 'dirUp', 'eq1', '0', 'Eb'),
-      keys('maj', 'rm4', 'dirDown', 'eq1', '2'),
-      keys('min', 'rm3M', 'dirDown', 'eq2', '9'),
-      keys('maj', 'rm3m', 'dirRand', 'eq1', '0', '', 'dirUp'),
-      keys('maj', 'rm3m', 'dirRand', 'eq1', '0', '', 'dirDown'),
-      keys('maj', 'rm4', 'dirUp', 'eq3', '0'),
+      keys('maj', 'rm3m', 'dirUp', 'eq1', rm3m0),
+      keys('maj', 'rm3m', 'dirUp', 'eq1', rm3m0, 'Eb'),
+      keys('maj', 'rm3m', 'dirUp', 'eq1', rm3m0, 'D#m'),
+      keys('maj', 'rm3m', 'dirUp', 'eq1', rm3m0, 'E'),
+      keys('maj', 'rm3m', 'dirUp', 'eq2', rm3m0, 'E'),
+      keys('maj', 'rm3m', 'dirUp', 'eq3', rm3m2),
+      keys('min', 'rm3m', 'dirUp', 'eq1', rm3m0, 'Eb'),
+      keys('maj', 'rm4', 'dirDown', 'eq1', rm3m0, 'D'),
+      keys('min', 'rm3M', 'dirDown', 'eq2', rm3m0, 'Am'),
+      keys('maj', 'rm3m', 'dirRand', 'eq1', up, 'C'),
+      keys('maj', 'rm3m', 'dirRand', 'eq1', down, 'C'),
+      keys('maj', 'rm4', 'dirUp', 'eq3', rm3m0, 'C'),
     ].join('\n')).toBe([
-      'maj rm3m dirUp eq1 start 0: C Eb F# A',
-      'maj rm3m dirUp eq1 start 0 at Eb: Eb F# A C',
-      'maj rm3m dirUp eq1 start 0 at D#m: Eb F# A C',
-      'maj rm3m dirUp eq1 start 0 at E: C Eb F# A',
-      'maj rm3m dirUp eq2 start 0 at E: E G Bb Db',
-      'maj rm3m dirUp eq3 start 7: Ab B D F',
-      'min rm3m dirUp eq1 start 0 at Eb: D#m F#m Am Cm',
-      'maj rm4 dirDown eq1 start 2: D A E B F# Db Ab Eb Bb F C G',
-      'min rm3M dirDown eq2 start 9: Am Fm C#m',
-      'maj rm3m dirRand eq1 start 0: C Eb F# A',
-      'maj rm3m dirRand eq1 start 0: C A F# Eb',
-      'maj rm4 dirUp eq3 start 0: C F Bb Eb Ab Db F# B E A D G',
+      'maj rm3m dirUp eq1: C Eb F# A',
+      'maj rm3m dirUp eq1 at Eb: Eb F# A C',
+      'maj rm3m dirUp eq1 at D#m: Eb F# A C',
+      'maj rm3m dirUp eq1 at E: C Eb F# A',
+      'maj rm3m dirUp eq2 at E: E G Bb Db',
+      'maj rm3m dirUp eq3: Ab B D F',
+      'min rm3m dirUp eq1 at Eb: D#m F#m Am Cm',
+      'maj rm4 dirDown eq1 at D: D A E B F# Db Ab Eb Bb F C G',
+      'min rm3M dirDown eq2 at Am: Am Fm C#m',
+      'maj rm3m dirRand eq1 at C: C Eb F# A',
+      'maj rm3m dirRand eq1 at C: C A F# Eb',
+      'maj rm4 dirUp eq3 at C: C F Bb Eb Ab Db F# B E A D G',
     ].join('\n'))
+  })
+
+  test('the seed picks the class and dirRand per size, each for half or a class\'s share of the seeds', () => {
+    for (const [size] of sizes) {
+      const count = { rm2m: 1, rm2M: 2, rm3m: 3, rm3M: 4, rm4: 1, 'rm4#': 6 }[size]!
+      const picked = _.countBy(seeds, s => seededEq(s, size))
+      expect(Object.keys(picked).sort()).toStrictEqual(Array.from({ length: count }, (_, j) => `eq${j + 1}`).sort())
+      expect(Object.values(picked).every(n => Math.abs(n - 20 / count) < 1)).toBe(true)
+      expect(_.countBy(seeds, s => seeded(s, `dir ${size}`, 2))).toStrictEqual({ 0: 10, 1: 10 })
+    }
+    // a new size draws the direction anew
+    expect(seeds.some(s => seeded(s, 'dir rm3m', 2) !== seeded(s, 'dir rm4', 2))).toBe(true)
   })
 
   test('a fresh card starts on maj, dirRand and eqRand; clicks cycle on from there', () => {
@@ -98,7 +116,7 @@ describe('RootMotions', () => {
       const line = evalContents(`RootMotions: ${src}`)[0]
       const before = fields(line)
       const after = fields(rotateInterpolableLine(line))
-      expect(Object.keys(before)).toStrictEqual(['mode', 'size', 'dir', 'drawnDir', 'start', 'eqOrder', 'eq', 'br', 'keys'])
+      expect(Object.keys(before)).toStrictEqual(['mode', 'size', 'dir', 'seed', 'eqOrder', 'eq', 'eqFrom', 'br', 'keys'])
       expect(after.keys).toStrictEqual([...before.keys.slice(1), before.keys[0]])
     }
   })
@@ -108,12 +126,12 @@ describe('RootMotions', () => {
       'mode:stable:nonrotated:show-1:inline',
       'size:stable:nonrotated:show-1:inline',
       'dir:stable:nonrotated:show-1:inline',
-      'drawnDir:stable:nonrotated:hide',
-      'start:stable:nonrotated:hide',
+      'seed:stable:nonrotated:show-1:inline',
       'eqOrder:stable:nonrotated:show-1:inline',
-      'eq:stable:nonrotated:show-1:inline:deps-size:deps-eqOrder',
+      'eq:stable:nonrotated:show-1:inline:deps-size:deps-eqOrder:deps-seed',
+      'eqFrom:stable:nonrotated:hide:deps-size:deps-eqOrder:deps-seed',
       'br:stable:nonrotated',
-      'keys:show-16:inline:deps-mode:deps-size:deps-dir:deps-eq',
+      'keys:show-16:inline:deps-mode:deps-size:deps-dir:deps-eq:deps-seed',
     ])
   })
 
@@ -124,7 +142,7 @@ describe('RootMotions', () => {
       const before = fields(line)
       line = rotateInterpolableLine(line)
       const after = fields(line)
-      for (const tag of ['mode', 'size', 'dir', 'drawnDir', 'start', 'eqOrder', 'eq'])
+      for (const tag of ['mode', 'size', 'dir', 'seed', 'eqOrder', 'eq'])
         expect(after[tag]).toStrictEqual(first[tag])
       expect(after.keys).toStrictEqual([...before.keys.slice(1), before.keys[0]])
     }
@@ -137,17 +155,18 @@ describe('RootMotions', () => {
     expect(rotations('eq1 eq2 eq3')).toContain(eqOptions('rm3m', 'eqFw', 'eq5').join(' '))
   })
 
-  test('clicking size or eqOrder rebuilds eq for them, keeping the class it can', () => {
+  test('clicking size, eqOrder or the seed rebuilds eq from the class the seed and size pick', () => {
     for (let i = 0; i < 30; i++) {
       let line = card()
-      for (const tag of ['size', 'eqOrder', 'size', 'size', 'eq', 'eqOrder', 'size']) {
+      for (const tag of ['size', 'eqOrder', 'seed', 'size', 'eq', 'seed', 'eqOrder', 'size']) {
         const before = fields(line)
         line = rotateInterpolableLine(line, tag)
         const f = fields(line)
         const count = { rm2m: 1, rm2M: 2, rm3m: 3, rm3M: 4, rm4: 1, 'rm4#': 6 }[f.size[0]]!
         expect([...f.eq].sort()).toStrictEqual(Array.from({ length: count }, (_, j) => `eq${j + 1}`).sort())
-        if (tag !== 'eq' && Number(before.eq[0].slice(2)) <= count) expect(f.eq[0]).toBe(before.eq[0])
-        expect(f.keys).toStrictEqual(keysOf(f))
+        if (tag === 'seed') expect(f.seed).toStrictEqual([...before.seed.slice(1), before.seed[0]])
+        if (tag !== 'eq') expect(f.eq[0]).toBe(seededEq(f.seed[0], f.size[0]))
+        expect(f.keys).toStrictEqual(keysOf({ ...f, keys: before.keys }))
       }
     }
   })
@@ -163,7 +182,7 @@ describe('RootMotions', () => {
   test('clicking eq moves to the next class; mode, size, dir rebuild the keys from the same key', () => {
     for (let i = 0; i < 30; i++) {
       let line = rotateInterpolableLine(card())
-      for (const tag of ['eq', 'mode', 'keys', 'dir', 'dir', 'size', 'eq', 'eqOrder', 'mode']) {
+      for (const tag of ['eq', 'mode', 'keys', 'dir', 'seed', 'dir', 'size', 'eq', 'eqOrder', 'mode']) {
         const before = fields(line)
         line = rotateInterpolableLine(line, tag)
         const f = fields(line)
