@@ -161,6 +161,7 @@ CPEBachSolfeggio
 TchaikovskyAlbumYoungNr1: Morning prayer
 TchaikovskyAlbumYoungNr7: Sick doll
 ChopinPreludesNr6 
+# MozartSonataFacile: until repetition
 # Warmups
 -=- RhythmicalChains
 OffsetsInto8SubDiv: [ss(`1 2 3 4 5 6 7`)]:show-1
