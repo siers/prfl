@@ -442,6 +442,7 @@ describe('block subdecks', () => {
     expect(orders('w: #unscheduled:show-2')).toStrictEqual([['order', ['unscheduled', 'scheduled', 'shuffled'], ['show-2']]])
     expect(orders('w: #unscheduleNew')).toStrictEqual([['order', ['unscheduleNew', 'scheduled', 'unscheduled'], ['show-1']]])
     expect(orders('w: #byReviews')).toStrictEqual([['order', ['byReviews', 'scheduled', 'unscheduled'], ['show-1']]])
+    expect(orders('w: #typingSchedule')).toStrictEqual([['order', ['typingSchedule', 'scheduled', 'unscheduled'], ['show-1']]])
   })
 
   test("a header's order overrides the marker", () => {
@@ -472,6 +473,45 @@ describe('block subdecks', () => {
     })]])
 
     expect(withoutJitter(() => deckS('-=- w: #byReviews\nA\nB\nC\nD\nE\nF\nG', 'w', memory))).toStrictEqual(['A', 'E', 'D', 'C', 'F', 'G', 'B'])
+  })
+
+  test('#typingSchedule: never-reviewed first, in block order; then reviews since the last, weighted by slowness', () => {
+    const typed = (wpm, ...times) => times.map(time => ({ time, length: 30000, accepted: true, wpm }))
+    // The texts' means are 40, 100, 100, 100 and 300: the median is 100.
+    const memory = new Map([['cards', legacyCards({
+      // 9 reviews since, weight 1 (no typed runs): 9
+      F: { reviewed: 5, reviews: [{ time: 5, length: 30000, accepted: true }] },
+      // 3 since; speed (5 × 40 + 7 × 100) / 12 = 75, weight (100/75)^3 = 2.37: 7.1
+      B: { reviewed: 22, reviews: typed(40, 1, 2, 3, 4, 22) },
+      // 4 since, weight 1: 4
+      C: { reviewed: 20, reviews: typed(100, 20) },
+      // 1 since, weight 1: 1
+      G: { reviewed: 27, reviews: typed(100, 27) },
+      // 2 since; speed (5 × 300 + 7 × 100) / 12 = 183, weight 0.16, capped at 1/3: 0.67
+      E: { reviewed: 25, reviews: typed(300, 6, 7, 8, 9, 25) },
+      // none since: 0
+      D: { reviewed: 30, reviews: typed(100, 30) },
+    })]])
+
+    expect(deckS('-=- w: #typingSchedule\nA\nB\nC\nD\nE\nF\nG\nH', 'w', memory)).toStrictEqual(['A', 'H', 'F', 'B', 'C', 'G', 'E', 'D'])
+  })
+
+  test('#typingSchedule without typed runs goes least-recently-reviewed first', () => {
+    const memory = new Map([['cards', legacyCards({ A: { reviewed: 3 }, B: { reviewed: 1 }, C: { reviewed: 2 } })]])
+
+    expect(deckS('-=- w: #typingSchedule\nA\nB\nC', 'w', memory)).toStrictEqual(['B', 'C', 'A'])
+  })
+
+  test('#typingSchedule keeps an FSRS card waiting until it is due, however slow and stale', () => {
+    const now = Date.now()
+    const typed = (wpm, time) => ({ reviewed: time, reviews: [{ time, length: 30000, accepted: true, wpm }] })
+    const memory = new Map([['cards', legacyCards({
+      A: { ...typed(50, now - 3 * 60000), fsrs: now - 3 * 60000 },
+      B: typed(100, now - 2 * 60000),
+      C: typed(100, now - 60000),
+    })]])
+
+    expect(deckS('-=- w: #typingSchedule\nA\nB\nC', 'w', memory)).toStrictEqual(['B', 'C', 'A'])
   })
 
   test('name:: moves a line to the end of the block written as name, in file order', () => {

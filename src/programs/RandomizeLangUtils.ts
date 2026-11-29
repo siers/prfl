@@ -245,6 +245,18 @@ export function power<A>(a: A[]): A[][] {
 // The default: only the first third of the list is ever picked.
 export const DEFAULT_SHUFFLE_FACTOR = 100 / 3
 
+// `#typingSchedule` (pickTasksByTyping). In the production typing data of
+// 2026-11-30 a text's runs spread by 8 wpm, the texts' true speeds by 3: a
+// text's own mean outweighs the block median only after about 7 runs.
+export const TYPING_PRIOR_RUNS = 7
+export const TYPING_EXPONENT = 3
+
+function median_(xs: number[]): number {
+  const s = _.sortBy(xs)
+  const mid = s.length >> 1
+  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2
+}
+
 // Picks from the first `shuffleFactor`% of `as`, weight falling off linearly
 // from the head. A factor too small to reach past the head (e.g. 0)
 // degenerates to always picking the head.
@@ -780,8 +792,10 @@ export function metro(base: number, diff: number): string[] {
 
 export function randomizeLangUtils(context: Map<string, any>, memory: Map<string, any>) {
   // Note: uses memory. FSRS cards go by their due date instead: the due ones
-  // first, most overdue first, the waiting ones last.
-  function pickTasksStateless<A extends RenderLine>(items: A[], shuffleFactor?: number): A[] {
+  // first, most overdue first, the waiting ones last. The other cards go
+  // between them, least-recently-reviewed first, jittered — or as `unscheduled`
+  // orders them.
+  function pickTasksStateless<A extends RenderLine>(items: A[], shuffleFactor?: number, unscheduled?: (as: A[]) => A[]): A[] {
     if (items.length == 0) return []
 
     const cards = cardMemory(memory)
@@ -794,7 +808,7 @@ export function randomizeLangUtils(context: Map<string, any>, memory: Map<string
     const [done, rest] = _.partition(notBehind, item => met.get(item) != null)
 
     const dues = new Map(rest.map(item => [item, fsrsDue(cards[item.key || ''])]))
-    const [fsrsItems, unscheduled] = _.partition(rest, item => dues.get(item) != null)
+    const [fsrsItems, others] = _.partition(rest, item => dues.get(item) != null)
     const [due, waiting] = _.partition(_.sortBy(fsrsItems, item => dues.get(item)), item => dues.get(item)! <= now)
 
     const byReviewed = (as: A[]) => _.sortBy(as, item => {
@@ -803,7 +817,7 @@ export function randomizeLangUtils(context: Map<string, any>, memory: Map<string
       return (cards[item.key || '']?.reviewed || -otherwiseOrder)
     })
 
-    return [..._.sortBy(behind, item => met.get(item)), ...due, ...jitter(byReviewed(unscheduled), shuffleFactor), ...waiting, ...byReviewed(done)]
+    return [..._.sortBy(behind, item => met.get(item)), ...due, ...(unscheduled ? unscheduled(others) : jitter(byReviewed(others), shuffleFactor)), ...waiting, ...byReviewed(done)]
   }
 
   // pickTasksStateless, but the never-reviewed items go first, as given.
@@ -826,6 +840,38 @@ export function randomizeLangUtils(context: Map<string, any>, memory: Map<string
     const tiers = _.groupBy(items, count)
     return _.sortBy(Object.keys(tiers).map(Number))
       .flatMap(n => n === 0 ? tiers[n] : pickTasksStateless(tiers[n]))
+  }
+
+  // Typing texts, the slow ones more often (docs/2026-11-09-typing-scheduler.md).
+  // The never-reviewed go first, in the given order; the rest are
+  // pickTasksStateless, its quota and FSRS cards placed as there, the others by
+  // score, highest first, the least-recently-reviewed first on a tie:
+  //   speed      the mean of all the line's typed runs, padded with
+  //              TYPING_PRIOR_RUNS runs at the median: the median of the
+  //              lines' own means
+  //   weight     (median / speed)^TYPING_EXPONENT, clamped to 1/3..3
+  //   staleness  the accepted reviews of these lines since this line's last
+  //   score      staleness × weight
+  // A line without typed runs weighs 1.
+  function pickTasksByTyping<A extends RenderLine>(items: A[]): A[] {
+    const cards = cardMemory(memory)
+    const card = (item: A) => cards[item.key || '']
+    const [fresh, reviewed] = _.partition(items, item => !card(item)?.reviewed)
+
+    const runs = new Map(reviewed.map(item => [item, (card(item)?.reviews || []).flatMap(r => r.accepted && r.wpm ? [r.wpm] : [])]))
+    const means = [...runs.values()].filter(ws => ws.length > 0).map(ws => _.mean(ws))
+    const median = means.length ? median_(means) : 0
+    const weight = (item: A) => {
+      const ws = runs.get(item)!
+      if (!ws.length || !median) return 1
+      const speed = (_.sum(ws) + TYPING_PRIOR_RUNS * median) / (ws.length + TYPING_PRIOR_RUNS)
+      return _.clamp((median / speed) ** TYPING_EXPONENT, 1 / 3, 3)
+    }
+
+    const accepted = reviewed.flatMap(item => (card(item)?.reviews || []).filter(r => r.accepted).map(r => r.time))
+    const score = (item: A) => accepted.filter(t => t > card(item)!.reviewed!).length * weight(item)
+
+    return [...fresh, ...pickTasksStateless(reviewed, undefined, as => _.orderBy(as, [score, item => card(item)!.reviewed], ['desc', 'asc']))]
   }
 
   // `f()`, kept in memory under `name`. An evaluation rolls it and stores it;
@@ -860,6 +906,7 @@ export function randomizeLangUtils(context: Map<string, any>, memory: Map<string
     if (order === 'shuffled' || order === 'unscheduled') return lines
     if (order === 'unscheduleNew') return pickTasksKeepNew(lines)
     if (order === 'byReviews') return pickTasksByReviews(lines)
+    if (order === 'typingSchedule') return pickTasksByTyping(lines)
     return pickTasksStateless(lines)
   }
 

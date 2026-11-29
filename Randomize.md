@@ -80,7 +80,7 @@ including the order. It's a key, so
 it fits a key list (`Scales, warmup*`) and takes a multiplier and `name::`. A block whose
 lines need a `prefix:` keeps a wrapper: `-=- Standards` → `{scheduleBlocks('St:StandardsT')}`.
 
-<a id="block-order"></a>**`#scheduled` / `#shuffled` / `#unscheduled` / `#unscheduleNew` / `#byReviews` set a block's order.** They're
+<a id="block-order"></a>**`#scheduled` / `#shuffled` / `#unscheduled` / `#unscheduleNew` / `#byReviews` / `#typingSchedule` set a block's order.** They're
 mutually exclusive, and on a header they override the marker:
 
 | Order | Lines | Subdeck / `name*` |
@@ -90,6 +90,7 @@ mutually exclusive, and on a header they override the marker:
 | `#unscheduled` | as written, even for `---` | as written |
 | `#unscheduleNew` | per marker | never-reviewed first, in block order; then least-recently-reviewed first |
 | `#byReviews` | per marker | strictly by accepted review count, fewest first: never-reviewed in block order, each other tier least-recently-reviewed first |
+| `#typingSchedule` | per marker | never-reviewed first, in block order; then by reviews of the block since each line's last, times a weight from its typing speed — slower texts come up more often, up to 3× a median one, faster ones down to ⅓ |
 
 Without one, a subdeck is scheduled and `block('name')` follows the marker —
 `block()` never schedule-sorts; `scheduleBlocks()` does. Each is shorthand for
@@ -98,7 +99,8 @@ an `order` field, the named value first: `#scheduled` is
 `` [s(`shuffled unscheduled scheduled`)]order ``, `#unscheduled` is
 `` [s(`unscheduled scheduled shuffled`)]order ``, `#unscheduleNew` is
 `` [s(`unscheduleNew scheduled unscheduled`)]order ``, `#byReviews` is
-`` [s(`byReviews scheduled unscheduled`)]order `` — the block follows the first
+`` [s(`byReviews scheduled unscheduled`)]order ``, `#typingSchedule` is
+`` [s(`typingSchedule scheduled unscheduled`)]order `` — the block follows the first
 value, and only that value shows (`show-1`, unless a `show` flag is given).
 Flags carry over (`#unscheduled:hide`). On the item pointing at a block
 (`warmup: #shuffled`) they decide that item's subdeck, over the header — rotate

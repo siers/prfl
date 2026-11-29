@@ -136,9 +136,12 @@ export type Item = Header | Line
 // `scheduled`, but the never-reviewed lines go first, in the block's order.
 // `byReviews` tiers them strictly by review count, fewest first: the
 // never-reviewed in the block's order, each other tier like `scheduled`.
+// `typingSchedule` brings the slower typing texts up more often: the
+// never-reviewed first, in the block's order, the rest by how long they've
+// waited, weighted by how slowly they're typed (see pickTasksByTyping).
 // Set by the `order` field (`#scheduled`, `#shuffled`, `#unscheduled`,
-// `#unscheduleNew`, `#byReviews`).
-export const BlockOrders = ['scheduled', 'shuffled', 'unscheduled', 'unscheduleNew', 'byReviews'] as const
+// `#unscheduleNew`, `#byReviews`, `#typingSchedule`).
+export const BlockOrders = ['scheduled', 'shuffled', 'unscheduled', 'unscheduleNew', 'byReviews', 'typingSchedule'] as const
 export type BlockOrder = typeof BlockOrders[number]
 
 // A line's `order` field by its current value, or null without one.
