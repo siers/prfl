@@ -162,7 +162,7 @@ export function noteToNatural(note: Note): Note {
 }
 
 export function enharmonics(semiTarget: number): Note[] {
-  const spectrum = uniqueNotes([...allNotesGenerated].map(normalize))
+  const spectrum = uniqueNotes(allNotes().map(normalize))
   const found = spectrum.filter(n => semi(n) % 12 == semiTarget % 12)
 
   // every spelling sounds semiTarget: B# of C5 is B#4
@@ -254,10 +254,12 @@ function uniqueNotes(n: Notes): Notes {
   return Object.values(uniq)
 }
 
-export const allNotesGenerated: Note[] = allNotes()
+// the notes of every major key, cached and frozen like keysMajor
+let allNotesCached: Notes | undefined
 
 export function allNotes(): Notes {
-  return keysMajor().flat()
+  allNotesCached ??= deepFreeze(keysMajor().flat())
+  return allNotesCached
 }
 
 export function normalizedNotesRendered(k: Notes): Set<string> {
@@ -315,10 +317,23 @@ function modulateFifth(key: Key, direction: number) {
   return keyRebase(modulated, rebase(modulated[0], c4))
 }
 
-export function keysMajor() {
-  return [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7].map(d => {
+// computed on first use, then kept frozen: modulateFifth is slow, and the keys
+// never change
+let keysMajorCached: Key[] | undefined
+
+export function keysMajor(): Key[] {
+  keysMajorCached ??= deepFreeze([0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7].map(d => {
     return modulateFifth(major(), d)
-  })
+  }))
+  return keysMajorCached
+}
+
+function deepFreeze<T>(x: T): T {
+  if (x !== null && typeof x === 'object' && !Object.isFrozen(x)) {
+    Object.values(x).forEach(deepFreeze)
+    Object.freeze(x)
+  }
+  return x
 }
 
 export function findMajor(tonic: Note): Key | undefined {
