@@ -2,20 +2,21 @@ import { describe, expect, test } from 'vitest'
 import _ from 'lodash'
 import { shiftsDistributed } from './Combinatorics.ts'
 import { findMajor, parseNote, renderN } from './ToneLib.ts'
-import { modeShiftsGen } from './ToneLibViolin.ts'
+import { modeShiftGen, modeShiftsGen } from './ToneLibViolin.ts'
 import { expectPlays } from './ToneLibViolinFingerizator.expect.ts'
-import { Fingering, modeFingeringGen, parseShiftPlan, renderShiftPlan, sketchesFingeringGen, sketchFingeringGen } from './ToneLibViolinFingerizator.ts'
+import { Fingering, firstFingerPlaced, modeFingeringGen, startPlaced, parseShiftPlan, renderShiftPlan, sketchesFingeringGen, sketchFingeringGen } from './ToneLibViolinFingerizator.ts'
 
 describe('ToneLibViolinFingerizator', () => {
   describe('the trace plays the three-octave scale up', () => {
     const modes = 'C G D A E B F# C# F Bb Eb Ab Db Gb Cb'.split(' ').flatMap(k =>
       _.range(3).flatMap(() => modeShiftsGen(findMajor(parseNote(k)!)!, 'dia', 0, 0)).filter(ms => ms.diatonicShifts >= 0))
 
+    // the random start finger can leave finger 1 no place, and then there is none
     test('from shiftsDistributed sketches', () => {
       modes.forEach(ms => {
         const sketches = shiftsDistributed(ms.diatonicShifts, '-1-2', '011222233333', ms.startString).slice(0, 10)
         const fingerings = sketchesFingeringGen(ms, sketches)
-        expect(fingerings.length).toBeGreaterThan(0)
+        expect(fingerings.length > 0).toBe(startPlaced(ms))
         fingerings.forEach(f => expectPlays(ms, f))
       })
     })
@@ -23,8 +24,8 @@ describe('ToneLibViolinFingerizator', () => {
     test('from an inventory', () => {
       modes.forEach(ms => {
         const fingering = modeFingeringGen(ms, '1-2-34', 'GDAE')
-        expect(fingering).not.toBeNull()
-        expectPlays(ms, fingering!)
+        expect(fingering != null).toBe(startPlaced(ms))
+        if (fingering) expectPlays(ms, fingering)
       })
     })
   })
@@ -93,12 +94,45 @@ describe('ToneLibViolinFingerizator', () => {
       expect(sketchFingeringGen(dIon, '2G-3A')).toBeNull()
     })
 
+    test('none when crossing where finger 1 has no place', () => {
+      // G# locrian from 1 starts on G#, G string, in position 0, where finger 1
+      // has a place; on the D string it would be on the open D, so the walk
+      // shifts on the G string before crossing
+      const gsLoc = modeShiftGen(findMajor(parseNote('a')!)!, 6, 'dia', 1, 4)
+      expect([renderN(gsLoc.root), gsLoc.startString, gsLoc.start, gsLoc.diatonicShifts]).toStrictEqual(['G#', 'G', 1, 6])
+      expect(sketchesFingeringGen(gsLoc, ['2D-2A-2E', '1G-2D-3E']).map(f => unlettered(f.plan))).toStrictEqual(['1G-2D-3E'])
+    })
+
     test('keeps the playable sketches in order, the stats running through them', () => {
       const fingerings = sketchesFingeringGen(gIon(), ['2G-3A', '5G', '3D-2E'])
       expect(fingerings.map(f => unlettered(f.plan))).toStrictEqual(['2G-3A', '3D-2E'])
       const fingers = fingerings.flatMap(f => parseShiftPlan(f.plan))
       expect(Object.fromEntries(fingerings.at(-1)!.stats)).toStrictEqual(
         _.mapValues(_.groupBy(fingers, sh => sh.size), shs => shs.map(sh => sh.finger)))
+    })
+  })
+
+  describe('a start leaving finger 1 no place', () => {
+    test('has no fingering', () => {
+      // C locrian from 3: B on the G string in position 0, finger 1 on the open G
+      const cLoc = modeShiftGen(findMajor(parseNote('c')!)!, 6, 'dia', 3, 4)
+      expect([renderN(cLoc.root), cLoc.startString, cLoc.start]).toStrictEqual(['B', 'G', 3])
+      expect(startPlaced(cLoc)).toBe(false)
+      expect(modeFingeringGen(cLoc, '1-2-3-4', 'GDAE')).toBeNull()
+    })
+  })
+
+  describe('firstFingerPlaced', () => {
+    test('in position 0 only where the key raises the open letter', () => {
+      const [cMaj, bMaj] = ['c', 'b'].map(k => findMajor(parseNote(k)!)!)
+      expect([
+        firstFingerPlaced('G', 1, cMaj),
+        firstFingerPlaced('G', 0, cMaj),
+        firstFingerPlaced('G', 0, bMaj),
+        firstFingerPlaced('D', 0, bMaj),
+        firstFingerPlaced('E', 0, bMaj),
+        firstFingerPlaced('G', -1, bMaj),
+      ]).toStrictEqual([true, false, true, true, false, false])
     })
   })
 

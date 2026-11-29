@@ -2,7 +2,7 @@ import _ from 'lodash'
 import { directRange } from './Array'
 import { bagDraws, bagSeq, bagSeqFromString, BagState, bagStart } from './CombinatoricsBag'
 import { balanceOrder, ChoiceStats, recordChoice } from './Random'
-import { equalLetterOctave, Note, rename, semi, stepN } from './ToneLib'
+import { equalLetterOctave, Key, Note, rename, semi, stepN } from './ToneLib'
 import { columnOfLetter, ModeShiftGen, positionOf, StringName, stringIndex, stringNames, strings3 } from './ToneLibViolin'
 
 // Fingerings for the ModeShiftGens of `modeShiftsGen`: the scale walked note by
@@ -57,6 +57,21 @@ function modeNotes(ms: ModeShiftGen): Note[] {
   return notes
 }
 
+// Whether finger 1 has a place on the string in the position: its note, in the
+// key, above the open string. In position 0 it is the open string's letter, so
+// only when the key raises it (G# on the G string in B major); below, never.
+export function firstFingerPlaced(stringName: StringName, position: number, key: Key): boolean {
+  const string = strings3[stringIndex(stringName)]
+  return position >= 0 && semi(rename(string.positions[position], key)) > semi(string.base)
+}
+
+// Whether the mode's start finger leaves finger 1 a place (3 on B on the G
+// string in C major does not); an open start always does.
+export function startPlaced(ms: ModeShiftGen): boolean {
+  const column = columnOfLetter(strings3[stringIndex(ms.startString)].positions, ms.root)
+  return ms.start == 0 || firstFingerPlaced(ms.startString, positionOf(column, ms.start), ms.key)
+}
+
 // Where a walk's shifts come from: which sizes the next shift on a string may
 // take, and whether one is due there (so the walk may not move on without it).
 type ShiftSource = {
@@ -104,11 +119,13 @@ type WalkState = {
 // for a fingering and the shift plan it took ('2yG-3xD'). Fingers go up within
 // the position; a shift of n from finger f (n <= f) lands on f + 1 - n; out of
 // fingers it crosses to the next string, whose open note the crossed-to note
-// may not be below. The shifts come from `source` and add up to the diatonic
+// may not be below. Finger 1 needs a place in every position the walk is in,
+// from the start on. The shifts come from `source` and add up to the diatonic
 // shifts, so the walk ends on the end finger. Each shift's starting finger is
 // balanced by its size through `stats`; the search backtracks, so only
 // playable plans come out. Null when there is none.
 function searchFingering(ms: ModeShiftGen, source: ShiftSource, stats: ChoiceStats<number, number>): Fingering | null {
+  if (!startPlaced(ms)) return null
   const notes = modeNotes(ms)
   const used = (shifts: PlannedShift[]) => _.sumBy(shifts, sh => sh.size)
 
@@ -152,7 +169,7 @@ function searchFingering(ms: ModeShiftGen, source: ShiftSource, stats: ChoiceSta
     if (prev.finger < 4) return go({ ...state, steps: [...state.steps, { ...prev, note, finger: prev.finger + 1, shift: 0 }], closed: true })
 
     const next = strings3[stringIndex(prev.string) + 1]
-    if (!next || semi(note) < semi(next.base)) return null
+    if (!next || semi(note) < semi(next.base) || !firstFingerPlaced(next.name, prev.position, ms.key)) return null
     const finger = columnOfLetter(next.positions, note) - prev.position + 1
     return go({ ...state, steps: [...state.steps, { ...prev, note, string: next.name, finger, shift: 0 }], closed: false })
   }

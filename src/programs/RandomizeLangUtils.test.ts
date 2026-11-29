@@ -51,6 +51,7 @@ import {
 import _ from 'lodash'
 import { parseSheet } from '../lib/SheetNotation'
 import { expectPlays } from '../lib/ToneLibViolinFingerizator.expect'
+import { startPlaced } from '../lib/ToneLibViolinFingerizator'
 import * as ToneLib from '../lib/ToneLib'
 import * as ToneLibViolin from '../lib/ToneLibViolin'
 import type { StringName } from '../lib/ToneLibViolin'
@@ -540,9 +541,11 @@ test('metroIncr: edge cases', () => {
 test('shiftsFingered: fingered plans for a mode, major or minor key', () => {
   for (const key of ['D', 'Bm', 'Gb', 'Ebm'])
     for (const mode of modeShifts(key, 'dia')) {
-      const plans = shiftsFingered(key, mode, '-1-2', '011222233333')
+      const { ms, fingerings } = shiftsFingeredGen(key, mode, '-1-2', '011222233333')
+      const plans = fingerings.map(f => f.plan)
       if (desMS(mode).shifts < 0) continue
-      expect(plans.length).toBeGreaterThan(0)
+      // none when the random start finger leaves finger 1 no place
+      expect(plans.length > 0).toBe(startPlaced(ms))
       plans.forEach(plan => {
         expect(plan).toMatch(/^((1[xywz]|2[xyw]|3[xy]|4)[GDAE](-(1[xywz]|2[xyw]|3[xy]|4)[GDAE])*)?$/)
         expect(_.sum(plan.split('-').filter(x => x).map(x => Number(x[0])))).toBe(desMS(mode).shifts)
@@ -557,7 +560,7 @@ test('shiftsFingeredGen: every trace plays the 3-oc scale up, major or minor key
       for (const mode of modeShifts(key, 'dia')) {
         const { ms, fingerings } = shiftsFingeredGen(key, mode, '-1-2', '011222233333')
         expect([ms.mode, ms.start, ms.end]).toStrictEqual([desMS(mode).mode, desMS(mode).start, desMS(mode).end])
-        if (ms.diatonicShifts >= 0) expect(fingerings.length).toBeGreaterThan(0)
+        if (ms.diatonicShifts >= 0) expect(fingerings.length > 0).toBe(startPlaced(ms))
         fingerings.slice(0, 10).forEach(f => expectPlays(ms, f))
       }
 })
