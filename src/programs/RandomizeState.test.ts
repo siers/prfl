@@ -190,14 +190,14 @@ describe('reduceRecalc — item actions', () => {
     expect(reviewsAfter({ reviewed: false, bury: true }, 9000)).toBeUndefined()
   })
 
-  test('a ✅ with a finished typing passage stores its wpm and typing time on the review', () => {
+  test('a ✅ with a finished typing passage stores its wpm, typing time and accuracy on the review', () => {
     const s = stateOf(['a', 'b'])
     s.session!.items![DEFAULT_DECK][0].timer = { kind: 'stopped', length: 60 * 1000, running: false }
-    const after = reduceRecalc(s, { item: { reviewed: true, done: true, typing: { wpm: 71, ms: 23500 } } }, deps({ now: 42 }))
+    const after = reduceRecalc(s, { item: { reviewed: true, done: true, typing: { wpm: 71, ms: 23500, accuracy: 96 } } }, deps({ now: 42 }))
 
     expect(cardMemory(mapParse(after.memory!))['a']).toStrictEqual({
       reviewed: 42, bpm: defaultBpm,
-      reviews: [{ time: 42, length: 60 * 1000, accepted: true, wpm: 71, typingMs: 23500 }],
+      reviews: [{ time: 42, length: 60 * 1000, accepted: true, wpm: 71, typingMs: 23500, accuracy: 96 }],
     })
   })
 
@@ -217,11 +217,11 @@ describe('reduceRecalc — item actions', () => {
   test('a ✅ on a typing passage is recorded however short its timer', () => {
     const s = stateOf(['a', 'b'])
     s.session!.items![DEFAULT_DECK][0].timer = { kind: 'stopped', length: 9000, running: false }
-    const after = reduceRecalc(s, { item: { reviewed: true, done: true, typing: { wpm: 90, ms: 8000 } } }, deps({ now: 42 }))
+    const after = reduceRecalc(s, { item: { reviewed: true, done: true, typing: { wpm: 90, ms: 8000, accuracy: 100 } } }, deps({ now: 42 }))
 
     expect(cardMemory(mapParse(after.memory!))['a']).toStrictEqual({
       reviewed: 42, bpm: defaultBpm,
-      reviews: [{ time: 42, length: 9000, accepted: true, wpm: 90, typingMs: 8000 }],
+      reviews: [{ time: 42, length: 9000, accepted: true, wpm: 90, typingMs: 8000, accuracy: 100 }],
     })
   })
 

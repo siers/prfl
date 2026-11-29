@@ -43,6 +43,7 @@ export type Review = {
   bpm?: number, // the metro's, when it was on
   wpm?: number, // a finished `type` passage's speed
   typingMs?: number, // and its typing time, first keystroke to finish — not the item's timer
+  accuracy?: number, // and its accuracy, %: the passage's characters per keystroke, backspaces counted
 }
 
 // think flashcards

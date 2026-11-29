@@ -22,7 +22,7 @@ export function CardMenu({ onReviews, onUndone, onClose }: { onReviews: () => vo
 // A card's reviews, oldest first: a pane under the items, scrolling with them.
 // Times read like the card's own timer; an accepted review gets a ✓, an
 // unaccepted one a ✗. The bpm column is only there when some review had the
-// metro on, the wpm and typing columns when some review was typed. The state
+// metro on, the wpm, typing and accuracy columns when some review was typed. The state
 // column marks the review the FSRS opt-in came with, and the last ban and
 // unban, which come with no review, on rows of their own; it too is only
 // there when it has something. A last row totals the reviews' time. The quota
@@ -32,7 +32,7 @@ export function ReviewTable({ card, bans = {}, quota, onClose }: { card: CardDat
   const metroed = rows.some(r => r.review?.bpm !== undefined)
   const typed = rows.some(r => r.review?.wpm !== undefined || r.review?.typingMs !== undefined)
   const stated = rows.some(r => r.state.length > 0)
-  const header = ['date', 'time', '', ...(metroed ? ['bpm'] : []), ...(typed ? ['wpm', 'typing'] : []), ...(stated ? ['state'] : [])]
+  const header = ['date', 'time', '', ...(metroed ? ['bpm'] : []), ...(typed ? ['wpm', 'typing', 'acc'] : []), ...(stated ? ['state'] : [])]
 
   return <div className="review-table">
     <a className="review-table-close" title="close" onClick={onClose}>✕</a>
@@ -47,6 +47,7 @@ export function ReviewTable({ card, bans = {}, quota, onClose }: { card: CardDat
           {metroed && <td>{r?.bpm ?? ''}</td>}
           {typed && <td>{r?.wpm ?? ''}</td>}
           {typed && <td>{r?.typingMs === undefined ? '' : ms(r.typingMs / 1000)}</td>}
+          {typed && <td>{r?.accuracy === undefined ? '' : `${r.accuracy}%`}</td>}
           {stated && <td>{state.join(', ')}</td>}
         </tr>)}
         {!!card?.reviews?.length && <tr className="review-table-total">

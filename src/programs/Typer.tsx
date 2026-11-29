@@ -312,10 +312,11 @@ function Typer({ handlePulse, text, onStart, onEnter }: TyperProps) {
 
 // The text arrives as one string; Typer splits words on single spaces, so a
 // newline or a double space would be a word it can never match.
-export type Typing = { wpm: number; ms: number };
+export type Typing = { wpm: number; ms: number; accuracy: number };
 
 // `onStart` fires on the first keystroke, `onEnter` on Enter once the passage
-// is finished, with its speed and typing time; Enter before that does nothing.
+// is finished, with its speed, typing time and accuracy; Enter before that
+// does nothing.
 export default function TypeField({ text, onStart, onEnter }: { text: string; onStart?: () => void; onEnter?: (typing: Typing) => void }) {
   const typed = useMemo(() => text.trim().split(/\s+/).join(" "), [text]);
   const [stats, setStats] = useState<Pulse | null>(null);
@@ -326,7 +327,7 @@ export default function TypeField({ text, onStart, onEnter }: { text: string; on
         handlePulse={setStats}
         text={typed}
         onStart={onStart}
-        onEnter={() => stats?.progress == 1 && onEnter?.({ wpm: stats.wpm, ms: stats.ms })}
+        onEnter={() => stats?.progress == 1 && onEnter?.({ wpm: stats.wpm, ms: stats.ms, accuracy: stats.accuracy })}
       />
       {stats && stats.wpm > 0 && (
         <div className="typer-stats">

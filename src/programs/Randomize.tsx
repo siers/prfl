@@ -361,7 +361,7 @@ function Randomize(controls: any): JSX.Element {
   }
 
   // A key has no swipe to burst the ✅ on, so it bursts here. A finished
-  // typing passage also records its speed and typing time on the card.
+  // typing passage also records its speed, typing time and accuracy on the card.
   function itemReviewBurst(typing: Typing | null = null) {
     burstEmojiNotif('✅')
     recalc({ item: { reviewed: true, done: true, bury: false, ...(typing && { typing }) } })

@@ -4,14 +4,15 @@ import { ReviewTable, reviewDate } from './CardOverlay.tsx'
 
 afterEach(cleanup)
 
-test('the review table lists every review, oldest first, bpm and typing speed where there were some', () => {
+test('the review table lists every review, oldest first, bpm and typing speed where there were some, accuracy where it was kept', () => {
   const card = {
     reviewed: 2000000,
     reviews: [
       { time: 1000000, length: 65000, accepted: true },
       { time: 1500000, length: 200000, accepted: false },
       { time: 1800000, length: 45000, accepted: true, bpm: 120 },
-      { time: 2000000, length: 30000, accepted: true, wpm: 71, typingMs: 23500 },
+      { time: 1900000, length: 30000, accepted: true, wpm: 71, typingMs: 23500 },
+      { time: 2000000, length: 25000, accepted: true, wpm: 80, typingMs: 21000, accuracy: 96 },
     ],
   }
   const { container } = render(<ReviewTable card={card} quota="no quota" onClose={() => {}} />)
@@ -19,16 +20,17 @@ test('the review table lists every review, oldest first, bpm and typing speed wh
   const rows = [...container.querySelectorAll('tr')].map(tr => [...tr.children].map(c => c.textContent))
   const date = reviewDate
   expect(rows).toStrictEqual([
-    ['date', 'time', '', 'bpm', 'wpm', 'typing'],
-    [date(1000000), '1m05.00', '✓', '', '', ''],
-    [date(1500000), '3m20.00', '✗', '', '', ''],
-    [date(1800000), '45.00s', '✓', '120', '', ''],
-    [date(2000000), '30.00s', '✓', '', '71', '23.50s'],
-    ['total', '5m40.00', '', '', '', ''],
+    ['date', 'time', '', 'bpm', 'wpm', 'typing', 'acc'],
+    [date(1000000), '1m05.00', '✓', '', '', '', ''],
+    [date(1500000), '3m20.00', '✗', '', '', '', ''],
+    [date(1800000), '45.00s', '✓', '120', '', '', ''],
+    [date(1900000), '30.00s', '✓', '', '71', '23.50s', ''],
+    [date(2000000), '25.00s', '✓', '', '80', '21.00s', '96%'],
+    ['total', '6m05.00', '', '', '', '', ''],
   ])
 })
 
-test('without metro or typed reviews the bpm, wpm and typing columns are left out', () => {
+test('without metro or typed reviews the bpm, wpm, typing and accuracy columns are left out', () => {
   const card = {
     reviewed: 1000000,
     reviews: [
