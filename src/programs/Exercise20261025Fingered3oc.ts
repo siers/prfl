@@ -9,7 +9,7 @@ import { desMS, shiftsFingered, shiftsMD } from './RandomizeLangUtils'
 // `modulations`; the fingerizator walks the scale a diatonic step at a time,
 // which also fingers the scales that skip notes (pent, sus2, sus4): the skipped
 // ones are counted without playing. Only chromatic keeps S-3oc's shifts.
-// `S-3ocFingered: [key]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia hm mm' })]`
+// `S-3ocFingered: [key]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia hm mm', inventories: invs })]`
 
 const unfingered = ['chr', 'chrom']
 const distrib = '011222233333'

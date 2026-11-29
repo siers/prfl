@@ -9,6 +9,7 @@
 -=-
 # {keyz=[...shuffle(scheduleBlocks('key-deck').slice(0, 2)).slice(0, 1).map(k=>k.key), ``].filter(a=>a);}
 {keyz=remember('keyz', () => [...shuffle(scheduleBlocks('key-deck').slice(0, 2)).slice(0, 1).map(k=>k.key), ``].filter(a=>a));}
+{invs=`[1234][], -421, -321, 1233-4, -1, -1-2`;}
 # RecognitionTasks
 ::FretSearch: [ \[...chunk(chunk(zipT(...ToneLibViolin.strings.map(s => zipT(...shuffle(divide(s.positions.slice(0, 13).map(p => { sen = pick(ToneLibViolin.embedNotePlusMinus(p, \[s.name\])); return \['GDAE'.split('').at(s.index), sen.note, pick(sen.availFingers) || '0'\]}), 2).map(shuffle))).flat() )).flatMap(shuffle).map((\[c, t, f\]) => ToneLib.renderSheet(t, 4, c, f)), 8).map(m => m.join(' ')), 2).map(b => b.join(' | ')), ''\]]examples:hide [fields.examples.at(0)]sheet:computed:hide [s('1n ' + '16f '.repeat(fields.examples.length - 1) + '4r')]next:hide
 ::ExtendedIntervalsSheet: [extendedIntervals()]examples:hide [fields.examples.at(0)]sheet:computed:hide
@@ -84,10 +85,10 @@ S-PosRand: [zipLongestShuf(allKeysMinMaj(), `:m`, ss(`1234567`), `:`, ss(`↑1 �
 S-PosTranspose: [zipLongest(ss(`d1, d2, d3, d4, d5, d6, d7, |`), ss(`↑↓`))]:nonrotated:stable [allKeysMinMaj()]
 S-PosNeighbors: [keyz] [ss(`p1, p2, p3, p4, p5, p6, p7`)]:stable [ss(`III7, VIb, IIIm, IIIo, VI7, VI#m, IIb(/Vor/VI), IIIb, VIIb, VII, VIm, II7, Vm, IVo`)]
 -=- S-Oc
-S-3oc: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia hm mm' })]
-S-3ocSuper: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'holes skips chrom' })]
-S-3ocNear: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia,', modulations: '-1, +1, +6, sub' })]
-S-4ocFingered: [allKeysMinMaj()]key:show-1:inline:nonrotated [ExFingered4oc.tags(fields, rotating, { scales: 'dia hm mm' })]
+S-3oc: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia hm mm', inventories: invs })]
+S-3ocSuper: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'holes skips chrom', inventories: invs })]
+S-3ocNear: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia,', inventories: invs, modulations: '-1, +1, +6, sub' })]
+S-4ocFingered: [allKeysMinMaj()]key:show-1:inline:nonrotated [ExFingered4oc.tags(fields, rotating, { scales: 'dia hm mm', inventories: invs })]
 -=- S-StringB
 ::S-String: [keyz]key:freeze [ss(`G D A E`)]string:show-1:inline [ss(`(3214)(), (231)(), (111234)()`)]inventory:show-1:nonrotated:inline [stringShiftsFingered(fields.key.at(0), fields.string.at(0), fields.inventory.at(0))]:computed:show-1
 # , -4321, -421, -321, 1233-4, -1, -1-2
@@ -98,10 +99,10 @@ S-DimDbl: [keyz] [zipLongestShuf(ss(`3rd:13 3rd:24 6th:12 6th:23 6th:34`), `:`, 
 S-ChromaticSlide: [ExChromaticSlide.slides(shuffleX(`GDAE`, 4))]:show-4
 -=- ViolinArps
 # A-Dims: changing keys, same dims, seed card
-A-3oc: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia,' })]
-A-3ocSuper: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia pent sus2 sus4 pentMm fifths' })]
-A-3ocTritones: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: '2m 2M 3m 3M 4', degrees: 'd1' })]
-A-3ocDims: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dim- dim dim+' })]
+A-3oc: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia,', inventories: invs })]
+A-3ocSuper: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia pent sus2 sus4 pentMm fifths', inventories: invs })]
+A-3ocTritones: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: '2m 2M 3m 3M 4', inventories: invs, degrees: 'd1' })]
+A-3ocDims: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dim- dim dim+', inventories: invs })]
 S-DimDbl: [keyz] [zipLongestShuf(ss(`3rd:13 3rd:24 6th:12 6th:23 6th:34`), `:`, ss(`GD DA AE`))]:show-3
 S-Direction
 DblStops: [keyz]:freeze [ss(`thirds fourths sixths octaves tenths harm unisons`)] [zipLongest(ss(`DAE`), ':', ss(`0+H-W+H, 0+W-H`), ss(`1234`))]
@@ -387,7 +388,7 @@ Problem-JMM-Diatonic-Walkups: [allKeys()]
 VL-Sub
 S-Pos-Alt: [keyz]key:freeze:inline [ss(`1234567`)]:computed [`s 28r`]next
 -=- Whole
-S-3oc-Whole: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia hm mm' })]
+S-3oc-Whole: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia hm mm', inventories: invs })]
 Problem-WholeResolve: [allKeys()]:nonrotated:show-1 [ss(`2b 3b 4 5 6 7`)]:show-1 [ss(`p1 p2 p3 p4 p5 p6 p7`)]
 # Problem-25-alt-2b: [allKeys()]
 S-Pos-Whole: [allKeys()]key:inline:show-4 [ss(`1234567`)]:computed [`s 28r`]next

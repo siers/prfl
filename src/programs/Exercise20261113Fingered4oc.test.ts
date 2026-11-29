@@ -5,7 +5,7 @@ import type { RenderLine } from './RandomizeLangTypes'
 import { desMS } from './RandomizeLangUtils'
 
 const card = (keys: string[], scales: string) =>
-  evalContents(`S-4ocFingered: [\\[${keys.map(k => JSON.stringify(k)).join(', ')}\\]]key:show-1:inline:nonrotated [ExFingered4oc.tags(fields, rotating, { scales: '${scales}' })]`)[0]
+  evalContents(`S-4ocFingered: [\\[${keys.map(k => JSON.stringify(k)).join(', ')}\\]]key:show-1:inline:nonrotated [ExFingered4oc.tags(fields, rotating, { scales: '${scales}', inventories: '\\[1234\\]\\[\\], -421, -321, 1233-4, -1, -1-2' })]`)[0]
 
 const fields = (line: RenderLine): Record<string, string[]> =>
   Object.fromEntries((line.source?.substitutions || []).map(s => [s.tag ?? '', s.contents]))

@@ -5,9 +5,9 @@ import { desMS } from './RandomizeLangUtils'
 
 const keyz = (keys: string[]) => `[\\[${keys.map(k => JSON.stringify(k)).join(',')}\\]]`
 const card = (...keys: string[]) =>
-  evalContents(`S-3oc: ${keyz(keys)}key:freeze:inline [ExScales3oc.tags(fields, rotating, { scales: 'dia hm mm' })]`)[0]
+  evalContents(`S-3oc: ${keyz(keys)}key:freeze:inline [ExScales3oc.tags(fields, rotating, { scales: 'dia hm mm', inventories: '\\[1234\\]\\[\\], -421, -321, 1233-4, -1, -1-2' })]`)[0]
 const nearCard = (key: string) =>
-  evalContents(`S-3oc-near: ${keyz([key])}key:freeze:inline [ExScales3oc.tags(fields, rotating, { scales: 'dia,', modulations: '-1, +1, +6, sub' })]`)[0]
+  evalContents(`S-3oc-near: ${keyz([key])}key:freeze:inline [ExScales3oc.tags(fields, rotating, { scales: 'dia,', inventories: '\\[1234\\]\\[\\], -421, -321, 1233-4, -1, -1-2', modulations: '-1, +1, +6, sub' })]`)[0]
 
 const fields = (line: RenderLine): Record<string, string[]> =>
   Object.fromEntries((line.source?.substitutions || []).map(s => [s.tag ?? '', s.contents]))
@@ -41,6 +41,16 @@ describe('Scales3oc', () => {
       ['shifts', ['computed', 'show-1', 'inline']],
       ['additional', ['computed']],
     ])
+  })
+
+  test('the inventories are the card\'s', () => {
+    const line = evalContents(`S-3oc: ${keyz(['D'])}key:freeze:inline [ExScales3oc.tags(fields, rotating, { scales: 'dia,', inventories: '-1, -1-2' })]`)[0]
+    expect(fields(line).inv).toStrictEqual(['-1', '-1-2'])
+  })
+
+  test('a card without inventories is an error', () => {
+    const line = evalContents(`S-3oc: ${keyz(['D'])}key:freeze:inline [ExScales3oc.tags(fields, rotating, { scales: 'dia,' })]`)[0]
+    expect(line.contents).toBe('error: error: failed to compile: [object Object]')
   })
 
   test('several keys make a rotating key field', () => {

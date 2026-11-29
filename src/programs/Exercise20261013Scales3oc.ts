@@ -13,19 +13,27 @@ import { desMS, forceSignZero, degreeShifts, metroS, modeShifts, range, s, shift
 // single scale needs its trailing comma, `dia,`. With `degrees` (`d1`, `d1 d3 d5`),
 // the scales are dealt over those degrees of the key's own scale instead: `d1` is
 // ion for D, aeo for Bm. They split on commas and spaces only, so `d1` needs no comma.
-// `S-3oc: [keyz]key:freeze:inline [ExScales3oc.tags(fields, rotating, { scales: 'dia hm mm' })]`
-// `S-3oc-near: [keyz]key:freeze:inline [ExScales3oc.tags(fields, rotating, { scales: 'dia,', modulations: '-1, +1, +6, sub' })]`
+// The shift inventories (`inventories`) split like the scales; the plan keeps them in
+// one variable for all the cards that share them.
+// `S-3oc: [keyz]key:freeze:inline [ExScales3oc.tags(fields, rotating, { scales: 'dia hm mm', inventories: invs })]`
+// `S-3oc-near: [keyz]key:freeze:inline [ExScales3oc.tags(fields, rotating, { scales: 'dia,', inventories: invs, modulations: '-1, +1, +6, sub' })]`
 
 export type Fields = Record<string, InterpolateSubstT>
 
 // The values a tag offers, given the tags resolved before it.
 export type TagGen = (fields: Fields) => InterpolateSubstT
 
-export type Card = { scales: string, modulations?: string, degrees?: string }
+export type Card = { scales: string, inventories: string, modulations?: string, degrees?: string }
 
 const isModulation = (m: string): m is Modulation => Object.hasOwn(modulations, m)
 
-export const gensOf = ({ scales, modulations = '', degrees }: Card) => ({
+export const gensOf = ({ scales, inventories, modulations = '', degrees }: Card) => {
+  // the plan's JS doesn't type-check the card
+  if (typeof inventories !== 'string') throw new Error('S-3oc: the card has no inventories')
+  return gensFor({ scales, inventories, modulations, degrees })
+}
+
+const gensFor = ({ scales, inventories, modulations = '', degrees }: Card) => ({
   modulation: () => shuffle(s(modulations).filter(isModulation)),
   // `key` moved by the modulation; `-` when it can't be.
   target: ({ key, modulation }) => {
@@ -41,12 +49,12 @@ export const gensOf = ({ scales, modulations = '', degrees }: Card) => ({
   mode: ({ key, target }) => shuffle(degrees
     ? degreeShifts((target ?? key)[0], s(scales), degrees.split(/[\s,]+/).filter(d => d))
     : modeShifts((target ?? key)[0], s(scales).join(' '))),
-  inv: () => s(`[1234][], -421, -321, 1233-4, -1, -1-2`),
+  inv: () => s(inventories),
   shifts: ({ mode, inv }) => shiftsMD(mode[0], `${inv[0]}:1-2-34`, '011222233333'),
   additional: ({ mode }) => [desMS(mode[0]).additional || '-'],
 }) satisfies Record<string, TagGen>
 
-export type Gens = ReturnType<typeof gensOf>
+export type Gens = ReturnType<typeof gensFor>
 
 type Spec = `${keyof Gens}${'' | `:${string}`}`
 

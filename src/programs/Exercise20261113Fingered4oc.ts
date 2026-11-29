@@ -10,7 +10,7 @@ import { desMS, s, shuffle } from './RandomizeLangUtils'
 // from G3 — up to the same note on the E string, fingered by the fingerizator.
 // One mode per key, so the scales get a tag of their own, rotated by ⏩, and the
 // mode is computed from the key and the scale: clicking the key re-derives it.
-// `S-4ocFingered: [allKeysMinMaj()]key:show-1:inline:nonrotated [ExFingered4oc.tags(fields, rotating, { scales: 'dia hm mm' })]`
+// `S-4ocFingered: [allKeysMinMaj()]key:show-1:inline:nonrotated [ExFingered4oc.tags(fields, rotating, { scales: 'dia hm mm', inventories: invs })]`
 
 const fourOctaves = 28
 

@@ -5,7 +5,7 @@ import type { RenderLine } from './RandomizeLangTypes'
 import { desMS, shiftsFingeredGen } from './RandomizeLangUtils'
 
 const card = (key: string, params: string) =>
-  evalContents(`S-3ocFingered: [\\[${JSON.stringify(key)}\\]]key:freeze:inline [ExFingered3oc.tags(fields, rotating, ${params})]`)[0]
+  evalContents(`S-3ocFingered: [\\[${JSON.stringify(key)}\\]]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { inventories: '\\[1234\\]\\[\\], -421, -321, 1233-4, -1, -1-2', ...${params} })]`)[0]
 
 const fields = (line: RenderLine): Record<string, string[]> =>
   Object.fromEntries((line.source?.substitutions || []).map(s => [s.tag ?? '', s.contents]))
