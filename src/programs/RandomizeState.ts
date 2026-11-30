@@ -1,6 +1,6 @@
 // Pure state reducers for Randomize.
 
-import { blockDeckName, blockNames, evalBlockDeck, evalContentsMem, evalRenderLine, hashKey, interpolateSubtToStringPlain, rotateInterpolableLine, scheduleItems, setSubstitutionContents, setSubstitutionHead } from './RandomizeLang.js'
+import { appendInterpolations, blockDeckName, blockNames, evalBlockDeck, evalContentsMem, evalRenderLine, hashKey, interpolateSubtToStringPlain, rotateInterpolableLine, scheduleItems, setSubstitutionContents, setSubstitutionHead } from './RandomizeLang.js'
 import { BlockHeaders, RenderLine, isSounded, makeEmptyMemory, orderField } from './RandomizeLangTypes.js'
 import { CardData, ItemRef, Lines, UserItem, cardChange, cardStamp, findCard, markStartsDone, resolveItem } from './RandomizeTypes.js'
 import { bannedAt, bpmAt, fromCardsData, fsrsAt, reviewedAt, unacceptedAt, unreviewedAt } from './CardLattice.ts'
@@ -848,6 +848,21 @@ export function reduceInsertItem(s: RState | undefined, dsl: string, now: number
     current: [deck, at],
   })
   return reduceTimer(newState, 'local-as-global', null, now)
+}
+
+// Append the `[]`s of `dsl` to the card under the cursor, every pointer to it
+// showing them, until a refresh from the text.
+export function reduceAppendToCurrent(s: RState | undefined, dsl: string): RState {
+  if (!s) return defaultState
+
+  const ss = s.session || {}
+  const [deck, index] = ss.current || [DEFAULT_DECK, 0]
+  const key = deckItems(ss.items || {}, deck)[index]?.key
+  const line = key === undefined ? undefined : ss.lines?.[key]
+  if (!key || !line) return s
+
+  const appended = appendInterpolations(line, dsl, memoryFromString(s.memory))
+  return appended === line ? s : withSession(s, { lines: { ...ss.lines, [key]: appended } })
 }
 
 export function reduceCleanSubdeck(s: RState | undefined, item: UserItem): RState {

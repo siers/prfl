@@ -16,7 +16,7 @@ import { ErrorBoundary } from 'react-error-boundary'
 import {
   Args, Metro, RState, RStateV6, RStateV7, RecalcDeps, TimerCommand,
   defaultBpm, defaultState,
-  deckPath, hasSubdeck, liveSubdeckName, migrateV5, migrateV6, migrateV7, migrateV8, migrateV9, reduceLoadDrive, reduceOpenPicker, reduceLoadSession, reduceDeleteSession, resolveDecks, reduceRefresh, reduceNewText, itemMetroAccents, itemMetroTones, itemSkipped, reduceMetro, reduceMetroClick, reducePopOne, reducePopTo, reduceRecalc, reduceSpawn, reduceCleanSubdeck, reduceEnterSubdeck, reduceInsertItem, reduceTimer,
+  deckPath, hasSubdeck, liveSubdeckName, migrateV5, migrateV6, migrateV7, migrateV8, migrateV9, reduceLoadDrive, reduceOpenPicker, reduceLoadSession, reduceDeleteSession, resolveDecks, reduceRefresh, reduceNewText, itemMetroAccents, itemMetroTones, itemSkipped, reduceMetro, reduceMetroClick, reducePopOne, reducePopTo, reduceRecalc, reduceSpawn, reduceCleanSubdeck, reduceEnterSubdeck, reduceInsertItem, reduceAppendToCurrent, reduceTimer,
 } from './RandomizeState.ts'
 import { SpawnMode } from './RandomizeDecks.ts'
 import { findNextSubstitution, nextAction, parseNextSteps } from './RandomizeNext.ts'
@@ -36,6 +36,8 @@ import { useSync } from './RandomizeSync.ts'
 const INSERT_LETTERS = 'Letters: [letterKeys()]'
 // click `mode` to switch the key set; the keys reshuffle on every ⏩
 const INSERT_KEYS = 'Keys: [s(`maj min minmaj`)]mode:show-1:inline:nonrotated [keysOf(fields.mode.at(0))]keys:computed'
+// appended to the current card, on a line of its own
+const APPEND_ROOT_MOTIONS = '#br [rootMotions()]'
 
 function Randomize(controls: any): JSX.Element {
   const { setState, advanceRef } = controls
@@ -157,6 +159,10 @@ function Randomize(controls: any): JSX.Element {
     setState((s: RState | undefined) => reduceInsertItem(s, dsl, Date.now()))
   }
 
+  function appendToCurrent(dsl: string) {
+    setState((s: RState | undefined) => reduceAppendToCurrent(s, dsl))
+  }
+
   function metroClick() {
     setState((s: RState | undefined) => reduceMetroClick(s)[0])
 
@@ -263,6 +269,7 @@ function Randomize(controls: any): JSX.Element {
         <div className="sidebar-item select-none" title="pick a session" onClick={_ => { openPicker(); setSwitcherOpen(false) }}>🗂️ sessions</div>
         <div className="sidebar-item select-none" title="insert letters item after cursor" onClick={_ => { insertItem(INSERT_LETTERS); setSwitcherOpen(false) }}>🔤 letters</div>
         <div className="sidebar-item select-none" title="insert keys item after cursor" onClick={_ => { insertItem(INSERT_KEYS); setSwitcherOpen(false) }}>🎹 keys</div>
+        <div className="sidebar-item select-none" title="add root motions to the current card" onClick={_ => { appendToCurrent(APPEND_ROOT_MOTIONS); setSwitcherOpen(false) }}>🔁 root motions</div>
         <div className="sidebar-item select-none" title="copy the stored state, as localStorage holds it" onClick={_ => { copyState(); setSwitcherOpen(false) }}>📋 copy state</div>
         <div className="sidebar-version select-none" title="build version">{__BUILD_HASH__}</div>
       </div>

@@ -1,4 +1,4 @@
-import { Evals, isMainHeader, Header, Line, BlockHeaders, Item, Block, Parsed, Context, Memory, markerAt, Marker, header, interpolate, explode, line, block, RenderLine, renderLineSep, EvaluationResult, EvaluationContext, LineKeyPattern, interpolableLine, RenderLineSchema, renderLine1, errorLine, Interpolate, InterpolateSubstT, Substitution, Explode, toInterpolateSubst, rotateInterpolateSubst, substitution, ContentOrTag, toGeneratedTags, GeneratedTag, subMarkerAt, InterpolableLine, isFrozen, isComputed, depsOf, isNonrotated, isStable, showCount, BlockOrder, orderField, orderShuffles } from './RandomizeLangTypes'
+import { Evals, isMainHeader, Header, Line, BlockHeaders, Item, Block, Parsed, Context, Memory, markerAt, Marker, header, interpolate, explode, line, block, RenderLine, renderLineSep, EvaluationResult, EvaluationContext, LineKeyPattern, interpolableLine, RenderLineSchema, renderLine1, errorLine, Interpolate, InterpolateSubstT, Substitution, Explode, toInterpolateSubst, rotateInterpolateSubst, substitution, ContentOrTag, toGeneratedTags, GeneratedTag, subMarkerAt, InterpolableLine, isFrozen, isComputed, depsOf, isNonrotated, isStable, showCount, isLineBreak, BlockOrder, orderField, orderShuffles } from './RandomizeLangTypes'
 import { shuffleMinDistance, shuffleMinDistanceIndexed } from '../lib/Random.js'
 import { times, intersperse } from '../lib/Array'
 import { mapCopy } from '../lib/Map'
@@ -103,8 +103,10 @@ const OrderShorthands: Record<string, string> = {
   typingSchedule: 's(`typingSchedule scheduled unscheduled`)',
 }
 
-function extractEvals(l: string): [string, Evals] {
-  const [template, matches] = replaceMatchesMarker(l, /\{(?:[^}\\]|\\.)+\}|\[(?:[^\]\\]|\\.)+\]([^\] ]+)?|(?<=^|\s)#[^\s\[\]{}]+/gi, markerAt)
+// Markers count on from `markersUsed`, so the evals can join a line that has
+// that many already.
+function extractEvals(l: string, markersUsed = 0): [string, Evals] {
+  const [template, matches] = replaceMatchesMarker(l, /\{(?:[^}\\]|\\.)+\}|\[(?:[^\]\\]|\\.)+\]([^\] ]+)?|(?<=^|\s)#[^\s\[\]{}]+/gi, n => markerAt(n + markersUsed))
 
   const evals: Evals = matches.map(([marker, m], idx) => {
     if (m[0] == '#') {
@@ -755,4 +757,24 @@ export function setSubstitutionContents(l_: RenderLine, marker: string, contents
   )
 
   return { ...resubst, source: { ...l.source, substitutions: newSubst } }
+}
+
+// Append the `[]`s of `dsl` to the line, evaluated against its fields, leaving
+// its own values as they are. 🔄 and ⏩ treat them as the line's own; a refresh
+// from the text drops them. Does nothing when the line already has a tag that
+// `dsl` would add, line breaks aside, so a second append is a no-op.
+export function appendInterpolations(l: RenderLine, dsl: string, mem: Memory = new Map()): RenderLine {
+  const source = l.source ?? interpolableLine(l.contents, [], [])
+  const used = Math.max(0, ...[...source.contents.matchAll(/!!(\d+)!!/g)].map(m => Number(m[1])))
+  const [template, evals] = extractEvals(dsl, used)
+  const interpols = evals.flatMap(e => e.kind === 'interpolate' ? [e] : [])
+  const appended = evalInterpolates({ ...l, contents: template, source: null }, interpols, initContext(mem), source.substitutions || [])
+  const own = new Set((source.substitutions || []).map(s => s.tag))
+  if (!appended.source || appended.source.substitutions!.some(s => own.has(s.tag) && !isLineBreak(s))) return l
+
+  return {
+    ...l,
+    contents: `${l.contents} ${appended.contents}`,
+    source: interpolableLine(`${source.contents} ${template}`, [...source.interpols, ...interpols], [...source.substitutions || [], ...appended.source.substitutions!]),
+  }
 }

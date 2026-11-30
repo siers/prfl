@@ -11,7 +11,7 @@ import {
   RState, RecalcDeps, ItemActions,
   reduceRecalc, reduceTimer, reduceSetBpm, reduceMetro, reduceMetroClick, reduceSpawn, reduceCleanSubdeck, reduceEnterDeck, reduceEnterSubdeck, hasSubdeck, liveSubdeckName, reducePopOne, reducePopTo, deckPath,
   defaultBpm, defaultState, Scheduler, itemMetroAccents, itemMetroBpm, itemMetroTones, recalcMetro,
-  RStateV6, Session, migrateV5, migrateV6, migrateV7, migrateV8, migrateV9, withSession, reduceOpenPicker, reduceLoadSession, reduceDeleteSession, reduceLoadDrive, sessionStamp, resolveDecks, resolveAt, reduceRefresh, reduceNewText, reduceInsertItem,
+  RStateV6, Session, migrateV5, migrateV6, migrateV7, migrateV8, migrateV9, withSession, reduceOpenPicker, reduceLoadSession, reduceDeleteSession, reduceLoadDrive, sessionStamp, resolveDecks, resolveAt, reduceRefresh, reduceNewText, reduceInsertItem, reduceAppendToCurrent,
 } from './RandomizeState.ts'
 
 const keepOrder: Scheduler = items => items
@@ -1347,6 +1347,43 @@ describe('reduceRefresh', () => {
     expect(s.session?.current).toStrictEqual(['Scale/zip', 0])
     expect(s.session?.cursorStack).toStrictEqual([[DEFAULT_DECK, 1]])
     expect(resolveDecks(s)['Scale/zip'].map(i => i.contents)).toStrictEqual(['z'])
+  })
+})
+
+describe('reduceAppendToCurrent', () => {
+  const evaluated = (text: string) => reduceRecalc({ version: 9, session: { text } }, { eval: true }, deps())
+  const line = (s: RState) => resolveDecks(s)[DEFAULT_DECK][0]
+  const tags = (s: RState) => (line(s).source?.substitutions || []).map(sub => `${sub.tag}=${sub.contents.join(',')}`)
+
+  test('appends to a card with no fields of its own', () => {
+    const s = reduceAppendToCurrent(evaluated("-=-\nA: a\nB: b"), "#br [s('x y')]extra")
+    expect(line(s).contents).toBe('A: a [] [x y]')
+    expect(tags(s)).toStrictEqual(['br=', 'extra=x,y'])
+  })
+
+  test('keeps the card\'s own values, and its fields reach the appended ones', () => {
+    const s0 = evaluated("-=-\nA: [s('p q')]own:freeze")
+    const s = reduceAppendToCurrent(s0, "[fields.own.at(0) + '!']echo")
+    expect(line(s).contents).toBe('A: [p q] [p!]')
+    expect(tags(s)).toStrictEqual(['own=p,q', 'echo=p!'])
+  })
+
+  test('a second append, or one whose tag the card has, changes nothing', () => {
+    const s = reduceAppendToCurrent(evaluated("-=-\nA: a"), "[s('x y')]extra")
+    expect(reduceAppendToCurrent(s, "[s('x y')]extra")).toBe(s)
+  })
+
+  test('the appended fields rotate with the card and survive a re-roll', () => {
+    let s = reduceAppendToCurrent(evaluated("-=-\nA: a"), "[s('x y')]extra")
+    s = reduceRecalc(s, { item: { regenerate: 'next' } }, deps())
+    expect(tags(s)).toStrictEqual(['extra=y,x'])
+    s = reduceRecalc(s, { item: { regenerate: 'new' } }, deps())
+    expect(tags(s)).toStrictEqual(['extra=x,y'])
+  })
+
+  test('root motions add their tags after the card\'s', () => {
+    const s = reduceAppendToCurrent(evaluated("-=-\nA: [s('p q')]own #br"), '#br [rootMotions()]')
+    expect(line(s).source!.substitutions!.map(sub => sub.tag)).toStrictEqual(['own', 'br', 'br', 'mode', 'size', 'dir', 'seed', 'eqOrder', 'eq', 'eqFrom', 'br', 'keys'])
   })
 })
 
