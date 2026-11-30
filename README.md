@@ -44,6 +44,59 @@ It could be possible that setting the retention to a very high one it, you could
 I don't know where to find the testimonials about other people's workflows and the lessons from their experiences.
 I do suspect that once you've covered the techniques and have been observing the scheduling problems for long enough, you could go a long way with pen and paper. I have no idea.
 
+## Workflows
+
+### Task parametrization without polluting the main list
+
+The app offers folders, where the parametrizations can be seen, when needed.
+The parametrizations can also spawn a subdeck, letting you go through every combination with its own task list (which means you can drop a task to the end of the list, if you need to.)
+The subtask lists generated from parameters are scheduled by their last review dates. Each subtask is spawned as a sort of an ad-hoc flashcard.
+
+### Putting memorization tasks at the beginning of practice
+
+Having two tasks per piece of music seems to work well. Put a "Piece1" at the beginning of the practice list in the priority task block,
+put a "Piece" in the regular, rotation-scheduled list with all the subtasks containing randomized starting points and problem spots.
+
+### Lowering friction for activation through planning
+
+If there is a task that's too complex or seems too daunting, writing practice lists through a program like this is helpful twofold: 1. if you're used
+to doing the tasks from the list, it's easier to start working on a task, because the list is the activator,
+over time it doesn't matter what the actual task say as long as it's a good task. 2. if you write actionable task descriptions, you're required to break down the categories in your own mind
+and if the task is not actionable, you can keep dissecting the task and reformulating it outside practice hours to figure out what's the problem.
+
+Examples:
+* practicing altered scales in all keys (very daunting task at first, 12 keys to keep track of)
+* finding all the possible general schemas for traversing scales on violin and remixing the oorder
+
+### Shrinking parameter space by zipping (element-by-element combination of lists)
+
+There is a util called "zipLongest" and "zipLongestShuf" to combine lists of different sizes without losing information. The output is as long as the longest list.
+Basically, since humans learn generalizations quite well, you sometimes don't need to explore the whole of the space of combinations.
+
+### Dividing tasks into N groups
+
+There is a `divide` that separates a list into N groups of as equal size as possible:
+
+```
+divide([1, 2, 3, 4], 3) --> [[1], [2, 3], [4]]
+divide([1, 2], 5)       --> [[], [1], [], [2], []]
+```
+
+This assumes a lot of up-front planning and might not always be useful unless the tasks are quite small. It's used for FretSearch to split up the fingerboard into 4x4 chunks (each chunk possibly differing by 1 in length) to make for a more engaging exercise.
+
+### Quotas
+
+```
+RhythmicalChains [`10m/2weeks`]quota
+PianoScales [`15m/2weeks`]quota
+```
+
+Since every review is stored, it's possible to limit their appearance to some specific amount per period. For periodic tasks where you're aiming for precision increments over longer time spans, this is very useful.
+
+### Feedback cycle
+
+The list should match up with how well you're doing. Once you have gotten the base layer of a task down (it's clean at tempo a few reviews in a row, or it's getting boring), you have to start paying more attention to form or strengthen the base task with additional simultaneous difficulties, more difficult tasks in-between or not practicing it on purpose for a while (coming back to it later shows whether it actually stuck). Writing tasks that use a base principle of a previous task for the next task is useful. This is similar to writing good flashcards.
+
 ## Inspiration
 
 - Richard A. Schmidt, Timothy D. Lee, Carolyn Winstein, Gabriele Wulf, Howard Zelaznik — *Motor Learning and Performance: From Principles to Application*, 3rd edition
