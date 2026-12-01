@@ -27,7 +27,8 @@ export function CardMenu({ onReviews, onUndone, onCommitTime, onClose }: { onRev
 // column marks the review the FSRS opt-in came with, and the last ban and
 // unban, which come with no review, on rows of their own; it too is only
 // there when it has something. A last row totals the reviews' time. The quota
-// line sits above the table.
+// line sits above the table, which scrolls on its own past a third of the
+// screen, its header row staying in view.
 export function ReviewTable({ card, bans = {}, quota, onClose }: { card: CardData | null, bans?: Bans, quota: string, onClose: () => void }) {
   const rows = reviewRows(card, bans)
   const metroed = rows.some(r => r.review?.bpm !== undefined)
@@ -38,7 +39,7 @@ export function ReviewTable({ card, bans = {}, quota, onClose }: { card: CardDat
   return <div className="review-table">
     <a className="review-table-close" title="close" onClick={onClose}>✕</a>
     <div className="review-table-quota">{quota}</div>
-    <table>
+    <div className="review-table-scroll"><table>
       <thead><tr>{header.map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
       <tbody>
         {rows.map(({ time, review: r, state }, i) => <tr key={i}>
@@ -59,7 +60,7 @@ export function ReviewTable({ card, bans = {}, quota, onClose }: { card: CardDat
         {/* No reviews yet: one empty row, so the table keeps its shape. */}
         {rows.length == 0 && <tr>{header.map((_, i) => <td key={i} />)}</tr>}
       </tbody>
-    </table>
+    </table></div>
   </div>
 }
 

@@ -102,7 +102,7 @@ test('an FSRS opt-in without a recorded review gets a row; an unban without a ba
 
 test('the quota line sits above the table', () => {
   const { container } = render(<ReviewTable card={null} quota="quota 1h/week: 27m00.00 logged, not met" onClose={() => {}} />)
-  expect(container.querySelector('.review-table-quota + table')?.previousElementSibling?.textContent).toBe('quota 1h/week: 27m00.00 logged, not met')
+  expect(container.querySelector('.review-table-quota + .review-table-scroll > table')?.parentElement?.previousElementSibling?.textContent).toBe('quota 1h/week: 27m00.00 logged, not met')
 })
 
 test('review dates read yyyy.mm.dd. HHhMM in local time', () => {
