@@ -25,11 +25,19 @@ export function parseQuota(s: string): Quota | null {
   return amount > 0 && window > 0 ? { amount, window } : null
 }
 
-// The ms logged on the card's reviews within the quota's window.
+// The share of the quota one day allots: 1h/week allots 8m34s a day.
+export function quotaDaily(quota: Quota): number {
+  return quota.amount * DAY / quota.window
+}
+
+// The ms logged on the card's reviews within the quota's window, each review
+// counting for at most a day's allotment, so one long session can't meet the
+// quota for the whole window.
 export function quotaLogged(card: CardData | undefined, quota: Quota, now: number): number {
+  const daily = quotaDaily(quota)
   return (card?.reviews || [])
     .filter(r => r.time > now - quota.window)
-    .reduce((sum, r) => sum + r.length, 0)
+    .reduce((sum, r) => sum + Math.min(r.length, daily), 0)
 }
 
 // How much of the quota is met, 0 to 1.

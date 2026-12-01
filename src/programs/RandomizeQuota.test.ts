@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { parseQuota, quotaLogged, quotaMet, quotaSummary } from './RandomizeQuota'
+import { parseQuota, quotaDaily, quotaLogged, quotaMet, quotaSummary } from './RandomizeQuota'
 import { evalContents } from './RandomizeLang'
 
 const MINUTE = 60 * 1000
@@ -27,24 +27,36 @@ test('parseQuota', () => {
 
 test('quotaLogged sums the reviews within the window', () => {
   const now = 100 * DAY
-  const quota = parseQuota('1h/week')!
+  const quota = parseQuota('7h/week')!
   const card = { reviews: [
     { time: now - 8 * DAY, length: 50 * MINUTE, accepted: true },
     { time: now - 2 * DAY, length: 20 * MINUTE, accepted: true },
     { time: now - DAY, length: 10 * MINUTE, accepted: false },
   ] }
   expect(quotaLogged(card, quota, now)).toBe(30 * MINUTE)
-  expect(quotaMet(card, quota, now)).toBe(0.5)
+  expect(quotaMet(card, quota, now)).toBe(30 / 420)
   expect(quotaMet(undefined, quota, now)).toBe(0)
 })
 
+test('quotaLogged counts each review for at most a day\'s allotment', () => {
+  const now = 100 * DAY
+  const quota = parseQuota('7h/week')!
+  expect(quotaDaily(quota)).toBe(60 * MINUTE)
+  const card = { reviews: [
+    { time: now - 2 * DAY, length: 3 * 60 * MINUTE, accepted: true },
+    { time: now - DAY, length: 40 * MINUTE, accepted: true },
+  ] }
+  expect(quotaLogged(card, quota, now)).toBe(100 * MINUTE)
+  expect(quotaDaily(parseQuota('10s/2m')!)).toBe(7200 * 1000)
+})
+
 test('quotaSummary: logged time against the field, met or not', () => {
-  const [line] = evalContents('-=-\nScales [`1h/week`]quota')
+  const [line] = evalContents('-=-\nScales [`1h/day`]quota')
   const now = 10 * DAY
-  const card = { reviews: [{ time: now - 8 * DAY, length: 50 * MINUTE, accepted: true }, { time: now - DAY, length: 27 * MINUTE, accepted: true }] }
-  expect(quotaSummary(line, card, now)).toBe('quota 1h/week: 27m00.00 logged, not met')
-  expect(quotaSummary(line, { reviews: [...card.reviews, { time: now, length: 40 * MINUTE, accepted: true }] }, now)).toBe('quota 1h/week: 1h07m00.00 logged, met')
-  expect(quotaSummary(line, null, now)).toBe('quota 1h/week: 0.00s logged, not met')
+  const card = { reviews: [{ time: now - 8 * DAY, length: 50 * MINUTE, accepted: true }, { time: now - DAY / 2, length: 27 * MINUTE, accepted: true }] }
+  expect(quotaSummary(line, card, now)).toBe('quota 1h/day: 27m00.00 logged, not met')
+  expect(quotaSummary(line, { reviews: [...card.reviews, { time: now, length: 40 * MINUTE, accepted: true }] }, now)).toBe('quota 1h/day: 1h07m00.00 logged, met')
+  expect(quotaSummary(line, null, now)).toBe('quota 1h/day: 0.00s logged, not met')
   expect(quotaSummary(evalContents('-=-\nScales [`1h/fortnight`]quota')[0], null, now)).toBe("quota 1h/fortnight: doesn't parse")
   expect(quotaSummary(evalContents('-=-\nScales')[0], card, now)).toBe('no quota')
   expect(quotaSummary(null, card, now)).toBe('no quota')

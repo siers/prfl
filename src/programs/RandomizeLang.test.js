@@ -221,10 +221,11 @@ describe('scheduleBlocks', () => {
     const memory = new Map([['cards', legacyCards({
       t1: { reviewed: now - 3 * day },
       t2: { reviewed: now - day, reviews: [review(now - day, 30)] },
-      t3: { reviewed: now - 2 * day, reviews: [review(now - 2 * day, 60)] },
+      // A review counts for at most a day's share of the quota, 2m here.
+      t3: { reviewed: now - 2 * day, reviews: Array.from({ length: 30 }, (_, i) => review(now - (2 + i / 2) * day, 60)) },
       // Logged plenty, but outside the window.
       t4: { reviewed: now - 40 * day, reviews: [review(now - 40 * day, 120)] },
-      t5: { reviewed: now, reviews: [review(now, 60)] },
+      t5: { reviewed: now, reviews: Array.from({ length: 30 }, (_, i) => review(now - i * day / 2, 2)) },
     })]])
     const text = `
       -=- tasks

@@ -1250,7 +1250,7 @@ describe('definitions — a card without a pointer', () => {
     const memory = JSON.stringify([['cards', fromCardsData({
       Scales3: { reviewed: now, reviews: [{ time: now - hour, length: hour, accepted: true }] },
     }, { t: now, r: 'a' })]])
-    const text = "-=-\nScales3 [`1h/4d`]quota, Arps3 [`1h/4d`]quota\n::Scales3: three octaves"
+    const text = "-=-\nScales3 [`1h/day`]quota, Arps3 [`1h/day`]quota\n::Scales3: three octaves"
     const s = reduceRecalc({ version: 9, memory, session: { text } }, { eval: true }, deps())
 
     expect(s.session!.items![DEFAULT_DECK]).toStrictEqual([
