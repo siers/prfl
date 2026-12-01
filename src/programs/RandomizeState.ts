@@ -3,7 +3,7 @@
 import { appendInterpolations, blockDeckName, blockNames, evalBlockDeck, evalContentsMem, evalRenderLine, hashKey, interpolateSubtToStringPlain, rotateInterpolableLine, scheduleItems, setSubstitutionContents, setSubstitutionHead } from './RandomizeLang.js'
 import { BlockHeaders, RenderLine, isSounded, makeEmptyMemory, orderField } from './RandomizeLangTypes.js'
 import { CardData, ItemRef, Lines, UserItem, cardChange, cardStamp, findCard, markStartsDone, resolveItem } from './RandomizeTypes.js'
-import { bannedAt, bpmAt, fromCardsData, fsrsAt, reviewedAt, unacceptedAt, unreviewedAt } from './CardLattice.ts'
+import { bannedAt, bpmAt, committedAt, fromCardsData, fsrsAt, reviewedAt, unacceptedAt, unreviewedAt } from './CardLattice.ts'
 import type { Stamp } from './Clock.ts'
 import { Timer, timerLength, logicalTimerLength, freshTimer, freshTimerOrRestart, toStartedTimer, toStoppedTimer, timerSubtract, zeroedStoppedTimer } from './Timers.ts'
 import { mapParse, mapSerialize } from '../lib/Map.js'
@@ -123,6 +123,7 @@ export type ItemActions = {
   last?: boolean,
   ban?: boolean, // false lifts a ban
   fsrs?: boolean, // opts the card into FSRS scheduling; only the first counts
+  commitTime?: boolean, // records the timer as an accepted review, without a ✅
   typing?: { wpm: number, ms: number, accuracy: number }, // a finished `type` passage, stored with the review
 }
 
@@ -387,7 +388,7 @@ export function modifyItemState(
     const length = logicalTimerLength(items[current]?.timer ?? null, now)
 
     const key = items[current]?.key
-    if (!key || (controls.fsrs !== true && controls.reviewed === undefined && controls.unreview !== true && controls.ban === undefined)) return
+    if (!key || (controls.fsrs !== true && controls.reviewed === undefined && controls.unreview !== true && controls.ban === undefined && controls.commitTime !== true)) return
     // One stamp for all of them: FSRS counts the review made with the opt-in.
     const at = cardStamp(memory, now)
 
@@ -402,6 +403,10 @@ export function modifyItemState(
           ...(controls.typing && { wpm: controls.typing.wpm, typingMs: controls.typing.ms, accuracy: controls.typing.accuracy }),
         } : undefined,
       ))
+
+    // Asked for, so recorded however short, but not when there's no time.
+    if (controls.commitTime === true && length > 0)
+      cardChange(memory, key, committedAt(at, { length, accepted: true, ...(metroOn && { bpm: currentMetro }) }))
 
     // Bury and suspend leave it unreviewed: a try that didn't land.
     if (controls.reviewed === false && length >= REVIEW_MIN_MS)

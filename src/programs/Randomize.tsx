@@ -413,6 +413,13 @@ function Randomize(controls: any): JSX.Element {
     recalc({ item: { unreview: true, done: false, ban: false, inPlace: true } })
   }
 
+  // Records the card's time as a review and starts its timer over, so a later
+  // ✅ doesn't count the same time again. The card stays as it is.
+  function commitTime() {
+    recalc({ item: { commitTime: true } })
+    modifyTimer('restart', 'local')
+  }
+
   function reviewStats(): JSX.Element {
     // probably unit-tests use these
     const timerControls = <>
@@ -641,7 +648,7 @@ function Randomize(controls: any): JSX.Element {
   return (
     <>
       {inExecution && sheetFocus ? slimUI() : fullUI()}
-      {menuOpen && <CardMenu onReviews={() => { setTableOpen(true); setMenuOpen(false) }} onUndone={() => { itemUndone(); setMenuOpen(false) }} onClose={() => setMenuOpen(false)} />}
+      {menuOpen && <CardMenu onReviews={() => { setTableOpen(true); setMenuOpen(false) }} onUndone={() => { itemUndone(); setMenuOpen(false) }} onCommitTime={() => { commitTime(); setMenuOpen(false) }} onClose={() => setMenuOpen(false)} />}
       {audible && <Synth bpm={metroBpm} volume={metro.volume || 0} tones={metroTones} accents={metroAccents} click={metroPower} onClick={driven && metroPower ? metroClick : undefined} />}
     </>
   )

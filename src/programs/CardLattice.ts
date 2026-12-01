@@ -79,6 +79,10 @@ export function reviewedAt(at: Stamp, bpm?: number, review?: Omit<Review, 'time'
 
 export const unacceptedAt = (at: Stamp, review: Omit<Review, 'time'>): CardState => ({ reviews: [stamped(at, review)] })
 
+// Time committed from the card menu: an accepted review that leaves the card's
+// last-reviewed date as it was.
+export const committedAt = (at: Stamp, review: Omit<Review, 'time'>): CardState => ({ reviews: [stamped(at, review)] })
+
 export const unreviewedAt = (at: Stamp): CardState => ({ reviewed: { off: at } })
 
 export const bannedAt = (at: Stamp, ban: boolean): CardState => ({ banned: ban ? { on: at } : { off: at } })

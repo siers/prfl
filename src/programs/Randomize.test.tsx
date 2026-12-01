@@ -33,6 +33,7 @@ vi.mock('./Synth.tsx', () => ({
 }))
 
 import Randomize from './Randomize.tsx'
+import { reviewDate } from './CardOverlay.tsx'
 
 // A faithful stand-in for App.jsx's host: owns the program state, hands
 // Randomize the same { state, setState, advanceRef } it gets in production.
@@ -283,7 +284,7 @@ describe('Randomize — item long-press', () => {
   test('opens the card menu without moving the cursor; reviews swaps it for the table beside the items, ✕ closes it', () => {
     const { container, getByText } = setupExecuting(THREE_LINES)
     hold(container.querySelectorAll('.rendered-item')[1])
-    expect(menuText()).toBe('reviewsundoneclose')
+    expect(menuText()).toBe('reviewsundonecommit timeclose')
     expect(currentItemText(container)).toBe('alpha')
 
     act(() => { fireEvent.click(getByText('reviews')) })
@@ -308,6 +309,26 @@ describe('Randomize — item long-press', () => {
     expect(currentItemText(container)).toBe('bravo')
     // …but the cursor moved on, and bravo has none.
     expect(tableText()).toBe('✕no quotadatetime')
+  })
+
+  test('commit time records the time so far and starts the timer over, the card staying current', () => {
+    const { container, getByText } = setupExecuting(THREE_LINES)
+    const commit = () => {
+      hold(container.querySelector('div.current-item')!)
+      act(() => { fireEvent.click(getByText('commit time')) })
+    }
+    act(() => { vi.advanceTimersByTime(15000) })
+    commit()
+    act(() => { vi.advanceTimersByTime(4000) })
+    commit()
+    expect(menuText()).toBe(null)
+    expect(currentItemText(container)).toBe('alpha')
+
+    hold(container.querySelector('div.current-item')!)
+    act(() => { fireEvent.click(getByText('reviews')) })
+    // the first try held 15s and the long-press, the second only its own 4s since
+    const date = reviewDate(Date.now())
+    expect(tableText()).toBe(`✕no quotadatetime${date}15.60s✓${date}4.60s✓total20.20s`)
   })
 
   test('undone takes back a ✅ and leaves the card where it is', () => {

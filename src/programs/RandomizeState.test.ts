@@ -190,6 +190,21 @@ describe('reduceRecalc — item actions', () => {
     expect(reviewsAfter({ reviewed: false, bury: true }, 9000)).toBeUndefined()
   })
 
+  test('commit time records an accepted review, however short, and leaves the reviewed date, the card and the cursor alone', () => {
+    const card = (s: RState) => cardMemory(mapParse(s.memory!))['a']
+    const commit = (s: RState, length: number) => {
+      s.session!.items![DEFAULT_DECK][0].timer = { kind: 'stopped', length, running: false }
+      return reduceRecalc(s, { item: { commitTime: true } }, deps({ now: 42_000 }))
+    }
+    const reviewed = reduceRecalc(stateOf(['a', 'b']), { item: { reviewed: true } }, deps({ now: 7 }))
+
+    const after = commit(reviewed, 3000)
+    expect(card(after)).toStrictEqual({ ...card(reviewed), reviews: [{ time: 42_000, length: 3000, accepted: true }] })
+    expect(card(after).reviewed).toBe(7)
+    expect([after.session!.current, after.session!.items![DEFAULT_DECK][0].done]).toStrictEqual([[DEFAULT_DECK, 0], undefined])
+    expect(card(commit(reviewed, 0))).toStrictEqual(card(reviewed))
+  })
+
   test('a ✅ with a finished typing passage stores its wpm, typing time and accuracy on the review', () => {
     const s = stateOf(['a', 'b'])
     s.session!.items![DEFAULT_DECK][0].timer = { kind: 'stopped', length: 60 * 1000, running: false }
