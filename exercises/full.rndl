@@ -39,7 +39,7 @@ BowDistribution4: [zipT(ss(`12345678`), zipLongest(ss(`GDAE`), ss(`(GD) (DA) (AE
 ::BowingRainbow: [zipLongest(ss('33% 50% 66%'), `:`, zipLongest(ss('G Dd Du Ad Au E'), ss(`GD DAu DAd AE`)).flat(), `:`, ss('up down'))]:inline:show-1 [metroS(42, 4)]metro:show-1:inline [ss(`P1 P2 P3 P4 P5`)]:show-1:inline
 # Entrances: [zipLongestShuf(ss(`GDAE`), ss(`0/1 1/1 1/2↑ 1/2↓ 1/4↑ 1/4↓ 3/4↑ 3/4↓ 1/3↑ 1/3↓ 2/3↑ 2/3↓`), ss(`Long Marc Spidey Fade SewMach`), ss(`airy crunchy normal ponti`))]:show-4
 ::Locations: [zipLongest(shuffleX(`0/1 1/1 1/2 1/4 3/4 1/3 2/3`, 4), ss(`GDAE`))] [`f`]next
-::BowGym: [ss(`lowWrist seesaw minesweep frisbee rotate fwcircle bwcircle zigzaglevels lasso4 touch2 fingerSweep2 highLow tripods LR-in-front`)]
+::BowGym: [ss(`lowWrist seesaw minesweep frisbee rotate fwcircle bwcircle zigzaglevels lasso4 touch2 fingerSweep2 highLow tripods LR-in-front MagnerClose`)]
 ::FroschColle: [zipLongest(\[...ss(`GDAE`), ...ss(`(GD) (DA) (AE)`), ...ss(`GD DG DA AD AE EA`)\], ss(`↑↓↑↓`))] [ss(`Sweep, “no T (light)”, Pinky`)]
 ::BowingClicks: [ss(`clicks hover`)] [ss(`GDAE`)] [metroS(55, 5)]metro:show-1:inline
 # ContactPoint
@@ -165,7 +165,7 @@ ChopinPreludesNr6
 # MozartSonataFacile: until repetition
 # Warmups
 -=- RhythmicalChains
-OffsetsInto8SubDiv: [ss(`1 2 3 4 5 6 7`)]:show-1
+OffsetsInto8SubDiv: [ss(`1 2 3 4 5 6 7`)]:show-1 aim metro = 60
 Chains7Of4: [ss(`0+7 1+7 2+7 3+7 4+7 5+7 6+7 7+7`)]:show-1
 ChainsAgainst4: [ss(`3 5 6 7 8`)]chain:show-1 on [ss(`1 2 3 4`)]:show-1 starting from [shuffle(range(1, Number(fields.chain.at(0)) - 1))]offset:computed:show-1
 SyncopeTransitions: [ss(`on out-in out-out`)]:show-1
@@ -220,6 +220,7 @@ PiaScale: [keyz] [shuffle(s(`regular, russian, thirds, sixths, octaves`).concat(
 PiaArp: [keyz] [ss(`I, Im, VIb, VIm, IV, IVm, I7, VIb7, IV7, II7, Idim7`)]
 PiaNeighbors: [keyz] [ss(`III7, VIb, IIIm, IIIo, VI7, VI#m, IIb(/Vor/VI), IIIb, VIIb, VII, VIm, II7, Vm, IVo `)] stepwise, where possible
 PiaHoles: [keyz]:inline resolve: [ss(`up down`)]
+PiaCue1: staccato tapping for RH
 # Orchestra
 -=- JMB
 K621: [ss(`0 A B C D E F`)]
@@ -310,6 +311,7 @@ VL-P1: 25-comp: recall 5 minor voicings, then switch [allKeys()] [ss(`2th 5th`)]
 VL-Am-Abm: violin
 # VL-C-Fs: v/p # whaat
 VL-HVL-Scale-Harm: [allKeys()]
+VL-I-VIIb: VIIb has 6b
 -=- VL-Problems
 -=- Standards
 AllOfMe
@@ -349,8 +351,8 @@ Jazz1*
 HalfDiminished
 Altered [`30m/1w`]quota
 Whole [`30m/1w`]quota
-JustYouJustMe: transpose [ss(`F G Bb D`)] [`30m/3d`]quota
-JazzWorkshop
+# JustYouJustMe: transpose [ss(`F G Bb D`)] [`30m/3d`]quota
+# JazzWorkshop
 JazzProblems
 VL
 -=- JazzProblems
@@ -369,14 +371,13 @@ Problem-OctaveFrameRestriction: key:[allKeys()] restrict:[allKeys()]
 # chromatic-chords: [jazzKeysPlain]
 # ThematicDevelopment: Becker, geometry
 # c1-25-1: [jazzKeysPlain] [ss(`+1c -1c`)]
-PentatonicShifting: [allKeys()]:nonrotated:show-1 [shuffle(perm(`12356`))]:show-1 [`4f `]next over whole tones
+# PentatonicShifting: [allKeys()]:nonrotated:show-1 [shuffle(perm(`12356`))]:show-1 [`4f `]next over whole tones
 Lick-713567: [keyChoice()]
 Lick-UN-fX1X: [keyChoice()]
 VL-251-OSJ: iiadd4/5 V79b11s I675 [allKeys()]
 # VL-251-OSJ = https://www.youtube.com/shorts/BN-SoqkQSDI
 # Lick-UN-fX1X = https://www.instagram.com/reels/DfX1X-kNMDf/
-ProblemCue-C: full harmonic cycle without leaving C (Mehldau)
-ProblemViolinAccompMinorBlues
+# ProblemCue-C: full harmonic cycle without leaving C (Mehldau)
 -=- Altered
 Problem-FlatAlts: [ss(`F Bb Eb Ab Db Gb`)]
 Problem-AltChunk52b7: [shuffle(allKeysMinMaj())]:show-2
@@ -409,24 +410,26 @@ Tone-AiryChest: airy vs constrained, do K sounds
 VoiceCue1-Chest: chest voice felt in the abdominals
 VoiceCue2-Chest: do “mm”, don’t let air through
 Emotions: rejection/satisfaction 1234, 5432
--=- Physio
+-=- MusicPhysio
 Physio-ThrowRightArm: [zipLongest(ss(`H0 H45 H90`), `:`, ss(`V0 V45 V90 V135 V180`)).map(x=>x.join(``)).concat(s(`|`))]:show-1
 Relax-BendDown: massage arms, feel the weight of the head
 # Focus
 -=- focus0
-AmyBeach1, GluckBar1, Bach1, FSRS-Test20261019
+AmyBeach1, GluckBar1, Bach1, Kayser1, FSRS-Test20261019
 Problem-AllOpen: [zipLongestShuf(shuffle(allKeysMinMaj()), `:`, ss(`5, 6, 64`))]:show-4
 Problem-SecondPositionAllKeys: [(allKeysMinMaj())]
 Problem-AllFifthsChromatic: [zipLongestShuf(allKeys(), `:`, ss(`fifths fourths`), `:`, ss(`up down`))]
 Problem-TriadWaves: [zipLongestShuf(allKeys(), ss(`open closed`))]
 Problem-MixTonInterval: for [allKeys()]:show-1:inline [s(`↑↓, no dir`)]dir:show-1:inline:nonrotated #br name interval against [fields.dir.at(0) == `↑↓` ? zipLongest(allKeys(), ss(`↑↓`)) : allKeys()]:stable:computed:maxlen-200
-Lick-270920026: [keyChoice()] [ss(`2m 2M 3m 3M 4 5`)] [ss(`up down`)]
+Lick-270920026: [keyChoice()]
+Lick-Whole1201: [keyChoice()]
 Lick-ImVm-6plets: [keyChoice()] [`https://www.instagram.com/reels/DgNt9p9tEFe/`]instagram:link:covered
 Lick-AntoniKuzakMinorShred: [keyChoice('kMin')] [`https://www.instagram.com/reel/DgOdqF_oA_1/?hvrq=a2hxczFjeTRrdHp2`]instagram:link:covered
 VL-Problem-TwoFifths: [keyChoice()] minor second apart [`https://www.instagram.com/p/DfsUcBDtXrH/`]instagram:link:covered
-RootMotions: #buttons #br [rootMotions()]
+# RootMotions: #buttons #br [rootMotions()]
 BowingTheatrics1: [`https://photos.app.goo.gl/aoYdHLdcWkwJWpF27`]photos:link:covered
 # PositionSearch
+ProblemViolinAccompMinorBlues
 -=- focus1
 AmyBeach
 BachSonateAllegro
@@ -450,13 +453,15 @@ ContactPoint [`15m/week`]quota
 FrameExercises [`15m/2weeks`]quota
 RhythmicalChains [`10m/2weeks`]quota
 PianoScales [`15m/2weeks`]quota
-Physio [`3m/1month`]quota
+MusicPhysio [`3m/1month`]quota
 ShiftingTasks [`30m/1month`]quota
 StartPlayingSmooth: [ss(`tenths-up, tenths-down`)]
 -=- focuses
 warmup*
 ScalesRecord: arpegios and randomized slow one for speedup
 focus1*, focus2*
+-=- ideas
+# move JazzProblem sections in main list with quotas
 -=- reminders
 -=-
 reminders*
