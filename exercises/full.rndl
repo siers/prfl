@@ -372,11 +372,9 @@ Problem-OctaveFrameRestriction: key:[allKeys()] restrict:[allKeys()]
 # ThematicDevelopment: Becker, geometry
 # c1-25-1: [jazzKeysPlain] [ss(`+1c -1c`)]
 # PentatonicShifting: [allKeys()]:nonrotated:show-1 [shuffle(perm(`12356`))]:show-1 [`4f `]next over whole tones
-Lick-713567: [keyChoice()]
-Lick-UN-fX1X: [keyChoice()]
-VL-251-OSJ: iiadd4/5 V79b11s I675 [allKeys()]
-# VL-251-OSJ = https://www.youtube.com/shorts/BN-SoqkQSDI
-# Lick-UN-fX1X = https://www.instagram.com/reels/DfX1X-kNMDf/
+# Lick-713567: [keyChoice()]
+Lick-UN-fX1X: [keyChoice()] [`https://www.instagram.com/reels/DfX1X-kNMDf/`]instagram:link:covered:stable
+VL-251-OSJ: iiadd4/5 V79b11s I675 [allKeys()] [`https://www.youtube.com/shorts/BN-SoqkQSDI`]instagram:link:covered:stable
 # ProblemCue-C: full harmonic cycle without leaving C (Mehldau)
 -=- Altered
 Problem-FlatAlts: [ss(`F Bb Eb Ab Db Gb`)]
