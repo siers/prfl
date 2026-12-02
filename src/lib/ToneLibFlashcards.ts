@@ -161,6 +161,28 @@ export function extendedIntervals(low: Note, high: Note): ExtendedInterval[] {
   }))
 }
 
+// The interval from `lower` up to `upper`: its number counted by letters (C4–E4 a 3rd,
+// C4–C5 an 8th), its quality by comparing the semitones to the (number, semitones)
+// lookup of the major and perfect intervals: `P`, `M`, `m`, `A`/`AA`/… above, `d`/`dd`/…
+// below — Cb4–E#4 is `AA3`, B#4–Fb5 `ddd5`.
+const majorSemis: Record<number, number> = { 1: 0, 2: 2, 3: 4, 4: 5, 5: 7, 6: 9, 7: 11 }
+export type IntervalQuality = { number: number, quality: string, name: string }
+
+export function intervalQuality(lower: Note, upper: Note): IntervalQuality {
+  const letters = (n: Note) => names.indexOf(n.name) + 7 * n.octave
+  const steps = letters(upper) - letters(lower)
+  const number = steps + 1
+  const simple = steps % 7 + 1
+  const offset = semi(upper) - semi(lower) - 12 * Math.floor(steps / 7) - majorSemis[simple]
+  const perfect = [1, 4, 5].includes(simple)
+  const quality =
+    offset == 0 ? (perfect ? 'P' : 'M') :
+    offset == -1 && !perfect ? 'm' :
+    offset > 0 ? 'A'.repeat(offset) :
+    'd'.repeat(perfect ? -offset : -offset - 1)
+  return { number, quality, name: `${quality}${number}` }
+}
+
 // Chromatic spelling: a run's notes, each in one of the spellings its pitch has. G has
 // only neutral, E neutral and flat (Fb), Eb sharp and flat.
 export type Spelling = 'neutral' | 'flat' | 'sharp'

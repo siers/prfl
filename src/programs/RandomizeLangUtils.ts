@@ -11,7 +11,7 @@ import * as ToneLib from '../lib/ToneLib'
 import { frets as fretsLib, modeShifts as modeShiftsLib, deserializeModeShift } from '../lib/ToneLibViolin'
 import * as ToneLibViolin from '../lib/ToneLibViolin'
 import { Fingering, sketchesFingeringGen } from '../lib/ToneLibViolinFingerizator'
-import { chromaticRun, extendedIntervals as extendedIntervalsLib, Spelled, Spelling } from '../lib/ToneLibFlashcards'
+import { chromaticRun, extendedIntervals as extendedIntervalsLib, ExtendedInterval, intervalQuality, Spelled, Spelling } from '../lib/ToneLibFlashcards'
 import { roundToNaive } from '../lib/Math'
 import { jitter, jitterPlaces } from '../lib/Jitter'
 import { shiftFormat, shifts as shiftsLib, shiftsDistributed } from '../lib/Combinatorics'
@@ -691,6 +691,34 @@ export function stringShiftsFingered(keyIn: string, string: ToneLibViolin.String
 export function extendedIntervals(bars: number = 8, low: string = 'g3', high: string = 'a6'): string[] {
   const intervals = extendedIntervalsLib(ToneLib.parseNote(low)!, ToneLib.parseNote(high)!)
   const kinds = Object.values(_.groupBy(intervals, i => `${i.up} ${i.from.alter}`)).map(kind => _.chunk(shuffle(kind), bars / 4))
+
+  return _.zip(...kinds).map(perKind => shuffle(perKind.flatMap(group => group ?? [])).map(i => {
+    const [a, b] = pickArray(i.placements)
+    return `${ToneLib.renderSheet(a, 2)} ${ToneLib.renderSheet(b, 2)}`
+  }).join(' | '))
+}
+
+// `extendedIntervals` limited to the intervals `int` picks by number, counted by
+// letters on the sounding notes (`intervalQuality`): `intAll`, or `int1`–`int8` (a
+// same-letter pair is a unison or an octave, by which way it sounds). `flip` then
+// octave-flips the picked ones — `flipNo`, `flipAlways`, `flipRandom` (each by a coin):
+// the same two notes the other way, C#↑Eb (d3) as C#↓Eb (a descending A6). Sheets as in
+// `extendedIntervals`, the kinds taken after the flip.
+export function extendedIntervalsPicked(int: string = 'intAll', flip: string = 'flipNo', bars: number = 8, low: string = 'g3', high: string = 'a6'): string[] {
+  const intervals = extendedIntervalsLib(ToneLib.parseNote(low)!, ToneLib.parseNote(high)!)
+  const number = int == 'intAll' ? undefined : Number(int.replace(/^int/, ''))
+  const sounding = (i: ExtendedInterval) => {
+    const [a, b] = i.placements[0]
+    return i.up ? intervalQuality(a, b) : intervalQuality(b, a)
+  }
+  const flipped = (i: ExtendedInterval) =>
+    intervals.find(j => j.up != i.up && ToneLib.renderN(j.from) == ToneLib.renderN(i.from) && ToneLib.renderN(j.to) == ToneLib.renderN(i.to))!
+  const flips = (): boolean => flip == 'flipAlways' || (flip == 'flipRandom' && Math.random() < 0.5)
+
+  const picked = intervals
+    .filter(i => number === undefined || sounding(i).number == number)
+    .map(i => flips() ? flipped(i) : i)
+  const kinds = Object.values(_.groupBy(picked, i => `${i.up} ${i.from.alter}`)).map(kind => _.chunk(shuffle(kind), bars / 4))
 
   return _.zip(...kinds).map(perKind => shuffle(perKind.flatMap(group => group ?? [])).map(i => {
     const [a, b] = pickArray(i.placements)

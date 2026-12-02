@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 // import { flashcardsDegrees } from './ToneLibFlashcards'
 // import { flashcardsPosition } from './ToneLibFlashcards'
 // import { flashcardsNeighbors, flashcardsToCsv } from './ToneLibFlashcards'
-import { fingerShiftInterval, fingerShiftIntervalShort, extendedIntervals, chromaticRun, spellings, Spelling } from './ToneLibFlashcards'
+import { fingerShiftInterval, fingerShiftIntervalShort, extendedIntervals, intervalQuality, chromaticRun, spellings, Spelling } from './ToneLibFlashcards'
 import { parseNote, render, renderN, semi } from './ToneLib'
 
 test('vacuous', () => { expect(1).toBe(1) })
@@ -266,6 +266,21 @@ test('extendedIntervals', () => {
     "B#↑Fb B#3-Fb4 B#4-Fb5 B#5-Fb6",
     "Fb↓A# Fb4-A#3 Fb5-A#4 Fb6-A#5",
   ])
+})
+
+test('intervalQuality: number by letters, quality by the (number, semitones) lookup', () => {
+  const q = (a: string, b: string) => intervalQuality(parseNote(a)!, parseNote(b)!).name
+  expect([
+    q('c4', 'c4'), q('cb4', 'c#4'), q('c#4', 'cb5'), q('c4', 'c5'),
+    q('c4', 'd4'), q('c#4', 'db4'), q('e4', 'f4'), q('cb4', 'd#4'),
+    q('c4', 'e4'), q('c#4', 'eb4'), q('cb4', 'e#4'), q('e4', 'g4'),
+    q('c4', 'f4'), q('c4', 'f#4'), q('f4', 'b4'), q('b#4', 'fb5'),
+    q('c4', 'g4'), q('b4', 'f5'), q('cb4', 'g#4'), q('c#4', 'gb4'),
+    q('c4', 'a4'), q('eb4', 'c#5'), q('c4', 'bb4'), q('c#4', 'bb4'),
+    q('c4', 'e5'), q('b3', 'c5'),
+  ].join(' ')).toBe(
+    'P1 AA1 dd8 P8 M2 d2 m2 AA2 M3 d3 AA3 m3 P4 A4 A4 ddd5 P5 d5 AA5 dd5 M6 A6 m7 d7 M10 m9',
+  )
 })
 
 test('spellings', () => {

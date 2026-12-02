@@ -4,6 +4,7 @@ import {
   chromaticCards,
   chromaticSheets,
   extendedIntervals,
+  extendedIntervalsPicked,
   s,
   cross,
   times,
@@ -53,6 +54,7 @@ import { parseSheet } from '../lib/SheetNotation'
 import { expectPlays } from '../lib/ToneLibViolinFingerizator.expect'
 import { startPlaced } from '../lib/ToneLibViolinFingerizator'
 import * as ToneLib from '../lib/ToneLib'
+import { intervalQuality } from '../lib/ToneLibFlashcards'
 import * as ToneLibViolin from '../lib/ToneLibViolin'
 import type { StringName } from '../lib/ToneLibViolin'
 
@@ -641,6 +643,37 @@ test('extendedIntervals: every interval once, as 8-bar sheets with two of each k
 
   const kind = ([a, b]: ToneLib.Note[]) => `${a.alter > 0 ? '#' : 'b'}${ToneLib.semi(b) > ToneLib.semi(a) ? 'up' : 'down'}`
   bars.slice(0, 24).forEach(sheet => expect(_.countBy(sheet, kind)).toStrictEqual({ '#up': 2, '#down': 2, 'bup': 2, 'bdown': 2 }))
+})
+
+test('extendedIntervalsPicked: intAll/flipNo plays the same intervals as extendedIntervals', () => {
+  const name = ([a, b]: ToneLib.Note[]) => `${ToneLib.renderN(a)}${ToneLib.semi(b) > ToneLib.semi(a) ? '↑' : '↓'}${ToneLib.renderN(b)}`
+  const played = (sheets: string[]) => sheets.flatMap(sheet => parseSheet(sheet).measures.map(([a, b]) => name([a.note!, b.note!]))).sort()
+  expect(played(extendedIntervalsPicked('intAll', 'flipNo'))).toStrictEqual(played(extendedIntervals()))
+  expect(extendedIntervalsPicked('intAll', 'flipNo').map(sheet => sheet.split(' | ').length)).toStrictEqual([...Array(24).fill(8), 4])
+})
+
+test('extendedIntervalsPicked: int picks by the sounding number, flip turns each the other way', () => {
+  const bars = (sheets: string[]) => sheets.flatMap(sheet => parseSheet(sheet).measures.map(([a, b]) => [a.note!, b.note!]))
+  const sounding = ([a, b]: ToneLib.Note[]) => ToneLib.semi(b) > ToneLib.semi(a) || (ToneLib.semi(b) == ToneLib.semi(a) && b.octave >= a.octave) ? intervalQuality(a, b) : intervalQuality(b, a)
+  const summary = (int: string, flip: string) => {
+    const played = bars(extendedIntervalsPicked(int, flip))
+    const up = (n: ToneLib.Note[]) => ToneLib.semi(n[1]) > ToneLib.semi(n[0]) || (ToneLib.semi(n[1]) == ToneLib.semi(n[0]) && n[1].octave >= n[0].octave)
+    const counts = _.countBy(played, n => `${up(n) ? '↑' : '↓'}${sounding(n).number}`)
+    return Object.entries(counts).sort().map(([k, v]) => `${k}:${v}`).join(' ')
+  }
+  expect([
+    summary('int1', 'flipNo'), summary('int8', 'flipNo'),
+    summary('int3', 'flipNo'), summary('int3', 'flipAlways'),
+    summary('int6', 'flipNo'), summary('int1', 'flipAlways'),
+  ]).toStrictEqual([
+    '↑1:7 ↓1:7', '↑8:7 ↓8:7',
+    '↑3:14 ↓3:14', '↑6:14 ↓6:14',
+    '↑6:14 ↓6:14', '↑8:7 ↓8:7',
+  ])
+
+  const pairs = (sheets: string[]) => bars(sheets).map(([a, b]) => ToneLib.renderN(a) + ToneLib.renderN(b)).sort()
+  expect(pairs(extendedIntervalsPicked('int3', 'flipAlways'))).toStrictEqual(pairs(extendedIntervalsPicked('int3', 'flipNo')))
+  expect(new Set(bars(extendedIntervalsPicked('int3', 'flipRandom')).map(n => sounding(n).number))).toStrictEqual(new Set([3, 6]))
 })
 
 test('revRegex', () => {
