@@ -1,5 +1,5 @@
 import { BlockOrder, RenderLine, errorLine } from './RandomizeLangTypes'
-import { cardMemory } from './RandomizeTypes'
+import { CardData, cardMemory } from './RandomizeTypes'
 import { fsrsDue } from './RandomizeFsrs'
 import { lineQuotaMet } from './RandomizeQuota'
 import type { ImageEntry } from '../lib/PrflAssets'
@@ -258,6 +258,40 @@ function median_(xs: number[]): number {
   const s = _.sortBy(xs)
   const mid = s.length >> 1
   return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2
+}
+
+// One reviewed typing text in `#typingSchedule`'s order:
+//   runs       the wpm of its accepted typed reviews
+//   mean       their mean, null without any
+//   speed      the mean padded with TYPING_PRIOR_RUNS runs at the median: the
+//              median of the texts' own means; null without runs
+//   weight     (median / speed)^TYPING_EXPONENT, clamped to 1/3..3; 1 without runs
+//   staleness  the accepted reviews of these texts since this one's last
+//   score      staleness × weight
+export type TypingScore = {
+  key: string, reviewed: number, runs: number[], mean: number | null, speed: number | null,
+  weight: number, staleness: number, score: number,
+}
+
+// The reviewed `keys` scored as `#typingSchedule` orders them: by score,
+// highest first, the least-recently-reviewed first on a tie, before the
+// jitter. Keys without a review are left out.
+export function typingScores(keys: string[], cards: Record<string, CardData>): { median: number, rows: TypingScore[] } {
+  const reviewed = keys.filter(key => cards[key]?.reviewed)
+  const runs = new Map(reviewed.map(key => [key, (cards[key].reviews || []).flatMap(r => r.accepted && r.wpm ? [r.wpm] : [])]))
+  const means = [...runs.values()].filter(ws => ws.length > 0).map(ws => _.mean(ws))
+  const median = means.length ? median_(means) : 0
+  const accepted = reviewed.flatMap(key => (cards[key].reviews || []).filter(r => r.accepted).map(r => r.time))
+
+  const rows = reviewed.map(key => {
+    const ws = runs.get(key)!
+    const speed = ws.length && median ? (_.sum(ws) + TYPING_PRIOR_RUNS * median) / (ws.length + TYPING_PRIOR_RUNS) : null
+    const weight = speed ? _.clamp((median / speed) ** TYPING_EXPONENT, 1 / 3, 3) : 1
+    const staleness = accepted.filter(t => t > cards[key].reviewed!).length
+    return { key, reviewed: cards[key].reviewed!, runs: ws, mean: ws.length ? _.mean(ws) : null, speed, weight, staleness, score: staleness * weight }
+  })
+
+  return { median, rows: _.orderBy(rows, ['score', 'reviewed'], ['desc', 'asc']) }
 }
 
 // Picks from the first `shuffleFactor`% of `as`, weight falling off linearly
@@ -847,35 +881,14 @@ export function randomizeLangUtils(context: Map<string, any>, memory: Map<string
 
   // Typing texts, the slow ones more often (docs/2026-11-09-typing-scheduler.md).
   // The never-reviewed go first, in the given order; the rest are
-  // pickTasksStateless, its quota and FSRS cards placed as there, the others by
-  // score, highest first, the least-recently-reviewed first on a tie, then
-  // jittered by up to TYPING_JITTER_PLACES places:
-  //   speed      the mean of all the line's typed runs, padded with
-  //              TYPING_PRIOR_RUNS runs at the median: the median of the
-  //              lines' own means
-  //   weight     (median / speed)^TYPING_EXPONENT, clamped to 1/3..3
-  //   staleness  the accepted reviews of these lines since this line's last
-  //   score      staleness × weight
-  // A line without typed runs weighs 1.
+  // pickTasksStateless, its quota and FSRS cards placed as there, the others in
+  // typingScores' order, then jittered by up to TYPING_JITTER_PLACES places.
   function pickTasksByTyping<A extends RenderLine>(items: A[]): A[] {
     const cards = cardMemory(memory)
-    const card = (item: A) => cards[item.key || '']
-    const [fresh, reviewed] = _.partition(items, item => !card(item)?.reviewed)
+    const [fresh, reviewed] = _.partition(items, item => !cards[item.key || '']?.reviewed)
+    const rank = new Map(typingScores(reviewed.map(item => item.key || ''), cards).rows.map((row, index) => [row.key, index]))
 
-    const runs = new Map(reviewed.map(item => [item, (card(item)?.reviews || []).flatMap(r => r.accepted && r.wpm ? [r.wpm] : [])]))
-    const means = [...runs.values()].filter(ws => ws.length > 0).map(ws => _.mean(ws))
-    const median = means.length ? median_(means) : 0
-    const weight = (item: A) => {
-      const ws = runs.get(item)!
-      if (!ws.length || !median) return 1
-      const speed = (_.sum(ws) + TYPING_PRIOR_RUNS * median) / (ws.length + TYPING_PRIOR_RUNS)
-      return _.clamp((median / speed) ** TYPING_EXPONENT, 1 / 3, 3)
-    }
-
-    const accepted = reviewed.flatMap(item => (card(item)?.reviews || []).filter(r => r.accepted).map(r => r.time))
-    const score = (item: A) => accepted.filter(t => t > card(item)!.reviewed!).length * weight(item)
-
-    return [...fresh, ...pickTasksStateless(reviewed, undefined, as => jitterPlaces(_.orderBy(as, [score, item => card(item)!.reviewed], ['desc', 'asc']), TYPING_JITTER_PLACES))]
+    return [...fresh, ...pickTasksStateless(reviewed, undefined, as => jitterPlaces(_.sortBy(as, item => rank.get(item.key || '')), TYPING_JITTER_PLACES))]
   }
 
   // `f()`, kept in memory under `name`. An evaluation rolls it and stores it;
