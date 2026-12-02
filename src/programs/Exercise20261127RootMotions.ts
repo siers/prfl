@@ -10,7 +10,7 @@ import { arrayRotate, pickRotation, range, s, shuffle } from './RandomizeLangUti
 // back at its start.
 // The seed is one of seed1 … seed20, held still by ⏩; clicking it moves to the
 // next. It stands for the random choices: what dirRand means and the class, both
-// per size, and the root within the class.
+// per size.
 // The direction is dirRand (the default), dirUp or dirDown; dirRand is up or
 // down, as the seed and the size say.
 // The size splits the twelve roots into equivalence classes, one chain each,
@@ -21,7 +21,7 @@ import { arrayRotate, pickRotation, range, s, shuffle } from './RandomizeLangUti
 // seed rebuilds the options. The keys are the class's chain: ⏩ or a click on
 // them moves it on by one key, round the class. Clicking mode, size, dir, eq or
 // the seed rebuilds them from the same key when the new chain has it, else from
-// the root the seed picks. 🔄 draws everything fresh.
+// a random one. 🔄 draws everything fresh.
 // The keys go on a line of their own, after a `br`.
 // `RootMotions: #buttons #br [rootMotions()]` (or `ExRootMotions.tags(fields, rotating)`)
 
@@ -71,19 +71,18 @@ export function eqOptions(size: string, eqOrder: string, current?: string): stri
 }
 
 // the chain of class `eq` (its roots' semitones above C, modulo the class
-// count, plus one), from the root the seed picks in it, or from the key on the
-// same piano key as the current `keys` when it has one:
+// count, plus one), from the key on the same piano key as the current `keys`
+// when it has one, else from a random one:
 // rm3m dirUp eq2 = Db E G Bb, E G Bb Db or …; with keys E… = E G Bb Db
 export function keysOf({ mode, size, dir, seed, eq, keys: current }: Fields): string[] {
   const count = classCount(size[0])
   const id = (Number(eq[0].slice('eq'.length)) - 1) % count
-  const root = id + count * seeded(seed[0], 'start', 12 / count)
   const c = parseModalKey(mode[0] === 'min' ? 'Cm' : 'C')!
   const direction = dir[0] === 'dirRand' ? (seeded(seed[0], `dir ${size[0]}`, 2) ? 'dirDown' : 'dirUp') : dir[0]
-  const keys = chain(renderModalKey(modulateModalKeySemi(c, root)[0]), (direction === 'dirDown' ? -1 : 1) * semisOf(size[0]))
+  const keys = chain(renderModalKey(modulateModalKeySemi(c, id)[0]), (direction === 'dirDown' ? -1 : 1) * semisOf(size[0]))
   const on = current?.[0] && parseModalKey(current[0])
   const at = on ? keys.findIndex(k => pitchClass(parseModalKey(k)!.root) === pitchClass(on.root)) : -1
-  return at === -1 ? keys : arrayRotate(keys, at)
+  return at === -1 ? pickRotation(keys) : arrayRotate(keys, at)
 }
 
 const eqFromOf = (size: string[], eqOrder: string[], seed: string[]) => `${seed[0]} ${size[0]} ${eqOrder[0]}`
