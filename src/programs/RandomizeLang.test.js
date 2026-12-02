@@ -494,13 +494,13 @@ describe('block subdecks', () => {
       D: { reviewed: 30, reviews: typed(100, 30) },
     })]])
 
-    expect(deckS('-=- w: #typingSchedule\nA\nB\nC\nD\nE\nF\nG\nH', 'w', memory)).toStrictEqual(['A', 'H', 'F', 'B', 'C', 'G', 'E', 'D'])
+    expect(withoutJitter(() => deckS('-=- w: #typingSchedule\nA\nB\nC\nD\nE\nF\nG\nH', 'w', memory))).toStrictEqual(['A', 'H', 'F', 'B', 'C', 'G', 'E', 'D'])
   })
 
   test('#typingSchedule without typed runs goes least-recently-reviewed first', () => {
     const memory = new Map([['cards', legacyCards({ A: { reviewed: 3 }, B: { reviewed: 1 }, C: { reviewed: 2 } })]])
 
-    expect(deckS('-=- w: #typingSchedule\nA\nB\nC', 'w', memory)).toStrictEqual(['B', 'C', 'A'])
+    expect(withoutJitter(() => deckS('-=- w: #typingSchedule\nA\nB\nC', 'w', memory))).toStrictEqual(['B', 'C', 'A'])
   })
 
   test('#typingSchedule keeps an FSRS card waiting until it is due, however slow and stale', () => {
@@ -512,7 +512,7 @@ describe('block subdecks', () => {
       C: typed(100, now - 60000),
     })]])
 
-    expect(deckS('-=- w: #typingSchedule\nA\nB\nC', 'w', memory)).toStrictEqual(['B', 'C', 'A'])
+    expect(withoutJitter(() => deckS('-=- w: #typingSchedule\nA\nB\nC', 'w', memory))).toStrictEqual(['B', 'C', 'A'])
   })
 
   test('name:: moves a line to the end of the block written as name, in file order', () => {

@@ -13,7 +13,7 @@ import * as ToneLibViolin from '../lib/ToneLibViolin'
 import { Fingering, sketchesFingeringGen } from '../lib/ToneLibViolinFingerizator'
 import { chromaticRun, extendedIntervals as extendedIntervalsLib, Spelled, Spelling } from '../lib/ToneLibFlashcards'
 import { roundToNaive } from '../lib/Math'
-import { jitter } from '../lib/Jitter'
+import { jitter, jitterPlaces } from '../lib/Jitter'
 import { shiftFormat, shifts as shiftsLib, shiftsDistributed } from '../lib/Combinatorics'
 import { inventoryFromString } from '../lib/CombinatoricsBag'
 import * as Comb from 'ts-combinatorics'
@@ -250,6 +250,9 @@ export const DEFAULT_SHUFFLE_FACTOR = 100 / 3
 // text's own mean outweighs the block median only after about 7 runs.
 export const TYPING_PRIOR_RUNS = 7
 export const TYPING_EXPONENT = 3
+// How many places a text may move from its score order, so the order isn't
+// the same strict ranking every time.
+export const TYPING_JITTER_PLACES = 2
 
 function median_(xs: number[]): number {
   const s = _.sortBy(xs)
@@ -845,7 +848,8 @@ export function randomizeLangUtils(context: Map<string, any>, memory: Map<string
   // Typing texts, the slow ones more often (docs/2026-11-09-typing-scheduler.md).
   // The never-reviewed go first, in the given order; the rest are
   // pickTasksStateless, its quota and FSRS cards placed as there, the others by
-  // score, highest first, the least-recently-reviewed first on a tie:
+  // score, highest first, the least-recently-reviewed first on a tie, then
+  // jittered by up to TYPING_JITTER_PLACES places:
   //   speed      the mean of all the line's typed runs, padded with
   //              TYPING_PRIOR_RUNS runs at the median: the median of the
   //              lines' own means
@@ -871,7 +875,7 @@ export function randomizeLangUtils(context: Map<string, any>, memory: Map<string
     const accepted = reviewed.flatMap(item => (card(item)?.reviews || []).filter(r => r.accepted).map(r => r.time))
     const score = (item: A) => accepted.filter(t => t > card(item)!.reviewed!).length * weight(item)
 
-    return [...fresh, ...pickTasksStateless(reviewed, undefined, as => _.orderBy(as, [score, item => card(item)!.reviewed], ['desc', 'asc']))]
+    return [...fresh, ...pickTasksStateless(reviewed, undefined, as => jitterPlaces(_.orderBy(as, [score, item => card(item)!.reviewed], ['desc', 'asc']), TYPING_JITTER_PLACES))]
   }
 
   // `f()`, kept in memory under `name`. An evaluation rolls it and stores it;

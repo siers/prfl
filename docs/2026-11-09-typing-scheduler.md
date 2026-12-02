@@ -82,3 +82,5 @@ runs.
   to 3. The cap stays as a bound.
 - No warm-up effect showed: the first text of a session is typed no slower,
   so putting slow texts first doesn't keep them slow.
+- The score order is jittered by up to 2 places (`TYPING_JITTER_PLACES`,
+  2026-12-02): a strict ranking made each pass look the same.

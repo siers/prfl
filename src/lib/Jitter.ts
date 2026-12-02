@@ -40,3 +40,12 @@ export function jitter<A>(
 
   return _.sortBy(keyed, 'key').map(({ a }) => a)
 }
+
+// Reorders `as` by nudging each item's index by up to ±(places + 1)/2 and
+// sorting, so an item moves at most `places` places. Unlike jitter, the
+// strength is the same along the whole list: the ends move as much as the
+// middle. `random` is injectable for seeded tests.
+export function jitterPlaces<A>(as: A[], places: number, random: () => number = Math.random): A[] {
+  const keyed = as.map((a, index) => ({ a, key: index + (random() - 0.5) * (places + 1) }))
+  return _.sortBy(keyed, 'key').map(({ a }) => a)
+}

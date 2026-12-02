@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import _ from 'lodash'
-import { jitter } from './Jitter'
+import { jitter, jitterPlaces } from './Jitter'
 import { seededRandom } from './Random'
 
 function jitterOrder(items: string[], seed: number, spreadPercent?: number, gain?: number): string {
@@ -82,4 +82,16 @@ test('jitter: nothing moves ceil(spreadPercent% of the length) places or more', 
       })
     }
   }
+})
+
+test('jitterPlaces: nothing moves more than `places` places, the ends included', () => {
+  const items = _.range(20)
+  const moved = new Set<number>()
+  for (let seed = 0; seed < 200; seed++) {
+    jitterPlaces(items, 2, seededRandom(seed)).forEach((item, index) => {
+      expect(Math.abs(item - index)).toBeLessThanOrEqual(2)
+      if (item !== index) moved.add(item)
+    })
+  }
+  expect(moved.has(0) && moved.has(19)).toBe(true)
 })
