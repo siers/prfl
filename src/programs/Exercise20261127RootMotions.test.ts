@@ -15,12 +15,10 @@ const rotations = (ids: string) => {
   return list.map((_, i) => [...list.slice(i), ...list.slice(0, i)].join(' '))
 }
 
-// the keys are the chain of the fields, from the key before when it has it
-const expectRebuilt = (f: Record<string, string[]>, before: Record<string, string[]>) => {
-  expect(f.keys).toStrictEqual(keysOf({ ...f, keys: [f.keys[0]] }))
-  const pc = (k: string) => pitchClass(parseModalKey(k)!.root)
-  if (f.keys.some(k => pc(k) === pc(before.keys[0]))) expect(pc(f.keys[0])).toBe(pc(before.keys[0]))
-}
+// the keys are the chain of the fields, from the key the seed picks after a
+// seed click, else from the key before
+const expectRebuilt = (tag: string, f: Record<string, string[]>, before: Record<string, string[]>) =>
+  expect(f.keys).toStrictEqual(keysOf({ ...f, ...(tag === 'seed' ? {} : { keys: before.keys }) }))
 
 describe('RootMotions', () => {
   test('chains per size, up and down, from C and Am', () => {
@@ -98,18 +96,18 @@ describe('RootMotions', () => {
     ].join('\n'))
   })
 
-  test('keysOf: without a current key in the chain, from a random one of its keys', () => {
-    const keys = (current?: string) =>
-      keysOf({ mode: ['maj'], size: ['rm3m'], dir: ['dirUp'], eq: ['eq1'], seed: ['seed1'], ...(current ? { keys: [current] } : {}) }).join(' ')
-    const starts = new Set<string>()
-    for (let i = 0; i < 100; i++) {
-      for (const current of [undefined, 'E']) {
-        const k = keys(current)
-        expect(rotations('C Eb F# A')).toContain(k)
-        starts.add(k)
-      }
+  test('keysOf: without a current key in the chain, from the key the seed picks for the size, class and direction', () => {
+    const keys = (seed: string, eq = 'eq1', dir = 'dirUp', current?: string) =>
+      keysOf({ mode: ['maj'], size: ['rm3m'], dir: [dir], eq: [eq], seed: [seed], ...(current ? { keys: [current] } : {}) }).join(' ')
+    for (const seed of seeds) {
+      expect(keys(seed, 'eq1', 'dirUp', 'E')).toBe(keys(seed))
+      expect(rotations('C Eb F# A')).toContain(keys(seed))
     }
-    expect([...starts].sort()).toStrictEqual(rotations('C Eb F# A').sort())
+    // each start for a fourth of the seeds
+    expect(Object.values(_.countBy(seeds, s => keys(s)))).toStrictEqual([5, 5, 5, 5])
+    // a class or a direction of its own draws the start anew
+    expect(seeds.some(s => keys(s).split(' ').indexOf(keys(s, 'eq2').split(' ')[0]) !== -1)).toBe(false)
+    expect(seeds.some(s => rotations('C Eb F# A').indexOf(keys(s)) !== rotations('C A F# Eb').indexOf(keys(s, 'eq1', 'dirDown')))).toBe(true)
   })
 
   test('the seed picks the class and dirRand per size, each for half or a class\'s share of the seeds', () => {
@@ -134,7 +132,7 @@ describe('RootMotions', () => {
       const line = evalContents(`RootMotions: ${src}`)[0]
       const before = fields(line)
       const after = fields(rotateInterpolableLine(line))
-      expect(Object.keys(before)).toStrictEqual(['mode', 'size', 'dir', 'seed', 'eqOrder', 'eq', 'eqFrom', 'br', 'keys'])
+      expect(Object.keys(before)).toStrictEqual(['mode', 'size', 'dir', 'seed', 'eqOrder', 'eq', 'eqFrom', 'keysFrom', 'br', 'keys'])
       expect(after.keys).toStrictEqual([...before.keys.slice(1), before.keys[0]])
     }
   })
@@ -148,6 +146,7 @@ describe('RootMotions', () => {
       'eqOrder:stable:nonrotated:show-1:inline',
       'eq:stable:nonrotated:show-1:inline:deps-size:deps-eqOrder:deps-seed',
       'eqFrom:stable:nonrotated:hide:deps-size:deps-eqOrder:deps-seed',
+      'keysFrom:stable:nonrotated:hide:deps-seed',
       'br:stable:nonrotated',
       'keys:show-16:inline:deps-mode:deps-size:deps-dir:deps-eq:deps-seed',
     ])
@@ -184,7 +183,7 @@ describe('RootMotions', () => {
         expect([...f.eq].sort()).toStrictEqual(Array.from({ length: count }, (_, j) => `eq${j + 1}`).sort())
         if (tag === 'seed') expect(f.seed).toStrictEqual([...before.seed.slice(1), before.seed[0]])
         if (tag !== 'eq') expect(f.eq[0]).toBe(seededEq(f.seed[0], f.size[0]))
-        expectRebuilt(f, before)
+        expectRebuilt(tag, f, before)
       }
     }
   })
@@ -207,7 +206,7 @@ describe('RootMotions', () => {
         const pc = (k: string) => pitchClass(parseModalKey(k)!.root)
         if (tag === 'eq') expect(f.eq).toStrictEqual([...before.eq.slice(1), before.eq[0]])
         if (tag === 'keys') expect(f.keys).toStrictEqual([...before.keys.slice(1), before.keys[0]])
-        else expectRebuilt(f, before)
+        else expectRebuilt(tag, f, before)
         if (tag === 'mode' || tag === 'dir') expect(pc(f.keys[0])).toBe(pc(before.keys[0]))
       }
     }

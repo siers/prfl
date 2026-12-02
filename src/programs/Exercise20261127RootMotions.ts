@@ -10,7 +10,7 @@ import { arrayRotate, pickRotation, range, s, shuffle } from './RandomizeLangUti
 // back at its start.
 // The seed is one of seed1 … seed20, held still by ⏩; clicking it moves to the
 // next. It stands for the random choices: what dirRand means and the class, both
-// per size.
+// per size, and the key the chain starts on, per size, class and direction.
 // The direction is dirRand (the default), dirUp or dirDown; dirRand is up or
 // down, as the seed and the size say.
 // The size splits the twelve roots into equivalence classes, one chain each,
@@ -19,9 +19,9 @@ import { arrayRotate, pickRotation, range, s, shuffle } from './RandomizeLangUti
 // eqFw a semitone up, eqBw a semitone down — from the class the seed and the
 // size pick: clicking it moves to the next class. Clicking size, eqOrder or the
 // seed rebuilds the options. The keys are the class's chain: ⏩ or a click on
-// them moves it on by one key, round the class. Clicking mode, size, dir, eq or
-// the seed rebuilds them from the same key when the new chain has it, else from
-// a random one. 🔄 draws everything fresh.
+// them moves it on by one key, round the class. Clicking the seed rebuilds them
+// from the key it picks; clicking mode, size, dir or eq, from the same key when
+// the new chain has it, else from the key the seed picks. 🔄 draws everything fresh.
 // The keys go on a line of their own, after a `br`.
 // `RootMotions: #buttons #br [rootMotions()]` (or `ExRootMotions.tags(fields, rotating)`)
 
@@ -72,7 +72,7 @@ export function eqOptions(size: string, eqOrder: string, current?: string): stri
 
 // the chain of class `eq` (its roots' semitones above C, modulo the class
 // count, plus one), from the key on the same piano key as the current `keys`
-// when it has one, else from a random one:
+// when it has one, else from the key the seed picks for the size, class and direction:
 // rm3m dirUp eq2 = Db E G Bb, E G Bb Db or …; with keys E… = E G Bb Db
 export function keysOf({ mode, size, dir, seed, eq, keys: current }: Fields): string[] {
   const count = classCount(size[0])
@@ -82,7 +82,7 @@ export function keysOf({ mode, size, dir, seed, eq, keys: current }: Fields): st
   const keys = chain(renderModalKey(modulateModalKeySemi(c, id)[0]), (direction === 'dirDown' ? -1 : 1) * semisOf(size[0]))
   const on = current?.[0] && parseModalKey(current[0])
   const at = on ? keys.findIndex(k => pitchClass(parseModalKey(k)!.root) === pitchClass(on.root)) : -1
-  return at === -1 ? pickRotation(keys) : arrayRotate(keys, at)
+  return arrayRotate(keys, at === -1 ? seeded(seed[0], `start ${size[0]} ${eq[0]} ${direction}`, keys.length) : at)
 }
 
 const eqFromOf = (size: string[], eqOrder: string[], seed: string[]) => `${seed[0]} ${size[0]} ${eqOrder[0]}`
@@ -98,7 +98,9 @@ const gens = {
     eq?.length && eqFrom?.[0] === eqFromOf(size, eqOrder, seed) ? eq : eqOptions(size[0], eqOrder[0], seededEq(seed[0], size[0])),
   eqFrom: ({ size, eqOrder, seed }) => [eqFromOf(size, eqOrder, seed)],
   br: () => [''],
-  keys: keysOf,
+  // from the current key while the seed it was drawn for stands
+  keys: ({ keys, keysFrom, ...f }) => keysOf({ ...f, ...(keysFrom?.[0] === f.seed[0] ? { keys } : {}) }),
+  keysFrom: ({ seed }) => [seed[0]],
 } satisfies Record<string, TagGen>
 
 const specs = [
@@ -109,9 +111,14 @@ const specs = [
   ['eqOrder', 'stable:nonrotated:show-1:inline'],
   ['eq', 'stable:nonrotated:show-1:inline:deps-size:deps-eqOrder:deps-seed'],
   ['eqFrom', 'stable:nonrotated:hide:deps-size:deps-eqOrder:deps-seed'],
+  ['keysFrom', 'stable:nonrotated:hide:deps-seed'],
   ['br', 'stable:nonrotated'],
   ['keys', 'show-16:inline:deps-mode:deps-size:deps-dir:deps-eq:deps-seed'],
 ] as const
+
+// keysFrom goes before the `br`, as a hidden tag last on the line would leave a
+// space, but is drawn after the keys, which read the seed it held before
+const drawOrder = _.sortBy(specs, ([name]) => name === 'keysFrom')
 
 // A 🔄 rolls every tag fresh; a rotation (`rotating`) keeps the current values
 // of the rolled tags — rolling the empty ones, which `keyChoice` leaves when
@@ -119,10 +126,10 @@ const specs = [
 // the card takes only when a field they name changed.
 export function tags(fields: Fields, rotating: boolean): GeneratedTag[] {
   const resolved: Fields = rotating ? { ...fields } : {}
-  return specs.map(([name, flags]) => {
+  for (const [name, flags] of drawOrder) {
     const derived = flags.split(':').some(f => f.startsWith('deps-'))
     const keep = rotating && !derived && (fields[name]?.length ?? 0) > 0
     resolved[name] = keep ? fields[name] : gens[name](resolved)
-    return { tag: name, tags: flags.split(':'), contents: resolved[name] }
-  })
+  }
+  return specs.map(([name, flags]) => ({ tag: name, tags: flags.split(':'), contents: resolved[name] }))
 }

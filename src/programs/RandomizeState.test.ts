@@ -1398,7 +1398,7 @@ describe('reduceAppendToCurrent', () => {
 
   test('root motions add their tags after the card\'s', () => {
     const s = reduceAppendToCurrent(evaluated("-=-\nA: [s('p q')]own #br"), '#br [rootMotions()]')
-    expect(line(s).source!.substitutions!.map(sub => sub.tag)).toStrictEqual(['own', 'br', 'br', 'mode', 'size', 'dir', 'seed', 'eqOrder', 'eq', 'eqFrom', 'br', 'keys'])
+    expect(line(s).source!.substitutions!.map(sub => sub.tag)).toStrictEqual(['own', 'br', 'br', 'mode', 'size', 'dir', 'seed', 'eqOrder', 'eq', 'eqFrom', 'keysFrom', 'br', 'keys'])
   })
 })
 
