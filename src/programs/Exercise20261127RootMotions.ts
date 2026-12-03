@@ -2,7 +2,7 @@ import _ from 'lodash'
 import { modulateModalKeySemi, parseModalKey, pitchClass, renderModalKey } from '../lib/ToneLib'
 import type { Fields, TagGen } from './Exercise20261013Scales3oc'
 import type { GeneratedTag } from './RandomizeLangTypes'
-import { arrayRotate, pickRotation, range, s, shuffle } from './RandomizeLangUtils'
+import { arrayRotate, pickRotation, range, s, shuffle, shuffleX } from './RandomizeLangUtils'
 
 // The RootMotions card: a mode (maj, the default, or min), the size of the root motion (rm2m … rm4#) and its
 // direction, each held still by ⏩ and changed by a click, a seed, and the keys:
@@ -89,7 +89,8 @@ const eqFromOf = (size: string[], eqOrder: string[], seed: string[]) => `${seed[
 
 const gens = {
   mode: () => s(`maj min`),
-  size: () => shuffle(sizes.map(([size]) => size)),
+  // five shuffles in a row, so a click can't tell the next size, yet each is a few clicks off
+  size: () => shuffleX(sizes.map(([size]) => size), 5),
   dir: () => s(`dirRand dirUp dirDown`),
   seed: () => shuffle(seeds),
   eqOrder: () => s(`eqRand eqFw eqBw`),
