@@ -2,6 +2,7 @@ import { JSX, useEffect, useRef } from "react"
 import * as Tone from "tone"
 import * as ToneLib from "../lib/ToneLib"
 import { DIVISIONS, SheetNote } from "../lib/SheetNotation"
+import { BackingEvent, backingPass, Progression, styles } from "../lib/Backing"
 
 const metroWav = 'metro.wav'
 
@@ -65,10 +66,17 @@ export function toneEvents(notes: SheetNote[]): [ToneEvent[], number] {
 // besides sound (the `next` tag counts its steps off it). It runs outside the
 // audio callback, via the draw queue, since it touches React state. The synth is
 // only mounted for audible items, so a caller wanting beats must sound something.
+//
+// `chords` adds a backing track — bass, piano, drums — playing the progression in
+// `style` on the same clock, freshly generated on every pass (see Backing.ts).
 export function Synth(
-  { bpm, volume = 0, tones = [], accents = [], click = true, onClick }:
-    { bpm: number; volume?: number; tones?: SheetNote[]; accents?: number[]; click?: boolean; onClick?: () => void }
+  { bpm, volume = 0, tones = [], accents = [], click = true, onClick, chords = null, style = 'medium-swing' }:
+    {
+      bpm: number; volume?: number; tones?: SheetNote[]; accents?: number[]; click?: boolean; onClick?: () => void;
+      chords?: Progression | null; style?: string
+    }
 ): JSX.Element {
+  const bandRef = useRef<Band | null>(null)
   const playerRef = useRef<Tone.Player | null>(null)
   const synthRef = useRef<Tone.PolySynth | null>(null)
   // Read inside the scheduled callback, so muting the click doesn't reschedule it.
@@ -124,6 +132,8 @@ export function Synth(
       try { player.dispose() } catch (e) { console.error(e) }
       try { accent.dispose() } catch (e) { console.error(e) }
       try { synth.dispose() } catch (e) { console.error(e) }
+      try { bandRef.current?.dispose() } catch (e) { console.error(e) }
+      bandRef.current = null
     }
   }, [])
 
@@ -169,5 +179,91 @@ export function Synth(
     return () => { try { part.dispose() } catch (e) { console.error(e) } }
   }, [tones])
 
+  // The band: one Part, fed a pass ahead. Each pass is generated when the one before
+  // it starts, so no two passes are alike, and disposing the Part cancels whatever is
+  // still queued — a changed item doesn't leave the old progression playing out.
+  useEffect(() => {
+    const comp = styles[style]
+    if (!chords || chords.bars.length === 0 || !comp) return
+    // Built on first use and kept for the component's life: samples load once.
+    const instruments = bandRef.current ?? (bandRef.current = band())
+
+    const passBeats = chords.bars.length * chords.beatsPerBar
+    const part = new Tone.Part<BackingEvent>((time, e) => instruments.play(e, time), [])
+    let passes = 0
+    const queuePass = () => {
+      const offset = passes++ * passBeats
+      for (const e of backingPass(comp, chords, Math.random)) part.add({ '4n': offset + e.time }, e)
+    }
+    queuePass()
+    queuePass()
+
+    // Same reasoning as the tones Part: start on the next whole beat.
+    const transport = Tone.getTransport()
+    const nextBeat = Math.ceil(transport.ticks / transport.PPQ) * transport.PPQ
+    part.start(`${nextBeat}i`)
+    const repeat = transport.scheduleRepeat(() => queuePass(), { '4n': passBeats }, `${nextBeat}i`)
+
+    return () => {
+      try { transport.clear(repeat) } catch (e) { console.error(e) }
+      try { part.dispose() } catch (e) { console.error(e) }
+    }
+  }, [chords, style])
+
   return <></>
+}
+
+// The backing track's instruments, and `play` to sound one event on them. Piano and
+// bass are sampled (public/samples, see CREDITS there); the drums are synthesized, a
+// brush kit's worth — kick, brush snare, ride, hi-hat — keyed by General MIDI note
+// numbers, as the style's grooves use them.
+type Band = { play: (e: BackingEvent, time: number) => void, dispose: () => void }
+
+function band(): Band {
+  const piano = new Tone.Sampler({
+    urls: Object.fromEntries([2, 3, 4, 5].flatMap(o =>
+      [['C', 'C'], ['D#', 'Ds'], ['F#', 'Fs'], ['A', 'A']].map(([n, f]) => [`${n}${o}`, `${f}${o}.mp3`]))),
+    baseUrl: 'samples/piano/',
+    release: 0.6,
+    volume: -10,
+  }).toDestination()
+  const bass = new Tone.Sampler({
+    urls: Object.fromEntries(['E1', 'G1', 'Bb1', 'Db2', 'E2', 'G2', 'Bb2', 'Db3', 'E3', 'G3'].map(n => [n, `${n}.mp3`])),
+    baseUrl: 'samples/bass/',
+    release: 0.2,
+    volume: -2,
+  }).toDestination()
+  const kick = new Tone.MembraneSynth({ pitchDecay: 0.03, octaves: 4, envelope: { attack: 0.001, decay: 0.25, sustain: 0 }, volume: -16 }).toDestination()
+  const tom = new Tone.MembraneSynth({ pitchDecay: 0.02, octaves: 2, envelope: { attack: 0.001, decay: 0.3, sustain: 0 }, volume: -20 }).toDestination()
+  const snare = new Tone.NoiseSynth({ noise: { type: 'pink' }, envelope: { attack: 0.01, decay: 0.15, sustain: 0 }, volume: -30 }).toDestination()
+  const ride = new Tone.MetalSynth({ envelope: { attack: 0.001, decay: 1.2, release: 0.3 }, harmonicity: 5.1, modulationIndex: 16, resonance: 6000, octaves: 1.2, volume: -34 }).toDestination()
+  const hat = new Tone.MetalSynth({ envelope: { attack: 0.001, decay: 0.06, release: 0.02 }, harmonicity: 5.1, modulationIndex: 32, resonance: 8000, octaves: 1.5, volume: -36 }).toDestination()
+
+  // Monophonic voices refuse a start at or before their last one: such a hit is dropped.
+  const lastHit = new Map<object, number>()
+  const hit = (voice: object, time: number, fire: () => void) => {
+    if ((lastHit.get(voice) ?? -1) >= time) return
+    lastHit.set(voice, time)
+    fire()
+  }
+
+  const play = (e: BackingEvent, time: number) => {
+    const note = Tone.Frequency(e.midi, 'midi').toNote()
+    if (e.part === 'piano' || e.part === 'bass') {
+      const sampler = e.part === 'piano' ? piano : bass
+      if (sampler.loaded) sampler.triggerAttackRelease(note, Tone.Time({ '4n': e.duration }).toSeconds(), time, e.velocity)
+      return
+    }
+    switch (e.midi) {
+      case 35: case 36: return hit(kick, time, () => kick.triggerAttackRelease('C1', 0.2, time, e.velocity))
+      case 41: case 43: case 45: case 47: case 48: case 50: return hit(tom, time, () => tom.triggerAttackRelease(note, 0.2, time, e.velocity))
+      case 37: case 38: case 40: return hit(snare, time, () => snare.triggerAttackRelease(0.12, time, e.velocity))
+      case 42: case 44: case 46: return hit(hat, time, () => hat.triggerAttackRelease(400, 0.05, time, e.velocity))
+      default: return hit(ride, time, () => ride.triggerAttackRelease(320, 0.3, time, e.velocity))
+    }
+  }
+
+  const dispose = () => { for (const node of [piano, bass, kick, tom, snare, ride, hat]) node.dispose() }
+
+  return { play, dispose }
 }

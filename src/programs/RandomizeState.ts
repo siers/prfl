@@ -8,6 +8,7 @@ import type { Stamp } from './Clock.ts'
 import { Timer, timerLength, logicalTimerLength, freshTimer, freshTimerOrRestart, toStartedTimer, toStoppedTimer, timerSubtract, zeroedStoppedTimer } from './Timers.ts'
 import { mapParse, mapSerialize } from '../lib/Map.js'
 import { SheetNote, parseSheet } from '../lib/SheetNotation.ts'
+import { Progression, parseProgression } from '../lib/Backing.ts'
 import type { ImageEntry } from '../lib/PrflAssets.ts'
 import type { DriveFile } from '../lib/GoogleDrive.ts'
 import { clamp, sortBy, union } from 'lodash'
@@ -307,6 +308,17 @@ export function itemMetroTones(item?: UserItem): SheetNote[] {
   errors.length > 0 && console.warn('metro tones:', errors)
 
   return measures.flat()
+}
+
+// The progression a `chords` tag holds, for the synth's backing track: chord
+// symbols between barlines, `| D-7 G7 | C^7 | % |`. Null without the tag.
+export function itemMetroChords(item?: UserItem): Progression | null {
+  const subst = (item?.source?.substitutions || []).find(s => s.tag === 'chords')
+  if (!subst) return null
+
+  const { progression, errors } = parseProgression(interpolateSubtToStringPlain(subst.contents))
+  errors.length > 0 && console.warn('metro chords:', errors)
+  return progression.bars.length > 0 ? progression : null
 }
 
 // Accent levels for the click, one per beat, cycling: each multiplies the

@@ -108,7 +108,7 @@ not a language one. Those are different rotations; conflating them is easy.
 | `Timers.ts` | the timer algebra — start/stop/subtract, `hm`/`ms` formatting |
 | `RandomizeNext.ts` | the `next` programme: parse `4f 4r`, spend clicks, fire actions |
 | `SwipeHandlers.tsx` | gesture → action |
-| `Synth.tsx` | `SheetNote[]` → Tone.js events; `unlockAudio` for the mobile audio gate |
+| `Synth.tsx` | `SheetNote[]` → Tone.js events, plus the `chords` backing track (samples in `public/samples`); `unlockAudio` for the mobile audio gate |
 
 State is versioned (`currentStateVersion`) and persisted to `localStorage` by
 `App.jsx`. Decks hold pointers — a key plus progress (`done`, `timer`,
@@ -134,6 +134,7 @@ deterministic rather than arbitrary.
 | `ToneLibViolin.ts` | strings, positions, fingerings |
 | `ToneLibFlashcards.ts` | flashcard generation over the above |
 | `SheetNotation.ts` | the `` `c4 d4 e8 f8` `` mini-syntax → `SheetNote[]` |
+| `Backing.ts` | a `chords` progression → bass, piano, drums events; style tables in `backing/*.json` |
 | `MusicXML.tsx` | `SheetNote` → MusicXML elements (`note`, `rest`, `notesToMusic`) |
 | `OpenSheetMusicDisplay.jsx` | the OSMD engraver wrapper |
 | `Vexflow.jsx`, `ViolinNote.jsx` | alternate/auxiliary renderers |

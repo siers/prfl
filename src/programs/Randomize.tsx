@@ -16,7 +16,7 @@ import { ErrorBoundary } from 'react-error-boundary'
 import {
   Args, Metro, RState, RStateV6, RStateV7, RecalcDeps, TimerCommand,
   defaultBpm, defaultState,
-  deckPath, hasSubdeck, liveSubdeckName, migrateV5, migrateV6, migrateV7, migrateV8, migrateV9, reduceLoadDrive, reduceOpenPicker, reduceLoadSession, reduceDeleteSession, resolveDecks, reduceRefresh, reduceNewText, itemMetroAccents, itemMetroTones, itemSkipped, reduceMetro, reduceMetroClick, reducePopOne, reducePopTo, reduceRecalc, reduceSpawn, reduceCleanSubdeck, reduceEnterSubdeck, reduceAppendToCurrent, reduceTimer,
+  deckPath, hasSubdeck, liveSubdeckName, migrateV5, migrateV6, migrateV7, migrateV8, migrateV9, reduceLoadDrive, reduceOpenPicker, reduceLoadSession, reduceDeleteSession, resolveDecks, reduceRefresh, reduceNewText, itemMetroAccents, itemMetroChords, itemMetroTones, itemSkipped, reduceMetro, reduceMetroClick, reducePopOne, reducePopTo, reduceRecalc, reduceSpawn, reduceCleanSubdeck, reduceEnterSubdeck, reduceAppendToCurrent, reduceTimer,
 } from './RandomizeState.ts'
 import { SpawnMode } from './RandomizeDecks.ts'
 import { findNextSubstitution, nextAction, parseNextSteps } from './RandomizeNext.ts'
@@ -473,6 +473,11 @@ function Randomize(controls: any): JSX.Element {
     () => itemMetroTones(items[currentIndex]),
     [items[currentIndex]]
   )
+  // Same reason: a fresh progression would restart the band.
+  const metroChords = React.useMemo(
+    () => itemMetroChords(items[currentIndex]),
+    [items[currentIndex]]
+  )
   // Same reason: a fresh array would restart the bar on every render.
   const metroAccents = React.useMemo(
     () => itemMetroAccents(items[currentIndex]),
@@ -482,7 +487,7 @@ function Randomize(controls: any): JSX.Element {
   const ticking = !!globalTimer?.running
   const metroPower = !!(ticking && metro.power)
   const driven = parseNextSteps(findNextSubstitution(items[currentIndex]?.source?.substitutions)?.contents || []).length > 0
-  const audible = ticking && (metroPower || metroTones.length > 0)
+  const audible = ticking && (metroPower || metroTones.length > 0 || metroChords !== null)
 
   const delinearize = (n: number, low: number, high: number) => (1 - Math.sqrt(1 - (n / 1000))) * (high - low) + low
   const linearize = (n: number, low: number, high: number) => (1 - Math.pow(1 - (n - low) / (high - low), 2)) * 1000
@@ -636,7 +641,7 @@ function Randomize(controls: any): JSX.Element {
     <>
       {inExecution && sheetFocus ? slimUI() : fullUI()}
       {menuOpen && <CardMenu onReviews={() => { setTableOpen(true); setMenuOpen(false) }} onUndone={() => { itemUndone(); setMenuOpen(false) }} onCommitTime={() => { commitTime(); setMenuOpen(false) }} onClose={() => setMenuOpen(false)} />}
-      {audible && <Synth bpm={metroBpm} volume={metro.volume || 0} tones={metroTones} accents={metroAccents} click={metroPower} onClick={driven && metroPower ? metroClick : undefined} />}
+      {audible && <Synth bpm={metroBpm} volume={metro.volume || 0} tones={metroTones} chords={metroChords} accents={metroAccents} click={metroPower} onClick={driven && metroPower ? metroClick : undefined} />}
     </>
   )
 }
