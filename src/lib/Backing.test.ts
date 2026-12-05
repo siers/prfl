@@ -11,11 +11,11 @@ describe('parseProgression', () => {
     const { progression, errors } = parseProgression('| D-7 G7 | C^7/E | % | n | F A7 D-7 |')
     expect(errors).toEqual([])
     expect(JSON.stringify(progression.bars)).toBe(JSON.stringify([
-      [{ root: 2, quality: '-7', at: 0, beats: 2 }, { root: 7, quality: '7', at: 2, beats: 2 }],
-      [{ root: 0, quality: '^7', bass: 4, at: 0, beats: 4 }],
-      [{ root: 0, quality: '^7', bass: 4, at: 0, beats: 4 }],
+      [{ name: 'D-7', root: 2, quality: '-7', at: 0, beats: 2 }, { name: 'G7', root: 7, quality: '7', at: 2, beats: 2 }],
+      [{ name: 'C^7/E', root: 0, quality: '^7', bass: 4, at: 0, beats: 4 }],
+      [{ name: 'C^7/E', root: 0, quality: '^7', bass: 4, at: 0, beats: 4 }],
       [],
-      [{ root: 5, quality: '', at: 0, beats: 2 }, { root: 9, quality: '7', at: 2, beats: 1 }, { root: 2, quality: '-7', at: 3, beats: 1 }],
+      [{ name: 'F', root: 5, quality: '', at: 0, beats: 2 }, { name: 'A7', root: 9, quality: '7', at: 2, beats: 1 }, { name: 'D-7', root: 2, quality: '-7', at: 3, beats: 1 }],
     ]))
   })
 

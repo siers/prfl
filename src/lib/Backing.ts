@@ -31,12 +31,16 @@ export interface BackingEvent {
 }
 
 export interface Chord {
+  name: string,     // as written, for display: Bb7, D-7/C
   root: number,     // pitch class, C = 0
   quality: string,  // spelled '' (major), -7, 7b9, ^7, h7, o7, …
   bass?: number,    // pitch class of a slash chord's bass note
   at: number,       // beat within the bar
   beats: number,
 }
+
+// Where in a progression: a bar, and a chord's index in it (-1 for a bar of N.C.).
+export interface ChordAt { bar: number, chord: number }
 
 export interface Progression {
   bars: Chord[][],  // each bar's chords; an empty bar is N.C.
@@ -46,12 +50,12 @@ export interface Progression {
 const ppq = 480
 const pitchClasses: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }
 
-export function parseChord(text: string): Omit<Chord, 'at' | 'beats'> | null {
+export function parseChord(text: string): Omit<Chord, 'name' | 'at' | 'beats'> | null {
   const m = /^([A-G])([b#]?)([^/]*)(?:\/([A-G])([b#]?))?$/.exec(text)
   if (!m) return null
   const pc = (letter: string, accidental: string) =>
     (pitchClasses[letter] + (accidental === '#' ? 1 : accidental === 'b' ? -1 : 0) + 12) % 12
-  const chord: Omit<Chord, 'at' | 'beats'> = { root: pc(m[1], m[2]), quality: m[3] }
+  const chord: Omit<Chord, 'name' | 'at' | 'beats'> = { root: pc(m[1], m[2]), quality: m[3] }
   if (m[4]) chord.bass = pc(m[4], m[5])
   return chord
 }
@@ -84,7 +88,7 @@ export function parseProgression(text: string): { progression: Progression, erro
     names.slice(0, beatsPerBar).forEach((name, i) => {
       const chord = parseChord(name)
       if (!chord) errors.push(`unknown chord "${name}"`)
-      else bar.push({ ...chord, at, beats: durations[i] })
+      else bar.push({ name, ...chord, at, beats: durations[i] })
       at += durations[i]
     })
     bars.push(bar)

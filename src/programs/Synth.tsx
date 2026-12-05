@@ -2,7 +2,7 @@ import { JSX, useEffect, useRef } from "react"
 import * as Tone from "tone"
 import * as ToneLib from "../lib/ToneLib"
 import { DIVISIONS, SheetNote } from "../lib/SheetNotation"
-import { BackingEvent, backingPass, Progression, styles } from "../lib/Backing"
+import { BackingEvent, backingPass, ChordAt, Progression, styles } from "../lib/Backing"
 
 const metroWav = 'metro.wav'
 
@@ -69,14 +69,18 @@ export function toneEvents(notes: SheetNote[]): [ToneEvent[], number] {
 //
 // `chords` adds a backing track — bass, piano, drums — playing the progression in
 // `style` on the same clock, freshly generated on every pass (see Backing.ts).
+// `onChord` hears which chord is sounding — bar and index in the bar, the index -1 for
+// a bar of N.C. — as it starts, in step with the audio.
 export function Synth(
-  { bpm, volume = 0, tones = [], accents = [], click = true, onClick, chords = null, style = 'medium-swing' }:
+  { bpm, volume = 0, tones = [], accents = [], click = true, onClick, chords = null, style = 'medium-swing', onChord }:
     {
       bpm: number; volume?: number; tones?: SheetNote[]; accents?: number[]; click?: boolean; onClick?: () => void;
-      chords?: Progression | null; style?: string
+      chords?: Progression | null; style?: string; onChord?: (at: ChordAt) => void
     }
 ): JSX.Element {
   const bandRef = useRef<Band | null>(null)
+  const onChordRef = useRef(onChord)
+  onChordRef.current = onChord
   const playerRef = useRef<Tone.Player | null>(null)
   const synthRef = useRef<Tone.PolySynth | null>(null)
   // Read inside the scheduled callback, so muting the click doesn't reschedule it.
@@ -189,10 +193,20 @@ export function Synth(
     const instruments = bandRef.current ?? (bandRef.current = band())
 
     const passBeats = chords.bars.length * chords.beatsPerBar
-    const part = new Tone.Part<BackingEvent>((time, e) => instruments.play(e, time), [])
+    // Notes and chord cues share the Part, so a cue lands exactly where its chord does.
+    const part = new Tone.Part<BackingEvent | ChordAt>((time, e) => {
+      if ('part' in e) return instruments.play(e, time)
+      const report = onChordRef.current
+      if (report) Tone.getDraw().schedule(() => report(e), time)
+    }, [])
     let passes = 0
     const queuePass = () => {
       const offset = passes++ * passBeats
+      chords.bars.forEach((bar, i) => {
+        const start = offset + i * chords.beatsPerBar
+        if (bar.length === 0) part.add({ '4n': start }, { bar: i, chord: -1 })
+        bar.forEach((c, j) => part.add({ '4n': start + c.at }, { bar: i, chord: j }))
+      })
       for (const e of backingPass(comp, chords, Math.random)) part.add({ '4n': offset + e.time }, e)
     }
     queuePass()

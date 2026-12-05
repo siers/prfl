@@ -10,6 +10,8 @@ import { Timer, padRight, timerLength, hm_ms, ms } from './Timers.ts'
 import { clamp, parseInt } from 'lodash'
 import { DeckCursor, Decks, DEFAULT_DECK, deckItems, deckGet } from './Decks.ts'
 import { Synth, unlockAudio } from './Synth.tsx'
+import { ChordChart } from './ChordChart.tsx'
+import type { ChordAt } from '../lib/Backing.ts'
 import SheetOSMD from './SheetOSMD.tsx'
 import TypeField, { Typing } from './Typer.tsx'
 import { ErrorBoundary } from 'react-error-boundary'
@@ -478,6 +480,9 @@ function Randomize(controls: any): JSX.Element {
     () => itemMetroChords(items[currentIndex]),
     [items[currentIndex]]
   )
+  // The chord the backing track is on, for the chart; cleared when the item changes.
+  const [chordAt, setChordAt] = React.useState<ChordAt | null>(null)
+  React.useEffect(() => setChordAt(null), [metroChords])
   // Same reason: a fresh array would restart the bar on every render.
   const metroAccents = React.useMemo(
     () => itemMetroAccents(items[currentIndex]),
@@ -515,6 +520,13 @@ function Randomize(controls: any): JSX.Element {
         </div>
       </div>
     </div>
+  }
+
+  // Chord chart, sibling of sheetDisplay: the item's `chords` progression, the chord
+  // the backing track is on highlighted while it plays.
+  function chartDisplay() {
+    if (!metroChords) return null
+    return <ChordChart progression={metroChords} at={audible ? chordAt : null} />
   }
 
   // Image block, sibling of sheetDisplay in the flex container. Every
@@ -625,6 +637,8 @@ function Randomize(controls: any): JSX.Element {
 
               {sheetDisplay(items[currentIndex]?.source?.substitutions || [])}
 
+              {chartDisplay()}
+
               {imageDisplay(items[currentIndex]?.source?.substitutions || [])}
 
               {typeDisplay(items[currentIndex]?.source?.substitutions || [])}
@@ -641,7 +655,7 @@ function Randomize(controls: any): JSX.Element {
     <>
       {inExecution && sheetFocus ? slimUI() : fullUI()}
       {menuOpen && <CardMenu onReviews={() => { setTableOpen(true); setMenuOpen(false) }} onUndone={() => { itemUndone(); setMenuOpen(false) }} onCommitTime={() => { commitTime(); setMenuOpen(false) }} onClose={() => setMenuOpen(false)} />}
-      {audible && <Synth bpm={metroBpm} volume={metro.volume || 0} tones={metroTones} chords={metroChords} accents={metroAccents} click={metroPower} onClick={driven && metroPower ? metroClick : undefined} />}
+      {audible && <Synth bpm={metroBpm} volume={metro.volume || 0} tones={metroTones} chords={metroChords} onChord={setChordAt} accents={metroAccents} click={metroPower} onClick={driven && metroPower ? metroClick : undefined} />}
     </>
   )
 }
