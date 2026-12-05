@@ -656,6 +656,27 @@ describe('block subdecks', () => {
     expect(evalContentsS("-=- sub: #unscheduled\nA\n-=- w\n-=-\nw::sub*\n{block('w')}")).toStrictEqual(['A'])
   })
 
+  test('`prefix:name*` expands to the block prefixed, like scheduleBlocks', () => {
+    expect(evalContentsS("-=- sub: #unscheduled\nA\n-shared\n-=-\nX, P:sub*")).toStrictEqual(['X', 'P-A', 'shared'])
+  })
+
+  test('`Item < rest` shows Item and makes rest its block', () => {
+    const text = "-=- sub: #unscheduled\nA\nB\n-=-\nX\nItem < P:sub*, Item-head\nY"
+
+    expect(evalContentsS(text)).toStrictEqual(['X', 'Item', 'Y'])
+    expect(deckS(text, 'Item').sort()).toStrictEqual(['Item-head', 'P-A', 'P-B'])
+    expect(evalContentsS("-=- Item: #unscheduled\nA\n-=-\n2x Item < B: b [s('1')]")).toStrictEqual(['Item', 'Item'])
+    expect(deckS("-=- Item: #unscheduled\nA\n-=-\n2x Item < B: b [s('1')]", 'Item')).toStrictEqual(['A', 'B: b [1]'])
+  })
+
+  test('`Item < rest` keeps the tags on the Item', () => {
+    const text = "-=-\nItem [`1h/week`]quota < A, B"
+    const [item] = evalContents(text)
+
+    expect([item.key, item.source.substitutions.map(s => [s.tag, s.contents])]).toStrictEqual(['Item', [['quota', ['1h/week']]]])
+    expect(deckS(text, 'Item').sort()).toStrictEqual(['A', 'B'])
+  })
+
   test('an unknown name, or a context entry that is not a block, yields nothing', () => {
     expect(deckS("-=- sub\nb", 'nope')).toStrictEqual([])
     expect(deckS("-=- sub\nb", 'memory')).toStrictEqual([])

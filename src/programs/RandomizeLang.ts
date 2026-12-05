@@ -138,6 +138,12 @@ function parseHeader(lineRaw: string): Header | null {
 }
 
 function parseLine(lineRaw: string): Item[] {
+  const inline = lineRaw.match(InlineBlockPattern)
+  if (inline) {
+    const [, item, key, rest] = inline
+    return [...parseLine(item), ...parseLine(`${key}::${rest}`)]
+  }
+
   const parsedHeader = parseHeader(lineRaw)
 
   if (lineRaw.match(/^#/)) {
@@ -165,19 +171,27 @@ function parseLine(lineRaw: string): Item[] {
 
 // `A, B:, C` — a line of nothing but keys is one line per key, each pointing at
 // its card. A `name::` prefix and a multiplier apply to every key. `name*`
-// stands for the block `name`'s lines, ordered as its subdeck would be. A key
+// stands for the block `name`'s lines, ordered as its subdeck would be, and
+// `prefix:name*` for them prefixed, as `scheduleBlocks('prefix:name')` would. A key
 // without a `:` can carry tags — `Scales3 [`1h/3days`]quota, Arps3` — which
 // ride on its pointer and leave the key alone. Anything else after a key
 // (`Scales: slow, legato`) keeps the line whole.
 const KeyTag = String.raw`(?:\[(?:[^\]\\]|\\.)+\][^\], ]*|#[^\s\[\]{},]+)`
-const KeyEntry = String.raw`[a-zA-Z0-9\-#]+[:*]?(?: +${KeyTag})*`
+const KeyName = String.raw`[a-zA-Z0-9\-#]+(?::[a-zA-Z0-9\-#]+\*|[:*])?`
+const KeyEntry = String.raw`${KeyName}(?: +${KeyTag})*`
 // Each entry: its key, then its tags.
-const KeyEntryPattern = new RegExp(String.raw`(?:^|, *)([a-zA-Z0-9\-#]+[:*]?)((?: +${KeyTag})*)`, 'g')
+const KeyEntryPattern = new RegExp(String.raw`(?:^|, *)(${KeyName})((?: +${KeyTag})*)`, 'g')
 const KeyListPattern = new RegExp(String.raw`^([a-zA-Z0-9\-#]*::)?(${KeyEntry}(?: *, *${KeyEntry})*) *$`)
 
+// `Item < rest` is an item with its block inline: the line `Item`, and `rest`
+// moved into the block `Item` as `Item::rest` would be — so
+// `Piece < P:piece*, P-head` lists Piece and makes its subdeck in one line.
+// Item takes a multiplier and tags, as in a key list: `Item [`1h/week`]quota < …`.
+const InlineBlockPattern = new RegExp(String.raw`^((?:\d+x )?([a-zA-Z0-9\-#]+)(?: +${KeyTag})*) +< +(.*)$`)
+
 function keyLine(relocation: string, key: string, tags: string, times: number): Line {
-  const deck = key.match(/^(.*)\*$/)
-  if (deck) return line(...extractEvals(`${relocation}{blockDeck('${deck[1]}')}`), times)
+  const deck = key.match(/^(?:(.*):)?(.*)\*$/)
+  if (deck) return line(...extractEvals(`${relocation}{blockDeck('${deck[2]}'${deck[1] ? `, '${deck[1]}'` : ''})}`), times)
   if (tags === '') return line(`${relocation}${key}`, [], times)
   return { ...line(...extractEvals(`${relocation}${key} ${tags}`), times), key }
 }

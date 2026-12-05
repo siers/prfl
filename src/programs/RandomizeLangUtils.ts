@@ -944,9 +944,10 @@ export function randomizeLangUtils(context: Map<string, any>, memory: Map<string
   }
 
   // The block's lines ordered as its subdeck is: schedule-sorted, unless the
-  // block's order says otherwise. What `name*` expands to.
-  function blockDeck(name: string): RenderLine[] {
-    const lines = blockLines(name)
+  // block's order says otherwise. What `name*` expands to; `prefix:name*`
+  // prefixes the lines first, as `scheduleBlocks('prefix:name')` does.
+  function blockDeck(name: string, prefix: string | null = null): RenderLine[] {
+    const lines = prefix === null ? blockLines(name) : blockLines(name).map(rl => prefixRenderLine(prefix, rl))
     const order: BlockOrder | null = context.get(`order-${name}`)?.() ?? null
     if (order === 'shuffled' || order === 'unscheduled') return lines
     if (order === 'unscheduleNew') return pickTasksKeepNew(lines)
