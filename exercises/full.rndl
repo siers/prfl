@@ -196,8 +196,6 @@ BowingCueLeonie11: stretch knuckles
 BowingCue12: observe direction of bow against violin movement [zipLongestShuf(ss(`n v`), ss(`up down left right`))]
 Problem-4stops: check function
 Problem-Bowing6plets: detache 6plets, while moving wrist(center) up/down
--=- ContactPoint
-ContactCircles, ContactDirections, ContactRainbow
 -=- FrameExercises
 SemitoneFrame: [ss(`GDEA`)] +[ss(`1 2 3 4 5 6 7`)]sem [zip(ss(`lyd, maj, min, phyr, `),shuffle(perm('1234')).map(x=>x.join('')))] zip
 MarijasDubult: [ss(`3/7, 6/4, 86/42`)]
@@ -236,9 +234,7 @@ SchumannSym3: [ss(`1 9 18 25 39 50 A B C D E F`)]
 # [shuffle(range(1, 28))]
 SmSy: [s(`123`)]
 # Jazz Sections
--=- JustYouJustMe
-{scheduleBlocks(`JYJM:jazz-piece`)}
-FB-head
+JustYouJustMe::JYJM:jazz-piece*, FB-head
 -=- jazz-piece
 # also, Bass, Comp(rootless), Melody, Guides (37s), Shells (17, 13)
 basics: [shuffle(comb(`BCMGS`, 2)).map(c=>c.join(``)).concat(s(`Drop Locked B+Quarters Foot13 Foot24`))]
@@ -387,7 +383,7 @@ Cues*, warmup-key-tasks*
 # Flesch [`10m/week`]quota
 RecognitionTasks [`30m/week`]quota
 BowingTasks [`15m/week`]quota
-ContactPoint [`15m/week`]quota
+ContactPoint [`15m/week`]quota < ContactCircles, ContactDirections, ContactRainbow
 FrameExercises [`15m/2weeks`]quota
 RhythmicalChains [`10m/2weeks`]quota
 PianoScales [`15m/2weeks`]quota
