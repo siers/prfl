@@ -86,6 +86,7 @@ S-TwoOc-P1P2: [zipLongestShuf(allKeys(), `:`, ss(`12`))]
 S-PosRand: [zipLongestShuf(allKeysMinMaj(), `:m`, ss(`1234567`), `:`, ss(`↑1 ↓3 ↑2 ↓4`))]
 S-PosTranspose: [zipLongest(ss(`d1, d2, d3, d4, d5, d6, d7, |`), ss(`↑↓`))]:nonrotated:stable [allKeysMinMaj()]
 S-PosNeighbors: [keyz] [ss(`p1, p2, p3, p4, p5, p6, p7`)]:stable [ss(`III7, VIb, IIIm, IIIo, VI7, VI#m, IIb(/Vor/VI), IIIb, VIIb, VII, VIm, II7, Vm, IVo`)]
+S-CueChromaSuperTask: find all chromatic finger shifts, do directions, full traverses
 -=- S-Oc
 S-3oc: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia hm mm', inventories: invs })]
 S-3ocSuper: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'holes skips chrom', inventories: invs })]
@@ -124,6 +125,7 @@ Cues::CueCarlos4: Piano: LH strong, RH: light, resonant
 Cues::CueCarlos5: Detache: almost perfectly equal n/v
 Cues::CueCarlos6: Bent knees
 Cues::CueCarlos7: Count Accidental String Touches
+Cues::CueMotorics1: notice and repeat the mistakes on purpose
 # Piece Implementations
 -=- BachSonateAllegro
 BSA-Parts: [ssUI(`1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21`)]
@@ -210,6 +212,7 @@ ShiftingSnake: position: [ss(`2 3 4 5 6 7`)], [ss(`G D A E`)]
 UnisonShifts: [ss(`GDAE`)] +[ss(`3 4 5 6 7`)]sem [shuffle(range(1, 4).flatMap(n => perm(s(`1234`), n)).map(p => p.join(``)))]:show-1
 FreeShifting: [ss(`GDAE`)] [ss(`nnvv`)]
 FastShifts: [zipT(...divide(frets(6), 4).map(shuffle)).flat()]:show-2 on 8th div grid
+LongShifts: [keyz] [ss(`GDAE`)] [ss(`octaves tenths`)]
 -=- VibratoTasks
 Vibrato: [ss(`12345678`)]:computed [zipT(zipT(...divide(frets(10), 4).map(shuffle)).map(shuffle).flat(), shuffleX(ss(`↑↓↑↓`), 4)).map(x=>x.join(''))]:show-4 spitze narrow [metroS(42, 4)]metro:show-1:inline [`14f`]nextDisable:hide
 -=- RecognitionTasks
@@ -233,6 +236,9 @@ SchumannSym3: [ss(`1 9 18 25 39 50 A B C D E F`)]
 # [shuffle(range(1, 28))]
 SmSy: [s(`123`)]
 # Jazz Sections
+-=- JustYouJustMe
+{scheduleBlocks(`JYJM:jazz-piece`)}
+FB-head
 -=- jazz-piece
 # also, Bass, Comp(rootless), Melody, Guides (37s), Shells (17, 13)
 basics: [shuffle(comb(`BCMGS`, 2)).map(c=>c.join(``)).concat(s(`Drop Locked B+Quarters Foot13 Foot24`))]
@@ -247,53 +253,16 @@ brush: [ss(`cut-descending, zigzags, interleaved, 3b, approach, static-linear-in
 Task-use-all-chromatics: [ss(`2b 3b 4# 6b 7b`)] [`s 4f 4f 4f 4f 4f 4f 4f 4f 4f 4f 4f 4f 4f 4f 4f 4f 4f 4f 4f 4f`]next
 -JazzViolin
 # cells: [shuffle(perm(s('1235'))).map(x=>x.join(''))]:show-4
--=- JustYouJustMe
-{scheduleBlocks(`JYJM:jazz-piece`)}
-FB-head
--=- FiveBrothers
-{scheduleBlocks(`FB:jazz-piece`)}
-FB-head
--=- AllThYouAre
-{scheduleBlocks(`TYA:jazz-piece`)}
--=- LazyBird
-{scheduleBlocks(`LazyBird:jazz-piece`)}
-LazyBird-head
--=- WhenFallLove
-{scheduleBlocks(`WFL:jazz-piece`)}
--=- MomentsNotice
-{scheduleBlocks(`MN:jazz-piece`)}
-MN-head
--=- AllOfMe
-{scheduleBlocks(`AOM:jazz-piece`)}
-AOM-transpose: [keys()]
--=- ILoveYou
-{scheduleBlocks(`ILY:jazz-piece`)}
-ILY-head
--=- SentimentalMood
-{scheduleBlocks(`SM:jazz-piece`)}
-SM-head
--=- SeeYouMyDreams
-{scheduleBlocks(`SYMD:jazz-piece`)}
-SYMD-head
--=- JustFriends
-{scheduleBlocks(`JF:jazz-piece`)}
-JF-head
--=- HoneySuckleRose
-{scheduleBlocks(`HSR:jazz-piece`)}
--=- Swing48
-{scheduleBlocks(`S48:jazz-piece`)}
--=- DouceAmbiance
-{scheduleBlocks(`DA:jazz-piece`)}
--=- TeaForTwo
-{scheduleBlocks(`TFT:jazz-piece`)}
---- 25s-Subs
-25s-Subs: resolve to other dominant
-25s-OutsideNotes: name [pickKeysShuf().flat()]
--=- 25s
-25s-Minor: [zipLongestShuf(keys(), ss(`↑c,↓c,doms`))]
-25s-Subs: [zipLongestShuf(keys(), ss(`↑c,↓c,doms`))]
-25s-2b: [zipLongestShuf(keys(), ss(`↑c,↓c,doms`))]
-25s-2b3b: [zipLongestShuf(keys(), ss(`↑c,↓c,doms`))]
+-=- Licks
+Lick-ImVm-6plets: [keyChoice()] [`https://www.instagram.com/reels/DgNt9p9tEFe/`]instagram:link:covered
+Lick-ChromArps: [keyChoice()]:inline #br goal: 4/100bpm #br position [ss(`12345`)]:inline
+Lick-270920026: [keyChoice()]
+Lick-ChromaticCell: [`1, 7, 7b, 1`] [zipLongestShuf(keys(), ss(`↑c,↓c,doms`))]
+Lick-Whole1201: [keyChoice()]
+Lick-AntoniKuzakMinorShred: [keyChoice('kMin')] [`https://www.instagram.com/reel/DgOdqF_oA_1/?hvrq=a2hxczFjeTRrdHp2`]instagram:link:covered 45bpm/2 all goal
+Lick-UN-fX1X: [keyChoice()] [`https://www.instagram.com/reels/DfX1X-kNMDf/`]instagram:link:covered:stable
+Lick-AlteredArps: [ss(`5b 6b`)]
+Lick-Whole-Chromatic2Enclosure: [keyChoice()]
 -=- VL-Drop2
 VL-Drop2-Bass: [ss(`52 25 22 55`)] [ss(`5 +c -c`)]
 VL-Drop2-Treble: [ss(`52 25 22 55`)]
@@ -314,22 +283,8 @@ VL-Am-Abm: violin
 # VL-C-Fs: v/p # whaat
 VL-HVL-Scale-Harm: [allKeys()]
 VL-I-VIIb: VIIb has 6b
--=- VL-Problems
--=- Standards
-AllOfMe
-ILoveYou
-SentimentalMood
-SeeYouMyDreams
-JustFriends
-# WhenFallLove
-# MomentsNotice
-LazyBird
--=- JazzWorkshop
-HoneySuckleRose
-Swing48
-DouceAmbiance
-TeaForTwo
--=- JazzViolinChallenges
+VL-ChromaticNeighboursDelta1: [keyChoice()]
+VL-MovingFourthVoicings: [zipLongest(allKeysMinMaj(), ss(`1234567`), ss(`↑↓`)).map(x=>x.join(` `))]:show-1
 -=- JazzSwing
 RH-jazz-swing-cue-attack: [ss(`”legato (no tartantella)”, “loose wrist”, “up accent”`)]
 RH-fast-swing: [metroS(150, 30)]metro:show-1:inline
@@ -346,38 +301,6 @@ Sophie-chromatics: just go! (find which ones go up/down or all)
 Directions: [shuffleX(`uudd`, 8)]:show-1 [`8f`]next
 PositionRestrict: [ss(`1b 2a 2b 3a 3b 4 5a 5b 6a 6b 7`)] 
 # ghost-rhythmical: purely
--=- Jazz #unscheduled
-ArmandosRhumba
-Jazz1*
--=- Jazz1
-HalfDiminished
-Altered [`30m/1w`]quota
-Whole [`30m/1w`]quota
-# JustYouJustMe: transpose [ss(`F G Bb D`)] [`30m/3d`]quota
-# JazzWorkshop
-JazzProblems
-VL
--=- JazzProblems
-25s-ChromaticCell: [`1, 7, 7b, 1`] [zipLongestShuf(keys(), ss(`↑c,↓c,doms`))]
-# 25s
-Problem-Implement-One-25-Lick
-Dominants: play the melody [allKeys()] 
-Problem-DomMinMaj: [allKeys()]:inline, start [ss(`min maj`)]:inline
-Problem-MovingFourthVoicings: [zipLongest(allKeysMinMaj(), ss(`1234567`), ss(`↑↓`)).map(x=>x.join(` `))]:show-1
-# Problem-MajorDim3Roots: [ss(`C Db D`)]
-Problem-DominantRecognition: from randomized irealpro
-Problem-OctaveFrameRestriction: key:[allKeys()] restrict:[allKeys()]
-# Problem-SentimentalMood: comp
-# enclosures: [jazzKeysPlain] [ss(`1234567`)]
-# altered: [jazzKeysPlain] [ss(`1234567`)]
-# chromatic-chords: [jazzKeysPlain]
-# ThematicDevelopment: Becker, geometry
-# c1-25-1: [jazzKeysPlain] [ss(`+1c -1c`)]
-# PentatonicShifting: [allKeys()]:nonrotated:show-1 [shuffle(perm(`12356`))]:show-1 [`4f `]next over whole tones
-# Lick-713567: [keyChoice()]
-Lick-UN-fX1X: [keyChoice()] [`https://www.instagram.com/reels/DfX1X-kNMDf/`]instagram:link:covered:stable
-VL-251-OSJ: iiadd4/5 V79b11s I675 [allKeys()] [`https://www.youtube.com/shorts/BN-SoqkQSDI`]instagram:link:covered:stable
-# ProblemCue-C: full harmonic cycle without leaving C (Mehldau)
 -=- Altered
 Problem-FlatAlts: [ss(`F Bb Eb Ab Db Gb`)]
 Problem-AltChunk52b7: [shuffle(allKeysMinMaj())]:show-2
@@ -386,7 +309,6 @@ Problem-AltResolve: [allKeys()]:nonrotated:show-1 [ss(`2b 3b 4 5 6b 7b 7`)]:show
 Problem-25-alt-2b: [allKeys()]
 Problem-25-alt-2b3b: [allKeys()]
 Problem-JMM-Diatonic-Walkups: [allKeys()]
-VL-Sub
 S-Pos-Alt: [keyz]key:freeze:inline [ss(`1234567`)]:computed [`s 28r`]next
 -=- Whole
 S-3oc-Whole: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia hm mm', inventories: invs })]
@@ -396,6 +318,17 @@ S-Pos-Whole: [allKeys()]key:inline:show-4 [ss(`1234567`)]:computed [`s 28r`]next
 -=- HalfDiminished
 # HalfDim-Free: piano, doms, chunk [ss(`2 3 4 5 6b 7b 7 1#`)]:show-1 [allKeys()]:show-1
 HalfDim-EC: play scales #br [ss(`hd-L hd-M hd-H hd-all`)]hd:show-1:nonrotated:inline [ToneLib.filterEquivalent(allKeys(), fields.hd.at(0))]:computed:deps-hd:show-1:inline [ss(`2 3 4 5 6b 7b 7 1#`)]:show-1:inline
+-=- Jazz #unscheduled
+YouNightMusic
+Jazz1*
+-=- Jazz1
+HalfDiminished
+Altered [`30m/1w`]quota
+Whole [`30m/1w`]quota
+VL
+# Licks
+Problem-DominantRecognition: from randomized irealpro
+Problem-OctaveFrameRestriction: key:[allKeys()] restrict:[allKeys()]
 -=- Voice
 Wiegenlied: sing
 ToEdith: [ss(`memorize, text-phrases, metro-pronun, diphtongs`)]
@@ -417,22 +350,23 @@ Relax-BendDown: massage arms, feel the weight of the head
 -=- focus0
 AmyBeach1, GluckBar1, Bach1, Kayser1, FSRS-Test20261019
 Problem-AllOpen: [zipLongestShuf(shuffle(allKeysMinMaj()), `:`, ss(`5, 6, 64`))]:show-4
-Problem-SecondPositionAllKeys: [(allKeysMinMaj())]
+Problem-SecondPositionAllKeys: [(allKeysMinMaj())] dim chords, half eqs
 Problem-AllFifthsChromatic: [zipLongestShuf(allKeys(), `:`, ss(`fifths fourths`), `:`, ss(`up down`))]
 Problem-TriadWaves: [zipLongestShuf(allKeys(), ss(`open closed`))]
 Problem-MixTonInterval: for [allKeys()]:show-1:inline [s(`↑↓, no dir`)]dir:show-1:inline:nonrotated #br name interval against [fields.dir.at(0) == `↑↓` ? zipLongest(allKeys(), ss(`↑↓`)) : allKeys()]:stable:computed:maxlen-200
-Lick-270920026: [keyChoice()]
-Lick-Whole1201: [keyChoice()]
-Lick-ImVm-6plets: [keyChoice()] [`https://www.instagram.com/reels/DgNt9p9tEFe/`]instagram:link:covered
-Lick-AntoniKuzakMinorShred: [keyChoice('kMin')] [`https://www.instagram.com/reel/DgOdqF_oA_1/?hvrq=a2hxczFjeTRrdHp2`]instagram:link:covered
+Problem-Enclosures: how to program
+VL-251-OSJ: iiadd4/5 V79b11s I675 [allKeys()] [`https://www.youtube.com/shorts/BN-SoqkQSDI`]instagram:link:covered:stable
 VL-Problem-TwoFifths: [keyChoice()] minor second apart [`https://www.instagram.com/p/DfsUcBDtXrH/`]instagram:link:covered
 # RootMotions: #buttons #br [rootMotions()]
 BowingTheatrics1: [`https://photos.app.goo.gl/aoYdHLdcWkwJWpF27`]photos:link:covered
 # PositionSearch
 ProblemViolinAccompMinorBlues
+Licks
+VL
 -=- focus1
 AmyBeach
 BachSonateAllegro
+WhistlerDoubleStops
 -=- focus2
 GluckMelodie, Kayser
 JMB, TRN
@@ -444,6 +378,10 @@ PianoBatch202612
 # VL: for violin
 # Standards
 # Main
+-=- Choir
+Choir-Kyrie: [ss(`1 2 3 4 5 6 7 8 9 10 11 12 13 14`)]
+Choir-Symph: [ss(`1`)]
+Choir-AgnusDei: [ss(`1`)]
 -=- warmup
 Cues*, warmup-key-tasks*
 # Flesch [`10m/week`]quota
