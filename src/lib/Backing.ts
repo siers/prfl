@@ -265,3 +265,59 @@ export function backingPass(style: Style, progression: Progression, random: () =
     return notes.map(n => ({ ...n, time: start + n.time }))
   })
 }
+
+// A stretch of a progression, from one chord through another, both included.
+export interface Span { from: ChordAt, to: ChordAt }
+
+// Where a chord starts and ends, in beats from the progression's start; a bar of N.C.
+// (chord -1) spans its whole bar.
+export function chordStart(progression: Progression, at: ChordAt): number {
+  const chord = at.chord < 0 ? undefined : progression.bars[at.bar][at.chord]
+  return at.bar * progression.beatsPerBar + (chord?.at ?? 0)
+}
+
+export function chordEnd(progression: Progression, at: ChordAt): number {
+  const chord = at.chord < 0 ? undefined : progression.bars[at.bar][at.chord]
+  return chord ? chordStart(progression, at) + chord.beats : (at.bar + 1) * progression.beatsPerBar
+}
+
+export function compareChordAt(a: ChordAt, b: ChordAt): number {
+  return a.bar - b.bar || a.chord - b.chord
+}
+
+// The span from one chord to another, whichever way round they were picked.
+export function spanBetween(a: ChordAt, b: ChordAt): Span {
+  return compareChordAt(a, b) <= 0 ? { from: a, to: b } : { from: b, to: a }
+}
+
+export function wholeSpan(progression: Progression): Span {
+  const last = progression.bars.length - 1
+  return { from: { bar: 0, chord: progression.bars[0].length > 0 ? 0 : -1 }, to: { bar: last, chord: progression.bars[last].length - 1 } }
+}
+
+// One pass through a span, starting at `start` (a chord in it; the span's first chord if
+// left out): the notes, the chord cues, and how many beats it lasts. Times run from
+// the pass's start. The notes are those of a pass over the span's bars — so the
+// drum fill lands on its last bar — cut to the span, a note still sounding at its
+// end cut short there.
+export function spanPass(style: Style, progression: Progression, span: Span, random: () => number, start?: ChordAt):
+  { notes: BackingEvent[], cues: { time: number, at: ChordAt }[], beats: number } {
+  const { from, to } = span
+  const base = from.bar * progression.beatsPerBar
+  const lo = chordStart(progression, start ?? from)
+  const hi = chordEnd(progression, to)
+  const bars = progression.bars.slice(from.bar, to.bar + 1)
+  const notes = backingPass(style, { bars, beatsPerBar: progression.beatsPerBar }, random)
+    .map(n => ({ ...n, time: n.time + base }))
+    .filter(n => n.time >= lo - 1e-6 && n.time < hi - 1e-6)
+    .map(n => ({ ...n, time: n.time - lo, duration: Math.min(n.duration, hi - n.time) }))
+  const cues: { time: number, at: ChordAt }[] = []
+  progression.bars.forEach((bar, i) => {
+    const chords: ChordAt[] = bar.length === 0 ? [{ bar: i, chord: -1 }] : bar.map((_, j) => ({ bar: i, chord: j }))
+    for (const at of chords) {
+      const time = chordStart(progression, at)
+      if (time >= lo && time < hi) cues.push({ time: time - lo, at })
+    }
+  })
+  return { notes, cues, beats: hi - lo }
+}

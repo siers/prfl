@@ -220,6 +220,17 @@ describe('Randomize — spawn buttons', () => {
     expect(state()).toStrictEqual([true, true, '⏸️'])
   })
 
+  test('picking a chord on the chart starts the backing, and the timer with it', () => {
+    const { container, getByText, getAllByText, queryByTitle } = setupExecuting("-=-\nalpha ['| C | F |']chords:hide")
+    const state = () => [!!queryByTitle('stop backing'), container.querySelector('[data-testid="synth"]') !== null, getAllByText(/^(⏸️|▶️)$/)[0].textContent]
+    act(() => { fireEvent.click(getAllByText('⏸️')[0]) }) // stop the timer
+    expect(state()).toStrictEqual([false, false, '▶️'])
+
+    act(() => { fireEvent.pointerDown(getByText('F')) })
+    act(() => { fireEvent.pointerUp(getByText('F')) })
+    expect(state()).toStrictEqual([true, true, '⏸️'])
+  })
+
   test('breadcrumb shows the deck path and a crumb pops back to its level', () => {
     const { container, getByText, queryByText } = setupExecuting(SPAWNABLE)
     expect(queryByText('Scale/zip')).toBeNull() // no breadcrumb at top level

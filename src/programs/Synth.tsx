@@ -2,7 +2,7 @@ import { JSX, useEffect, useRef } from "react"
 import * as Tone from "tone"
 import * as ToneLib from "../lib/ToneLib"
 import { DIVISIONS, SheetNote } from "../lib/SheetNotation"
-import { BackingEvent, backingPass, ChordAt, Progression, styles } from "../lib/Backing"
+import { BackingEvent, ChordAt, chordEnd, chordStart, Progression, Span, spanPass, styles, wholeSpan } from "../lib/Backing"
 
 const metroWav = 'metro.wav'
 
@@ -92,13 +92,15 @@ export function toneEvents(notes: SheetNote[]): [ToneEvent[], number] {
 //
 // `chords` adds a backing track — bass, piano, drums — playing the progression in
 // `style` on the same clock, freshly generated on every pass (see Backing.ts).
+// `span` loops a stretch of it rather than the whole; `start` is the chord the first
+// pass starts on, the span's first if left out — later passes play the span in full.
 // Every start counts a bar in first. `onChord` hears which chord is sounding — bar and index in the bar, the index -1 for
 // a bar of N.C. — as it starts, in step with the audio.
 export function Synth(
-  { bpm, breakStart = null, tones = [], accents = [], click = true, onClick, chords = null, style = 'medium-swing', onChord }:
+  { bpm, breakStart = null, tones = [], accents = [], click = true, onClick, chords = null, span = null, start = null, style = 'medium-swing', onChord }:
     {
       bpm: number; breakStart?: number | null; tones?: SheetNote[]; accents?: number[]; click?: boolean; onClick?: () => void;
-      chords?: Progression | null; style?: string; onChord?: (at: ChordAt) => void
+      chords?: Progression | null; span?: Span | null; start?: ChordAt | null; style?: string; onChord?: (at: ChordAt) => void
     }
 ): JSX.Element {
   const bandRef = useRef<Band | null>(null)
@@ -211,25 +213,27 @@ export function Synth(
     // Built on first use and kept for the component's life: samples load once.
     const instruments = bandRef.current ?? (bandRef.current = band())
 
-    const passBeats = chords.bars.length * chords.beatsPerBar
+    const loop = span ?? wholeSpan(chords)
     // Notes and chord cues share the Part, so a cue lands exactly where its chord does.
     const part = new Tone.Part<BackingEvent | ChordAt>((time, e) => {
       if ('part' in e) return instruments.play(e, time)
       const report = onChordRef.current
       if (report) Tone.getDraw().schedule(() => report(e), time)
     }, [])
-    let passes = 0
+    // The first pass may start mid-span, so passes are laid end to end by their lengths.
+    let offset = 0
+    let first = true
     const queuePass = () => {
-      const offset = passes++ * passBeats
-      chords.bars.forEach((bar, i) => {
-        const start = offset + i * chords.beatsPerBar
-        if (bar.length === 0) part.add({ '4n': start }, { bar: i, chord: -1 })
-        bar.forEach((c, j) => part.add({ '4n': start + c.at }, { bar: i, chord: j }))
-      })
-      for (const e of backingPass(comp, chords, Math.random)) part.add({ '4n': offset + e.time }, e)
+      const pass = spanPass(comp, chords, loop, Math.random, first && start ? start : undefined)
+      first = false
+      for (const c of pass.cues) part.add({ '4n': offset + c.time }, c.at)
+      for (const e of pass.notes) part.add({ '4n': offset + e.time }, e)
+      offset += pass.beats
     }
     queuePass()
     queuePass()
+    // Queued once a full pass's length, and the first pass is never longer: always a pass ahead.
+    const passBeats = chordEnd(chords, loop.to) - chordStart(chords, loop.from)
 
     // Same reasoning as the tones Part: start on the next whole beat — and count a
     // bar in first. The count-in is the metronome's click through a resonant lowpass,
@@ -259,7 +263,7 @@ export function Synth(
       try { counter.dispose() } catch (e) { console.error(e) }
       try { filter.dispose() } catch (e) { console.error(e) }
     }
-  }, [chords, style])
+  }, [chords, span, start, style])
 
   return <></>
 }

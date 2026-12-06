@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { backingPass, parseFragment, parseProgression, styles, voicingChoices } from './Backing'
+import { backingPass, parseFragment, parseProgression, spanPass, styles, voicingChoices, wholeSpan } from './Backing'
 import { seededRandom } from './Random'
 
 const style = styles['medium-swing']
@@ -40,4 +40,28 @@ test('a seeded pass', () => {
     .toBe('0.00:38 1.00:45 2.00:31 3.00:31 4.00:36 5.00:43 6.00:40 7.00:41 7.71:43 8.00:36 9.00:38 10.00:40 11.00:43')
   expect(render(events.filter(e => e.part === 'piano').slice(0, 10)))
     .toBe('1.02:60 1.02:53 1.03:62 1.03:69 1.03:65 2.03:53 2.03:67 2.03:59 2.04:55 2.04:62')
+})
+
+describe('spanPass', () => {
+  const { progression } = parseProgression('| D-7 G7 | C^7 | n | F^7 |')
+  const cues = (pass: ReturnType<typeof spanPass>) =>
+    pass.cues.map(c => `${c.time}:${c.at.bar}.${c.at.chord}`).join(' ')
+  const window = (pass: ReturnType<typeof spanPass>) =>
+    pass.notes.every(n => n.time >= 0 && n.time + n.duration <= pass.beats + 1e-6)
+
+  test('the whole progression', () => {
+    const pass = spanPass(style, progression, wholeSpan(progression), seededRandom(1))
+    expect([cues(pass), pass.beats, window(pass)].join(' | ')).toBe('0:0.0 2:0.1 4:1.0 8:2.-1 12:3.0 | 16 | true')
+  })
+
+  test('from a chord mid-bar', () => {
+    const pass = spanPass(style, progression, wholeSpan(progression), seededRandom(1), { bar: 0, chord: 1 })
+    expect([cues(pass), pass.beats, window(pass)].join(' | ')).toBe('0:0.1 2:1.0 6:2.-1 10:3.0 | 14 | true')
+  })
+
+  test('a stretch, notes cut to it', () => {
+    const pass = spanPass(style, progression, { from: { bar: 0, chord: 1 }, to: { bar: 1, chord: 0 } }, seededRandom(1))
+    expect([cues(pass), pass.beats, window(pass), render(pass.notes.filter(e => e.part === 'bass'))].join(' | '))
+      .toBe('0:0.1 2:1.0 | 6 | true | 0.00:31 1.00:31 2.00:36 3.00:43 4.00:40 5.00:41 5.71:43')
+  })
 })
