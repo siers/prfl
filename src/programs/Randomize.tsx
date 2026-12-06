@@ -510,7 +510,8 @@ function Randomize(controls: any): JSX.Element {
   const linearize = (n: number, low: number, high: number) => (1 - Math.pow(1 - (n - low) / (high - low), 2)) * 1000
 
   function metroUI() {
-    return <div className="w-full top-0 left-0 p-3 shrink-0 font-mono">
+    // mt-auto keeps it at the bottom when nothing above grows, e.g. 🎯 with no panels.
+    return <div className="w-full top-0 left-0 p-3 mt-auto shrink-0 font-mono">
       <div className="text-center">
         <div className="leading-[0]"><input type="range" className="w-[80%]" value={linearize(metroBpm, 20, 500)} onChange={e => metroState({ bpm: delinearize(parseInt(e.target.value), 20, 500) })} min={1} max={1000} /></div>
         <div>
