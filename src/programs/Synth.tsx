@@ -69,7 +69,7 @@ export function toneEvents(notes: SheetNote[]): [ToneEvent[], number] {
 //
 // `chords` adds a backing track — bass, piano, drums — playing the progression in
 // `style` on the same clock, freshly generated on every pass (see Backing.ts).
-// `onChord` hears which chord is sounding — bar and index in the bar, the index -1 for
+// Every start counts a bar in first. `onChord` hears which chord is sounding — bar and index in the bar, the index -1 for
 // a bar of N.C. — as it starts, in step with the audio.
 export function Synth(
   { bpm, volume = 0, tones = [], accents = [], click = true, onClick, chords = null, style = 'medium-swing', onChord }:
@@ -79,6 +79,9 @@ export function Synth(
     }
 ): JSX.Element {
   const bandRef = useRef<Band | null>(null)
+  // Read when a count-in starts, so a volume change doesn't restart the band.
+  const volumeRef = useRef(volume)
+  volumeRef.current = volume
   const onChordRef = useRef(onChord)
   onChordRef.current = onChord
   const playerRef = useRef<Tone.Player | null>(null)
@@ -212,15 +215,33 @@ export function Synth(
     queuePass()
     queuePass()
 
-    // Same reasoning as the tones Part: start on the next whole beat.
+    // Same reasoning as the tones Part: start on the next whole beat — and count a
+    // bar in first. The count-in is the metronome's click through a resonant lowpass,
+    // so it tells itself apart from the metronome when both sound.
+    // Nothing is scheduled until every buffer has loaded — the click, and on the first
+    // start the samples — so the count-in and the first notes aren't lost to loading.
     const transport = Tone.getTransport()
-    const nextBeat = Math.ceil(transport.ticks / transport.PPQ) * transport.PPQ
-    part.start(`${nextBeat}i`)
-    const repeat = transport.scheduleRepeat(() => queuePass(), { '4n': passBeats }, `${nextBeat}i`)
+    const filter = new Tone.Filter({ frequency: 1200, type: 'lowpass', Q: 6 }).toDestination()
+    const counter = new Tone.Player(metroWav).connect(filter)
+    counter.volume.value = volumeRef.current
+    const scheduled: number[] = []
+    let cancelled = false
+    Tone.loaded().then(() => {
+      if (cancelled) return
+      const nextBeat = Math.ceil(transport.ticks / transport.PPQ) * transport.PPQ
+      for (let i = 0; i < chords.beatsPerBar; i++)
+        scheduled.push(transport.schedule(time => counter.start(time), `${nextBeat + i * transport.PPQ}i`))
+      const bandStart = nextBeat + chords.beatsPerBar * transport.PPQ
+      part.start(`${bandStart}i`)
+      scheduled.push(transport.scheduleRepeat(() => queuePass(), { '4n': passBeats }, `${bandStart}i`))
+    }).catch(e => console.error(e))
 
     return () => {
-      try { transport.clear(repeat) } catch (e) { console.error(e) }
+      cancelled = true
+      for (const id of scheduled) try { transport.clear(id) } catch (e) { console.error(e) }
       try { part.dispose() } catch (e) { console.error(e) }
+      try { counter.dispose() } catch (e) { console.error(e) }
+      try { filter.dispose() } catch (e) { console.error(e) }
     }
   }, [chords, style])
 

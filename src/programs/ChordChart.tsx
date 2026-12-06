@@ -16,8 +16,10 @@ export function prettyChord(name: string): string {
 }
 
 // A progression as a lead-sheet grid, four bars a row, each chord as wide as its
-// beats. `at` is the chord sounding now, highlighted; null while nothing plays.
-export function ChordChart({ progression, at }: { progression: Progression, at: ChordAt | null }): JSX.Element {
+// beats, under a start/stop button for its backing track. `at` is the chord sounding
+// now, highlighted; null while nothing plays.
+export function ChordChart({ progression, at, playing, onToggle }:
+  { progression: Progression, at: ChordAt | null, playing: boolean, onToggle: () => void }): JSX.Element {
   const rows: Chord[][][] = []
   progression.bars.forEach((bar, i) => {
     if (i % barsPerRow === 0) rows.push([])
@@ -32,6 +34,9 @@ export function ChordChart({ progression, at }: { progression: Progression, at: 
 
   return <div className="w-full flex flex-col justify-center grow min-h-0 overflow-y-auto px-3 text-2xl">
     <div className="w-full max-w-xl mx-auto">
+    <div className="text-center mb-2">
+      <a className="select-none cursor-pointer" onClick={onToggle} title={playing ? 'stop backing' : 'start backing'}>{playing ? '⏹️' : '▶️'}</a>
+    </div>
     {rows.map((row, r) =>
       <div key={r} className="flex flex-row my-1">
         {row.map((bar, b) => {

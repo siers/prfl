@@ -10,7 +10,7 @@ test('prettyChord spells for the chart', () => {
 
 test('the sounding chord is highlighted', () => {
   const { progression } = parseProgression('| D-7 G7 | C^7 |')
-  const html = renderToStaticMarkup(<ChordChart progression={progression} at={{ bar: 0, chord: 1 }} />)
+  const html = renderToStaticMarkup(<ChordChart progression={progression} at={{ bar: 0, chord: 1 }} playing={true} onToggle={() => {}} />)
   const highlighted = [...html.matchAll(/bg-\[#646cff\][^>]*>([^<]*)</g)].map(m => m[1])
   expect(highlighted.join(',')).toBe('G7')
 })

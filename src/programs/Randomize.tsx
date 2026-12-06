@@ -482,7 +482,15 @@ function Randomize(controls: any): JSX.Element {
   )
   // The chord the backing track is on, for the chart; cleared when the item changes.
   const [chordAt, setChordAt] = React.useState<ChordAt | null>(null)
-  React.useEffect(() => setChordAt(null), [metroChords])
+  // The chart's start/stop: off by default, and off again on every new item.
+  const [backingOn, setBackingOn] = React.useState(false)
+  React.useEffect(() => { setChordAt(null); setBackingOn(false) }, [metroChords])
+  const toggleBacking = () => {
+    unlockAudio()
+    setChordAt(null)
+    setBackingOn(on => !on)
+  }
+  const backingChords = backingOn ? metroChords : null
   // Same reason: a fresh array would restart the bar on every render.
   const metroAccents = React.useMemo(
     () => itemMetroAccents(items[currentIndex]),
@@ -492,7 +500,7 @@ function Randomize(controls: any): JSX.Element {
   const ticking = !!globalTimer?.running
   const metroPower = !!(ticking && metro.power)
   const driven = parseNextSteps(findNextSubstitution(items[currentIndex]?.source?.substitutions)?.contents || []).length > 0
-  const audible = ticking && (metroPower || metroTones.length > 0 || metroChords !== null)
+  const audible = (ticking && (metroPower || metroTones.length > 0)) || backingChords !== null
 
   const delinearize = (n: number, low: number, high: number) => (1 - Math.sqrt(1 - (n / 1000))) * (high - low) + low
   const linearize = (n: number, low: number, high: number) => (1 - Math.pow(1 - (n - low) / (high - low), 2)) * 1000
@@ -522,11 +530,11 @@ function Randomize(controls: any): JSX.Element {
     </div>
   }
 
-  // Chord chart, sibling of sheetDisplay: the item's `chords` progression, the chord
-  // the backing track is on highlighted while it plays.
+  // Chord chart, sibling of sheetDisplay: the item's `chords` progression with a
+  // start/stop for its backing track, the chord it is on highlighted while it plays.
   function chartDisplay() {
     if (!metroChords) return null
-    return <ChordChart progression={metroChords} at={audible ? chordAt : null} />
+    return <ChordChart progression={metroChords} at={backingOn ? chordAt : null} playing={backingOn} onToggle={toggleBacking} />
   }
 
   // Image block, sibling of sheetDisplay in the flex container. Every
@@ -655,7 +663,7 @@ function Randomize(controls: any): JSX.Element {
     <>
       {inExecution && sheetFocus ? slimUI() : fullUI()}
       {menuOpen && <CardMenu onReviews={() => { setTableOpen(true); setMenuOpen(false) }} onUndone={() => { itemUndone(); setMenuOpen(false) }} onCommitTime={() => { commitTime(); setMenuOpen(false) }} onClose={() => setMenuOpen(false)} />}
-      {audible && <Synth bpm={metroBpm} volume={metro.volume || 0} tones={metroTones} chords={metroChords} onChord={setChordAt} accents={metroAccents} click={metroPower} onClick={driven && metroPower ? metroClick : undefined} />}
+      {audible && <Synth bpm={metroBpm} volume={metro.volume || 0} tones={metroTones} chords={backingChords} onChord={setChordAt} accents={metroAccents} click={metroPower} onClick={driven && metroPower ? metroClick : undefined} />}
     </>
   )
 }
