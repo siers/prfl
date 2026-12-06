@@ -1,4 +1,7 @@
-@import "tailwindcss";
+/* Classes live only in src/. Left to detect its sources, Tailwind scans the whole
+   project, skipping only what this repo's .gitignore lists, and re-scans after
+   every edit, blocking the dev server for seconds. */
+@import "tailwindcss" source("./");
 
 html, body { width: 100dvw; height: 100dvh; overflow: hidden; }
 
