@@ -1,5 +1,5 @@
 import { JSX, PointerEvent, useState } from "react"
-import { Chord, ChordAt, compareChordAt, Progression, Span, spanBetween } from "../lib/Backing"
+import { BackingRange, Chord, ChordAt, compareChordAt, Progression, Span, wholeRange } from "../lib/Backing"
 
 const barsPerRow = 4
 
@@ -15,24 +15,53 @@ export function prettyChord(name: string): string {
     .replace(/#/g, '♯')
 }
 
-// The chord under a point: cells carry their place as data-bar and data-chord.
-function chordAtPoint(x: number, y: number): ChordAt | null {
+// The chord under a point, and how far across it the point is, 0 at its left edge and
+// 1 at its right: cells carry their place as data-bar and data-chord.
+function chordAtPoint(x: number, y: number): { at: ChordAt, across: number } | null {
   const cell = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-bar]')
-  return cell ? { bar: Number(cell.dataset.bar), chord: Number(cell.dataset.chord) } : null
+  return cell ? { at: { bar: Number(cell.dataset.bar), chord: Number(cell.dataset.chord) }, across: across(cell, x) } : null
+}
+
+function across(cell: Element, x: number): number {
+  const rect = cell.getBoundingClientRect()
+  return rect.width > 0 ? (x - rect.left) / rect.width : 0.5
+}
+
+// Every chord of a progression in order, a bar of N.C. as chord -1.
+function chordList(progression: Progression): ChordAt[] {
+  return progression.bars.flatMap((bar, i) =>
+    bar.length === 0 ? [{ bar: i, chord: -1 }] : bar.map((_, j) => ({ bar: i, chord: j })))
+}
+
+// What a drag picks: the loop from the chord pressed to the chord under the pointer, or
+// null, to play from the pressed chord. A chord joins the loop once the pointer has
+// covered 90% of it — past 0.9 across it going right, before 0.1 going left — so a
+// loop ends where the pointer is only once it has nearly crossed that chord, and a
+// drag across the pressed chord alone loops just that chord.
+export function dragSpan(progression: Progression, anchor: ChordAt, pressed: number, over: ChordAt, at: number): Span | null {
+  const chords = chordList(progression)
+  const index = (c: ChordAt) => chords.findIndex(d => compareChordAt(c, d) === 0)
+  const a = index(anchor)
+  const o = index(over)
+  if (a < 0 || o < 0) return null
+  if (o > a) return { from: anchor, to: chords[at >= 0.9 ? o : o - 1] }
+  if (o < a) return { from: chords[at <= 0.1 ? o : o + 1], to: anchor }
+  const covered = (at >= 0.9 && pressed < 0.9) || (at <= 0.1 && pressed > 0.1)
+  return covered ? { from: anchor, to: anchor } : null
 }
 
 // A progression as a lead-sheet grid, four bars a row, each chord as wide as its
 // beats, under a start/stop button for its backing track. `at` is the chord sounding
-// now, highlighted; null while nothing plays. `span` is the stretch the backing loops,
-// shaded; null for the whole.
+// now, highlighted; null while nothing plays. `range` is what the backing plays, a loop
+// shaded purple.
 //
-// Pressing a chord and letting go on it plays from there, through the whole
-// progression; dragging to another chord first loops the chords between, both
-// included: `onPick` hears the chord to start on, and the span to loop or null.
-export function ChordChart({ progression, at, playing, onToggle, span = null, onPick = () => {} }:
+// Pressing a chord and letting go plays from it, through the whole progression — the
+// chord shaded green while pressed. Dragging loops the chords it covers, at least 90%
+// of each (see dragSpan), shaded purple as it goes: `onPick` hears which.
+export function ChordChart({ progression, at, playing, onToggle, range = wholeRange, onPick = () => {} }:
   {
     progression: Progression, at: ChordAt | null, playing: boolean, onToggle: () => void,
-    span?: Span | null, onPick?: (start: ChordAt, span: Span | null) => void
+    range?: BackingRange, onPick?: (range: BackingRange) => void
   }): JSX.Element {
   const rows: Chord[][][] = []
   progression.bars.forEach((bar, i) => {
@@ -40,29 +69,28 @@ export function ChordChart({ progression, at, playing, onToggle, span = null, on
     rows[rows.length - 1].push(bar)
   })
 
-  // The drag under way: the chord pressed, and the one the pointer is over now.
-  const [drag, setDrag] = useState<{ anchor: ChordAt, over: ChordAt } | null>(null)
-  const shaded = drag ? spanBetween(drag.anchor, drag.over) : span
+  // The drag under way: the chord pressed, how far across it, and what it picks so far.
+  const [drag, setDrag] = useState<{ anchor: ChordAt, pressed: number, picked: Span | null } | null>(null)
+  const shaded = drag ? drag.picked : range.kind === 'loop' ? range.span : null
   const inShaded = (c: ChordAt) =>
     shaded !== null && compareChordAt(shaded.from, c) <= 0 && compareChordAt(c, shaded.to) <= 0
+  const isStart = (c: ChordAt) => drag !== null && drag.picked === null && compareChordAt(drag.anchor, c) === 0
 
   const down = (e: PointerEvent, c: ChordAt) => {
     // A touch captures the pointer to the cell it began on; release it so the move
     // finds the chord under the finger.
     (e.target as Element).releasePointerCapture?.(e.pointerId)
-    setDrag({ anchor: c, over: c })
+    setDrag({ anchor: c, pressed: across(e.currentTarget, e.clientX), picked: null })
   }
   const move = (e: PointerEvent) => {
     if (!drag) return
-    const c = chordAtPoint(e.clientX, e.clientY)
-    if (c && compareChordAt(c, drag.over) !== 0) setDrag({ ...drag, over: c })
+    const point = chordAtPoint(e.clientX, e.clientY)
+    if (point) setDrag({ ...drag, picked: dragSpan(progression, drag.anchor, drag.pressed, point.at, point.across) })
   }
   const up = () => {
     if (!drag) return
     setDrag(null)
-    const picked = spanBetween(drag.anchor, drag.over)
-    if (compareChordAt(picked.from, picked.to) === 0) onPick(drag.anchor, null)
-    else onPick(picked.from, picked)
+    onPick(drag.picked ? { kind: 'loop', span: drag.picked } : { kind: 'from', start: drag.anchor })
   }
 
   const cell = (content: string, beats: number, c: ChordAt, key: number) => {
@@ -70,7 +98,7 @@ export function ChordChart({ progression, at, playing, onToggle, span = null, on
     return <div key={key} style={{ flexGrow: beats, flexBasis: 0, touchAction: 'none' }}
       data-bar={c.bar} data-chord={c.chord}
       onPointerDown={e => down(e, c)}
-      className={`px-1 rounded whitespace-nowrap cursor-pointer select-none ${current ? 'bg-[#646cff] text-white' : inShaded(c) ? 'bg-[#646cff]/20' : ''}`}>
+      className={`px-1 rounded whitespace-nowrap cursor-pointer select-none ${current ? 'bg-[#646cff] text-white' : isStart(c) ? 'bg-[#22c55e]/30' : inShaded(c) ? 'bg-[#646cff]/20' : ''}`}>
       {content}
     </div>
   }

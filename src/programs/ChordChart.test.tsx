@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from 'vitest'
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { ChordChart, prettyChord } from './ChordChart'
-import { ChordAt, parseProgression, Span } from '../lib/Backing'
+import { BackingRange, ChordAt, parseProgression } from '../lib/Backing'
 
 test('prettyChord spells for the chart', () => {
   expect(['C^7', 'D-7b5', 'Bh7', 'F#o7', 'Eb7#9/G', 'A-^7'].map(prettyChord).join(' '))
@@ -16,38 +16,85 @@ test('the sounding chord is highlighted', () => {
   expect(highlighted.join(',')).toBe('G7')
 })
 
-// jsdom has no layout, so the chord under the pointer is the element the test names.
+// jsdom has no layout: every cell is stubbed 100px wide from x 0, so a pointer's x is
+// how far across the chord it is, in percent, and the chord under it is the one named.
 describe('picking on the chart', () => {
   afterEach(cleanup)
   const { progression } = parseProgression('| D-7 G7 | C^7 | F^7 |')
   const setup = () => {
     const picks: string[] = []
     const show = (c: ChordAt) => `${c.bar}.${c.chord}`
-    const onPick = (start: ChordAt, span: Span | null) =>
-      picks.push(`${show(start)} ${span ? `${show(span.from)}-${show(span.to)}` : 'whole'}`)
+    const onPick = (range: BackingRange) => picks.push(
+      range.kind === 'loop' ? `loop ${show(range.span.from)}-${show(range.span.to)}` :
+      range.kind === 'from' ? `from ${show(range.start)}` : 'whole')
     const { getByText } = render(<ChordChart progression={progression} at={null} playing={false} onToggle={() => {}} onPick={onPick} />)
-    const over = (name: string) => {
+    const point = (name: string, percent: number): [HTMLElement, { clientX: number }] => {
       const el = getByText(name)
+      el.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: 0, width: 100, height: 10 })
       document.elementFromPoint = () => el
-      return el
+      return [el, { clientX: percent }]
     }
-    return { picks, over }
+    const shades = (cls: string) => [...document.querySelectorAll(cls)].map(e => e.textContent).join(' ')
+    // What is shaded now: green, the chord to play from; purple, the loop.
+    const shaded = () => `green ${shades('.bg-\\[\\#22c55e\\]\\/30')}; purple ${shades('.bg-\\[\\#646cff\\]\\/20')}`
+    const steps: string[] = []
+    const down = (name: string, percent: number) => { fireEvent.pointerDown(...point(name, percent)); steps.push(shaded()) }
+    const move = (name: string, percent: number) => { fireEvent.pointerMove(...point(name, percent)); steps.push(shaded()) }
+    const up = (name: string, percent: number) => { fireEvent.pointerUp(...point(name, percent)); steps.push(`→ ${picks.join(', ')}`) }
+    return { steps, down, move, up }
   }
 
-  test('a press and release on one chord plays from it', () => {
-    const { picks, over } = setup()
-    fireEvent.pointerDown(over('G7'))
-    fireEvent.pointerUp(over('G7'))
-    expect(picks.join(', ')).toBe('0.1 whole')
+  test('a press and release on one chord plays from it, shaded green', () => {
+    const { steps, down, up } = setup()
+    down('G7', 50)
+    up('G7', 50)
+    expect(steps.join(' | ')).toBe('green G7; purple  | → from 0.1')
   })
 
-  test('a drag loops the chords between, whichever way it goes', () => {
-    const { picks, over } = setup()
-    fireEvent.pointerDown(over('FΔ7'))
-    fireEvent.pointerMove(over('CΔ7'))
-    fireEvent.pointerMove(over('G7'))
-    const shaded = [...document.querySelectorAll('.bg-\\[\\#646cff\\]\\/20')].map(e => e.textContent)
-    fireEvent.pointerUp(over('G7'))
-    expect(`${shaded.join(' ')} | ${picks.join(', ')}`).toBe('G7 CΔ7 FΔ7 | 0.1 0.1-2.0')
+  test('a drag right takes a chord into the loop once 90% across it', () => {
+    const { steps, down, move, up } = setup()
+    down('D−7', 50)
+    move('G7', 50)
+    move('CΔ7', 89)
+    move('CΔ7', 90)
+    up('CΔ7', 90)
+    expect(steps.join(' | ')).toBe(
+      'green D−7; purple  | ' +
+      'green ; purple D−7 | ' +
+      'green ; purple D−7 G7 | ' +
+      'green ; purple D−7 G7 CΔ7 | ' +
+      '→ loop 0.0-1.0')
+  })
+
+  test('a drag left takes a chord in once 90% across it from its right', () => {
+    const { steps, down, move, up } = setup()
+    down('FΔ7', 50)
+    move('CΔ7', 50)
+    move('CΔ7', 10)
+    up('CΔ7', 10)
+    expect(steps.join(' | ')).toBe(
+      'green FΔ7; purple  | ' +
+      'green ; purple FΔ7 | ' +
+      'green ; purple CΔ7 FΔ7 | ' +
+      '→ loop 1.0-2.0')
+  })
+
+  test('a drag across the pressed chord alone loops it; back off its edge, it plays from it', () => {
+    const { steps, down, move, up } = setup()
+    down('CΔ7', 30)
+    move('CΔ7', 95)
+    move('CΔ7', 60)
+    up('CΔ7', 60)
+    down('CΔ7', 30)
+    move('CΔ7', 95)
+    up('CΔ7', 95)
+    expect(steps.join(' | ')).toBe(
+      'green CΔ7; purple  | ' +
+      'green ; purple CΔ7 | ' +
+      'green CΔ7; purple  | ' +
+      '→ from 1.0 | ' +
+      'green CΔ7; purple  | ' +
+      'green ; purple CΔ7 | ' +
+      '→ from 1.0, loop 1.0-1.0')
   })
 })

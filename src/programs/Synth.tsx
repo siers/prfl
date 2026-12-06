@@ -2,7 +2,7 @@ import { JSX, useEffect, useRef } from "react"
 import * as Tone from "tone"
 import * as ToneLib from "../lib/ToneLib"
 import { DIVISIONS, SheetNote } from "../lib/SheetNotation"
-import { BackingEvent, ChordAt, chordEnd, chordStart, Progression, Span, spanPass, styles, wholeSpan } from "../lib/Backing"
+import { BackingEvent, BackingRange, ChordAt, chordEnd, chordStart, Progression, spanPass, styles, wholeRange, wholeSpan } from "../lib/Backing"
 
 const metroWav = 'metro.wav'
 
@@ -92,15 +92,15 @@ export function toneEvents(notes: SheetNote[]): [ToneEvent[], number] {
 //
 // `chords` adds a backing track — bass, piano, drums — playing the progression in
 // `style` on the same clock, freshly generated on every pass (see Backing.ts).
-// `span` loops a stretch of it rather than the whole; `start` is the chord the first
-// pass starts on, the span's first if left out — later passes play the span in full.
+// `range` picks what it plays: the whole, the whole with the first pass starting at a
+// chord, or a stretch looped.
 // Every start counts a bar in first. `onChord` hears which chord is sounding — bar and index in the bar, the index -1 for
 // a bar of N.C. — as it starts, in step with the audio.
 export function Synth(
-  { bpm, breakStart = null, tones = [], accents = [], click = true, onClick, chords = null, span = null, start = null, style = 'medium-swing', onChord }:
+  { bpm, breakStart = null, tones = [], accents = [], click = true, onClick, chords = null, range = wholeRange, style = 'medium-swing', onChord }:
     {
       bpm: number; breakStart?: number | null; tones?: SheetNote[]; accents?: number[]; click?: boolean; onClick?: () => void;
-      chords?: Progression | null; span?: Span | null; start?: ChordAt | null; style?: string; onChord?: (at: ChordAt) => void
+      chords?: Progression | null; range?: BackingRange; style?: string; onChord?: (at: ChordAt) => void
     }
 ): JSX.Element {
   const bandRef = useRef<Band | null>(null)
@@ -213,7 +213,8 @@ export function Synth(
     // Built on first use and kept for the component's life: samples load once.
     const instruments = bandRef.current ?? (bandRef.current = band())
 
-    const loop = span ?? wholeSpan(chords)
+    const loop = range.kind === 'loop' ? range.span : wholeSpan(chords)
+    const start = range.kind === 'from' ? range.start : undefined
     // Notes and chord cues share the Part, so a cue lands exactly where its chord does.
     const part = new Tone.Part<BackingEvent | ChordAt>((time, e) => {
       if ('part' in e) return instruments.play(e, time)
@@ -224,7 +225,7 @@ export function Synth(
     let offset = 0
     let first = true
     const queuePass = () => {
-      const pass = spanPass(comp, chords, loop, Math.random, first && start ? start : undefined)
+      const pass = spanPass(comp, chords, loop, Math.random, first ? start : undefined)
       first = false
       for (const c of pass.cues) part.add({ '4n': offset + c.time }, c.at)
       for (const e of pass.notes) part.add({ '4n': offset + e.time }, e)
@@ -263,7 +264,7 @@ export function Synth(
       try { counter.dispose() } catch (e) { console.error(e) }
       try { filter.dispose() } catch (e) { console.error(e) }
     }
-  }, [chords, span, start, style])
+  }, [chords, range, style])
 
   return <></>
 }

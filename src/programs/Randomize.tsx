@@ -11,7 +11,7 @@ import { parseInt } from 'lodash'
 import { DeckCursor, Decks, DEFAULT_DECK, deckItems, deckGet } from './Decks.ts'
 import { Synth, breakProgress, unlockAudio } from './Synth.tsx'
 import { ChordChart } from './ChordChart.tsx'
-import type { ChordAt, Span } from '../lib/Backing.ts'
+import { wholeRange, type BackingRange, type ChordAt } from '../lib/Backing.ts'
 import SheetOSMD from './SheetOSMD.tsx'
 import TypeField, { Typing } from './Typer.tsx'
 import { ErrorBoundary } from 'react-error-boundary'
@@ -498,24 +498,23 @@ function Randomize(controls: any): JSX.Element {
   const [chordAt, setChordAt] = React.useState<ChordAt | null>(null)
   // The chart's start/stop: off by default, and off again on every new item.
   const [backingOn, setBackingOn] = React.useState(false)
-  // Where in the chart it plays: the chord it starts on, and the stretch it loops
-  // (null for the whole progression), as picked on the chart.
-  const [backingPick, setBackingPick] = React.useState<{ start: ChordAt | null, span: Span | null }>({ start: null, span: null })
-  React.useEffect(() => { setChordAt(null); setBackingOn(false); setBackingPick({ start: null, span: null }) }, [metroChords])
+  // What of the chart it plays, as picked on the chart.
+  const [backingRange, setBackingRange] = React.useState<BackingRange>(wholeRange)
+  React.useEffect(() => { setChordAt(null); setBackingOn(false); setBackingRange(wholeRange) }, [metroChords])
   // Starting the backing starts a stopped timer too, as nothing sounds without it.
   // ▶️ plays the loop from its top, a picked chord from that chord.
   const toggleBacking = () => {
     unlockAudio()
     setChordAt(null)
     if (!backingOn && !ticking) modifyTimer('start')
-    setBackingPick(pick => ({ start: null, span: pick.span }))
+    setBackingRange(range => range.kind === 'from' ? wholeRange : range)
     setBackingOn(on => !on)
   }
-  const pickBacking = (start: ChordAt, span: Span | null) => {
+  const pickBacking = (range: BackingRange) => {
     unlockAudio()
     setChordAt(null)
     if (!ticking) modifyTimer('start')
-    setBackingPick({ start, span })
+    setBackingRange(range)
     setBackingOn(true)
   }
   const backingChords = backingOn ? metroChords : null
@@ -564,7 +563,7 @@ function Randomize(controls: any): JSX.Element {
   function chartPanel() {
     if (!metroChords) return null
     return <ChordChart progression={metroChords} at={backingOn ? chordAt : null} playing={backingOn} onToggle={toggleBacking}
-      span={backingPick.span} onPick={pickBacking} />
+      range={backingRange} onPick={pickBacking} />
   }
 
   // Image block, sibling of sheetPanel in the flex container. Every
@@ -697,7 +696,7 @@ function Randomize(controls: any): JSX.Element {
     <>
       {inExecution && sheetFocus ? slimUI() : fullUI()}
       {menuOpen && <CardMenu onReviews={() => { setTableOpen(true); setMenuOpen(false) }} onUndone={() => { itemUndone(); setMenuOpen(false) }} onCommitTime={() => { commitTime(); setMenuOpen(false) }} onClose={() => setMenuOpen(false)} />}
-      {audible && <Synth bpm={metroBpm} breakStart={breakStart} tones={metroTones} chords={backingChords} span={backingPick.span} start={backingPick.start} onChord={setChordAt} accents={metroAccents} click={metroPower} onClick={driven && metroPower ? metroClick : undefined} />}
+      {audible && <Synth bpm={metroBpm} breakStart={breakStart} tones={metroTones} chords={backingChords} range={backingRange} onChord={setChordAt} accents={metroAccents} click={metroPower} onClick={driven && metroPower ? metroClick : undefined} />}
     </>
   )
 }

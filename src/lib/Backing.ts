@@ -269,6 +269,15 @@ export function backingPass(style: Style, progression: Progression, random: () =
 // A stretch of a progression, from one chord through another, both included.
 export interface Span { from: ChordAt, to: ChordAt }
 
+// What the backing plays: the whole progression from its top, the whole from a chord
+// on, or a stretch of it, over and over.
+export type BackingRange =
+  | { kind: 'whole' }
+  | { kind: 'from', start: ChordAt }
+  | { kind: 'loop', span: Span }
+
+export const wholeRange: BackingRange = { kind: 'whole' }
+
 // Where a chord starts and ends, in beats from the progression's start; a bar of N.C.
 // (chord -1) spans its whole bar.
 export function chordStart(progression: Progression, at: ChordAt): number {
@@ -283,11 +292,6 @@ export function chordEnd(progression: Progression, at: ChordAt): number {
 
 export function compareChordAt(a: ChordAt, b: ChordAt): number {
   return a.bar - b.bar || a.chord - b.chord
-}
-
-// The span from one chord to another, whichever way round they were picked.
-export function spanBetween(a: ChordAt, b: ChordAt): Span {
-  return compareChordAt(a, b) <= 0 ? { from: a, to: b } : { from: b, to: a }
 }
 
 export function wholeSpan(progression: Progression): Span {
