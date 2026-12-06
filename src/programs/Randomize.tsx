@@ -480,6 +480,7 @@ function Randomize(controls: any): JSX.Element {
   }
 
   const metro: Metro = state?.metro || { opened: true, bpm: defaultBpm }
+  const ticking = !!globalTimer?.running
   const metroBpm: number = metro.bpm || defaultBpm
 
   // Memoized on the item, not the parsed array: a fresh array every render
@@ -488,19 +489,21 @@ function Randomize(controls: any): JSX.Element {
     () => itemMetroTones(items[currentIndex]),
     [items[currentIndex]]
   )
-  // Same reason: a fresh progression would restart the band.
-  const metroChords = React.useMemo(
-    () => itemMetroChords(items[currentIndex]),
-    [items[currentIndex]]
-  )
+  // Same reason: a fresh progression would restart the band. Keyed on the
+  // progression's text and the card, not the item object, which the timer
+  // rebuilds on every start and stop: that would switch the backing off.
+  const chordsKey = `${currentIndex} ${JSON.stringify((items[currentIndex]?.source?.substitutions || []).find(s => s.tag === 'chords')?.contents ?? null)}`
+  const metroChords = React.useMemo(() => itemMetroChords(items[currentIndex]), [chordsKey])
   // The chord the backing track is on, for the chart; cleared when the item changes.
   const [chordAt, setChordAt] = React.useState<ChordAt | null>(null)
   // The chart's start/stop: off by default, and off again on every new item.
   const [backingOn, setBackingOn] = React.useState(false)
   React.useEffect(() => { setChordAt(null); setBackingOn(false) }, [metroChords])
+  // Starting the backing starts a stopped timer too, as nothing sounds without it.
   const toggleBacking = () => {
     unlockAudio()
     setChordAt(null)
+    if (!backingOn && !ticking) modifyTimer('start')
     setBackingOn(on => !on)
   }
   const backingChords = backingOn ? metroChords : null
@@ -510,10 +513,10 @@ function Randomize(controls: any): JSX.Element {
     [items[currentIndex]]
   )
 
-  const ticking = !!globalTimer?.running
   const metroPower = !!(ticking && metro.power)
   const driven = parseNextSteps(findNextSubstitution(items[currentIndex]?.source?.substitutions)?.contents || []).length > 0
-  const audible = (ticking && (metroPower || metroTones.length > 0)) || backingChords !== null
+  // Nothing sounds while the timer is stopped, the backing included.
+  const audible = ticking && (metroPower || metroTones.length > 0 || backingChords !== null)
 
   const delinearize = (n: number, low: number, high: number) => (1 - Math.sqrt(1 - (n / 1000))) * (high - low) + low
   const linearize = (n: number, low: number, high: number) => (1 - Math.pow(1 - (n - low) / (high - low), 2)) * 1000

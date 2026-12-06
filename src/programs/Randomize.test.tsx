@@ -202,6 +202,24 @@ describe('Randomize — spawn buttons', () => {
     expect(container.querySelector('[data-testid="synth"]')).toBeTruthy()
   })
 
+  // The synth is only mounted while the timer runs: stopping the timer silences
+  // the backing, but leaves it on, to play again when the timer starts.
+  test('the backing sounds only while the timer runs, and its ▶️ starts the timer', () => {
+    const { container, getByTitle, getAllByText, queryByTitle } = setupExecuting("-=-\nalpha ['| C | F |']chords:hide")
+    const state = () => [!!queryByTitle('stop backing'), container.querySelector('[data-testid="synth"]') !== null, getAllByText(/^(⏸️|▶️)$/)[0].textContent]
+    act(() => { fireEvent.click(getAllByText('⏸️')[0]) }) // stop the timer
+    expect(state()).toStrictEqual([false, false, '▶️'])
+
+    act(() => { fireEvent.click(getByTitle('start backing')) })
+    expect(state()).toStrictEqual([true, true, '⏸️'])
+
+    act(() => { fireEvent.click(getAllByText('⏸️')[0]) })
+    expect(state()).toStrictEqual([true, false, '▶️'])
+
+    act(() => { fireEvent.click(getAllByText('▶️')[0]) })
+    expect(state()).toStrictEqual([true, true, '⏸️'])
+  })
+
   test('breadcrumb shows the deck path and a crumb pops back to its level', () => {
     const { container, getByText, queryByText } = setupExecuting(SPAWNABLE)
     expect(queryByText('Scale/zip')).toBeNull() // no breadcrumb at top level
