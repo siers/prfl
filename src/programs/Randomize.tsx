@@ -40,6 +40,9 @@ function Randomize(controls: any): JSX.Element {
   const [switcherOpen, setSwitcherOpen] = useState(false)
   // Clicking the sheet swaps the whole UI for the slim sheet view.
   const [sheetFocus, setSheetFocus] = useState(false)
+  // The item's panels are the sheet, the chord chart and the images below the
+  // items list. 🎯 narrows the list to the current item, leaving them the room.
+  const [currentOnly, setCurrentOnly] = useState(false)
   // Bumped by 🔄 so the typer starts over even when the re-roll keeps its text.
   const [typerRound, setTyperRound] = useState(0)
   // A long press opens the card menu; its reviews open the current card's
@@ -236,12 +239,19 @@ function Randomize(controls: any): JSX.Element {
     const nested = (state?.session?.cursorStack?.length || 0) > 0
     return <>
       <a className="pr-3 select-none" style={{ opacity: hideDone ? '0.5' : '1' }} onClick={() => recalc({ hideDone: !hideDone, })}>👁️</a>
-      <a className="pr-3 microbreak-button select-none" onClick={e => microBreakTransparencyControl(e)}>🅱️</a>
       <a className="pr-3 metro-button select-none" onClick={_ => metroState({ opened: !metro.opened })}>🥁</a>
-      <a className="pr-3" onClick={event => advanceRef.current('prev', event)}>⬅️</a>
-      <a className="pr-3" onClick={event => advanceRef.current('next', event)}>➡️</a>
       {nested && <a className="pr-3 select-none" title="leave deck, go back" onClick={_ => popOut()}>🔙</a>}
     </>
+  }
+
+  // Centred in the control row, between the left buttons and an empty right side.
+  function executionCenterButtons(): JSX.Element {
+    return <div className="flex gap-3">
+      <a className="select-none" title="only the current item, more room for the panels" style={{ opacity: currentOnly ? '1' : '0.5' }} onClick={() => setCurrentOnly(c => !c)}>🎯</a>
+      <a onClick={event => advanceRef.current('prev', event)}>⬅️</a>
+      <a onClick={event => advanceRef.current('next', event)}>➡️</a>
+      <a className="microbreak-button select-none" onClick={e => microBreakTransparencyControl(e)}>🅱️</a>
+    </div>
   }
 
   // The whole stored `programState`: what `localStorage.setItem('programState', …)` takes back.
@@ -530,19 +540,19 @@ function Randomize(controls: any): JSX.Element {
     </div>
   }
 
-  // Chord chart, sibling of sheetDisplay: the item's `chords` progression with a
+  // Chord chart, sibling of sheetPanel: the item's `chords` progression with a
   // start/stop for its backing track, the chord it is on highlighted while it plays.
-  function chartDisplay() {
+  function chartPanel() {
     if (!metroChords) return null
     return <ChordChart progression={metroChords} at={backingOn ? chordAt : null} playing={backingOn} onToggle={toggleBacking} />
   }
 
-  // Image block, sibling of sheetDisplay in the flex container. Every
+  // Image block, sibling of sheetPanel in the flex container. Every
   // substitution whose tag contains "image" (e.g. image, image1, image2)
   // contributes one image: take the first value in its contents list and
   // substring-match it against the loaded image filenames. Tags are sorted by
   // name so image1/image2/... display in a stable order.
-  function imageDisplay(tags: Substitution[]) {
+  function imagePanel(tags: Substitution[]) {
     const images = state?.images || []
     const matches = tags
       .filter((t): t is Substitution & { tag: string } => !!t.tag && t.tag.includes('image'))
@@ -563,7 +573,7 @@ function Randomize(controls: any): JSX.Element {
     </div>
   }
 
-  // Typer block, sibling of sheetDisplay and sized like it: the first `type`-flagged field becomes
+  // Typer block, sibling of sheetPanel and sized like it: the first `type`-flagged field becomes
   // the passage. Keyed by the text and 🔄's round, so a re-roll always starts
   // the passage afresh. Typing starts the card's timer; Enter accepts the card
   // like ✅.
@@ -578,7 +588,7 @@ function Randomize(controls: any): JSX.Element {
   }
 
   // `scale` picks a built-in generator, `sheet` carries serialized notation.
-  function sheetDisplay(tags: Substitution[]) {
+  function sheetPanel(tags: Substitution[]) {
     const tagged = tags.filter(t => t.tag)
     if (!tagged.some(t => t.tag == 'sheet' || t.tag == 'scale')) return null
 
@@ -610,7 +620,7 @@ function Randomize(controls: any): JSX.Element {
         {!(item && hasButtons(item)) && buttons}
       </div>
 
-      {sheetDisplay(item?.source?.substitutions || [])}
+      {sheetPanel(item?.source?.substitutions || [])}
     </div>
   }
 
@@ -618,10 +628,13 @@ function Randomize(controls: any): JSX.Element {
     return <>
       {inExecution && programSwitcher()}
 
-      <div className="w-full" style={{ padding: "10px 0 0 10px" }}>
-        <a className="pr-3 select-none" onClick={() => { unlockAudio(); recalc({ execute: !inExecution }); !inExecution && modifyTimer('start') }}>{state?.execute ? '↩️' : '▶️'}</a>
-        {inPlanning && planningControlButtons()}
-        {inExecution && executionControlButtons()}
+      <div className={`w-full ${inExecution ? 'grid grid-cols-[1fr_auto_1fr]' : ''}`} style={{ padding: "10px 10px 0 10px" }}>
+        <div>
+          <a className="pr-3 select-none" onClick={() => { unlockAudio(); recalc({ execute: !inExecution }); !inExecution && modifyTimer('start') }}>{state?.execute ? '↩️' : '▶️'}</a>
+          {inPlanning && planningControlButtons()}
+          {inExecution && executionControlButtons()}
+        </div>
+        {inExecution && executionCenterButtons()}
       </div>
 
       {inPlanning && editor()}
@@ -633,8 +646,8 @@ function Randomize(controls: any): JSX.Element {
 
           <ErrorBoundary fallback={<>item render crash</>}>
             <div className={`relative w-full flex flex-col flex-grow min-h-0 select-none ${tableOpen ? 'overflow-y-auto' : ''}`}>
-              <div className="flex-1 content-center">
-                <ItemList items={items} currentIndex={currentIndex} memory={state.memory} subdeck={currentSubdeck} hideDone={hideDone} on={itemHandlers} />
+              <div className={currentOnly ? 'shrink-0' : 'flex-1 content-center'}>
+                <ItemList items={items} currentIndex={currentIndex} memory={state.memory} subdeck={currentSubdeck} hideDone={hideDone} currentOnly={currentOnly} on={itemHandlers} />
               </div>
 
               {tableOpen && <ReviewTable
@@ -643,11 +656,11 @@ function Randomize(controls: any): JSX.Element {
                 quota={quotaSummary(items[currentIndex] ?? null, findCardFromMemory(state.memory, items[currentIndex]), Date.now())}
                 onClose={() => setTableOpen(false)} />}
 
-              {sheetDisplay(items[currentIndex]?.source?.substitutions || [])}
+              {sheetPanel(items[currentIndex]?.source?.substitutions || [])}
 
-              {chartDisplay()}
+              {chartPanel()}
 
-              {imageDisplay(items[currentIndex]?.source?.substitutions || [])}
+              {imagePanel(items[currentIndex]?.source?.substitutions || [])}
 
               {typeDisplay(items[currentIndex]?.source?.substitutions || [])}
 
@@ -672,6 +685,7 @@ export default Randomize
 
 // gen_tracker_id() { pwgen 4 1 | tr -d '\n' | tr 'a-z' 'A-Z' | xclip; }
 
+// TODO: the distances for the touch-and-swipe handlers are improportional on phone/desktop and with that, so are the proportions for near/far swipe
 // TODO: Clock.ts has imperative operations
 // TODO: has Lattice.ts been tested for CRDT rules?
 // TODO: is the typeclass implementation of Lattice.ts good?

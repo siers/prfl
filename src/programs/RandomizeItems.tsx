@@ -93,8 +93,9 @@ export function ItemContent({ item, isCurrent, onTag, buttons }: { item: RenderL
 // there's one to enter.
 export type CurrentSubdeck = { live: string | null, enterable: boolean }
 
-// The current item between its neighbours, done ones skipped when hidden.
-export function ItemList({ items, currentIndex, memory, subdeck, hideDone, on }: { items: UserItem[], currentIndex: number, memory: string | undefined, subdeck: CurrentSubdeck, hideDone: boolean, on: ItemHandlers }): JSX.Element {
+// The current item between its neighbours, done ones skipped when hidden;
+// with `currentOnly`, the current item alone.
+export function ItemList({ items, currentIndex, memory, subdeck, hideDone, currentOnly, on }: { items: UserItem[], currentIndex: number, memory: string | undefined, subdeck: CurrentSubdeck, hideDone: boolean, currentOnly: boolean, on: ItemHandlers }): JSX.Element {
   function itemSeekExcluded(item: UserItem): boolean {
     return hideDone && itemSkipped(item)
   }
@@ -112,7 +113,7 @@ export function ItemList({ items, currentIndex, memory, subdeck, hideDone, on }:
     }
   }
 
-  const shownItems: [UserItem, number][] = [-1, 0, 1].flatMap(delta => {
+  const shownItems: [UserItem, number][] = (currentOnly ? [0] : [-1, 0, 1]).flatMap(delta => {
     const found = linearSeekPast(items, currentIndex, delta, itemSeekExcluded, 0, Math.abs(delta))
       .slice(0, delta == 0 ? 1 : Math.abs(delta * 2))
       .map(idx => [items[idx], idx] satisfies [UserItem, number])
