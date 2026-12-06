@@ -40,7 +40,7 @@ describe('keyChoice', () => {
 
   test('every tag but k is rebuilt by a click on k', () => {
     const tags = (card().source?.substitutions || []).map(s => `${s.tag}:${(s.tags || []).includes('deps-k')}`)
-    expect(tags).toStrictEqual(['k:false', 'back:false', 'chords:true', 'mode:true', 'size:true', 'dir:true', 'seed:true', 'eqOrder:true', 'eq:true', 'eqFrom:true', 'keysFrom:true', 'br:true', 'keys:true'])
+    expect(tags).toStrictEqual(['k:false', 'back:false', 'qual:true', 'chords:true', 'mode:true', 'size:true', 'dir:true', 'seed:true', 'eqOrder:true', 'eq:true', 'eqFrom:true', 'keysFrom:true', 'br:true', 'keys:true'])
   })
 
   test('clicking k walks the choices, round and back, each consistent', () => {
@@ -69,8 +69,25 @@ describe('keyChoice', () => {
     }
   })
 
-  test('progression: a bar of each tonic seventh chord', () => {
-    expect([progression(['C', 'Am', 'F#', 'Ebm']), progression([])]).toStrictEqual(['| C^7 | A-7 | F#^7 | Eb-7 |', ''])
+  test('progression: a bar of each key\'s chord, its triad, with its seventh, or its V7', () => {
+    const keys = ['C', 'Am', 'F#', 'Gb', 'Ebm', 'D#m', 'Cb']
+    expect([progression(keys), progression(keys, 'add7'), progression(keys, 'dom'), progression([])]).toStrictEqual([
+      '| C | A- | F# | Gb | Eb- | D#- | Cb |',
+      '| C^7 | A-7 | F#^7 | Gb^7 | Eb-7 | D#-7 | Cb^7 |',
+      '| G7 | E7 | C#7 | Db7 | Bb7 | A#7 | Gb7 |',
+      '',
+    ])
+  })
+
+  test('qual shows only under kRm, id by default; a key list backs with triads', () => {
+    let line = rotateInterpolableLine(card(`'kMin'`), 'back')
+    const seen: string[] = []
+    for (let j = 0; j < 4; j++) {
+      const f = fields(line)
+      seen.push(`${f.k[0]}:${f.qual.join(' ')}:${f.chords[0] === progression(f.keys, 'id')}`)
+      line = rotateInterpolableLine(line, 'k')
+    }
+    expect(seen).toStrictEqual(['kMin::true', 'kMaj::true', 'kMinmaj::true', 'kRm:id add7 dom:true'])
   })
 
   test('noBack by default leaves chords empty, so no chart; back charts the keys as they stand', () => {
@@ -89,13 +106,14 @@ describe('keyChoice', () => {
 
   test('under back, ⏩ leaves the chords; a click that redraws the keys redraws them too', () => {
     for (let i = 0; i < 20; i++) {
-      let line = rotateInterpolableLine(card(`'kMin'`), 'back')
+      let line = rotateInterpolableLine(card(`'kRm'`), 'back')
       const chords = fields(line).chords
       line = rotateInterpolableLine(rotateInterpolableLine(line), 'keys')
       expect(fields(line).chords).toStrictEqual(chords)
-      for (const tag of ['k', 'k', 'k', 'size', 'seed', 'eqOrder', 'eq', 'mode', 'dir', 'k']) {
+      for (const tag of ['k', 'qual', 'k', 'k', 'size', 'qual', 'seed', 'eqOrder', 'eq', 'mode', 'dir', 'qual', 'k']) {
         line = rotateInterpolableLine(line, tag)
-        expect([fields(line).back[0], fields(line).chords]).toStrictEqual(['back', [progression(fields(line).keys)]])
+        const f = fields(line)
+        expect([f.back[0], f.qual.length > 0, f.chords]).toStrictEqual(['back', f.k[0] === 'kRm', [progression(f.keys, f.qual[0])]])
       }
     }
   })
