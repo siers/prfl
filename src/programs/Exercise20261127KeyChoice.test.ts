@@ -79,15 +79,15 @@ describe('keyChoice', () => {
     ])
   })
 
-  test('qual shows only under kRm, id by default; a key list backs with triads', () => {
+  test('qual shows under every choice, id by default, and keeps its choice across k clicks', () => {
     let line = rotateInterpolableLine(card(`'kMin'`), 'back')
     const seen: string[] = []
     for (let j = 0; j < 4; j++) {
       const f = fields(line)
-      seen.push(`${f.k[0]}:${f.qual.join(' ')}:${f.chords[0] === progression(f.keys, 'id')}`)
-      line = rotateInterpolableLine(line, 'k')
+      seen.push(`${f.k[0]}:${f.qual.join(' ')}:${f.chords[0] === progression(f.keys, f.qual[0])}`)
+      line = rotateInterpolableLine(line, j === 1 ? 'qual' : 'k')
     }
-    expect(seen).toStrictEqual(['kMin::true', 'kMaj::true', 'kMinmaj::true', 'kRm:id add7 dom:true'])
+    expect(seen).toStrictEqual(['kMin:id add7 dom:true', 'kMaj:id add7 dom:true', 'kMaj:add7 dom id:true', 'kMinmaj:add7 dom id:true'])
   })
 
   test('noBack by default leaves chords empty, so no chart; back charts the keys as they stand', () => {
@@ -113,7 +113,7 @@ describe('keyChoice', () => {
       for (const tag of ['k', 'qual', 'k', 'k', 'size', 'qual', 'seed', 'eqOrder', 'eq', 'mode', 'dir', 'qual', 'k']) {
         line = rotateInterpolableLine(line, tag)
         const f = fields(line)
-        expect([f.back[0], f.qual.length > 0, f.chords]).toStrictEqual(['back', f.k[0] === 'kRm', [progression(f.keys, f.qual[0])]])
+        expect([f.back[0], f.qual.length, f.chords]).toStrictEqual(['back', 3, [progression(f.keys, f.qual[0])]])
       }
     }
   })

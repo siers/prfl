@@ -442,10 +442,10 @@ describe('Randomize — buttons tag', () => {
 })
 
 describe('Randomize — keyChoice', () => {
-  test('a key list renders only the choice, back and the keys; the empty and hidden tags render nothing', () => {
+  test('a key list renders only the choice, back, qual and the keys; the empty and hidden tags render nothing', () => {
     const { container } = setupExecuting("-=-\nKeys [keyChoice('kMaj')]\nnext")
     // the 15 major keys, each once (show-16 doesn't repeat them), then the buttons
-    expect(currentItemText(container)).toMatch(/^Keys \[kMaj\] \[noBack\] {12}\[([A-G][b#]? ){14}[A-G][b#]?\]🔄⏩⛓️🧬$/)
+    expect(currentItemText(container)).toMatch(/^Keys \[kMaj\] \[noBack\] \[id\] {11}\[([A-G][b#]? ){14}[A-G][b#]?\]🔄⏩⛓️🧬$/)
   })
 })
 

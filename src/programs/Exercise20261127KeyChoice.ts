@@ -15,10 +15,9 @@ import { allKeys, allKeysMin, allKeysMinMaj, arrayRotate, s } from './RandomizeL
 // `back` is noBack or back, clicked between. Under back the hidden `chords`
 // tag holds the keys as a progression, a bar of each key's chord from the current
 // key round, which brings up the chord chart and its backing track; under noBack
-// it is empty and there is no chart. `qual`, under kRm only, says which chord
-// (a key list leaves it empty and takes id): id (the default),
-// the tonic triad (C, A-); add7, with the seventh the key has (C^7, A-7); dom, the
-// key's V7 (G7, E7). ⏩ leaves `chords` alone, so
+// it is empty and there is no chart. `qual` says which chord, under every choice,
+// kept across `k` clicks: id (the default), the tonic triad (C, A-); add7, with the
+// seventh the key has (C^7, A-7); dom, the key's V7 (G7, E7). ⏩ leaves `chords` alone, so
 // the backing plays on: it is rebuilt only when a click redraws the keys.
 // `Keys: #buttons #br [keyChoice('kRm')]`
 
@@ -52,8 +51,7 @@ export function tags(fields: Fields, rotating: boolean, choice: string = 'kMaj')
   const k = rotating && fields.k?.length ? fields.k : arrayRotate([...choices], Math.max(0, choices.indexOf(choice)))
   const back = rotating && fields.back?.length ? fields.back : s(`noBack back`)
   const rm = RootMotions.tags(fields, rotating && k[0] === 'kRm')
-  // only kRm offers it, so a key list leaves it empty and backs with triads
-  const qual = k[0] !== 'kRm' ? [] : rotating && fields.qual?.length ? fields.qual : quals
+  const qual = rotating && fields.qual?.length ? fields.qual : quals
   const list = keyLists[k[0]]
   // the list as it stands while `k` does, so a `back` click charts the keys shown
   const listKeys = !list ? [] : rotating && _.isEqual(_.sortBy(fields.keys || []), _.sortBy(list())) ? fields.keys : list()
@@ -63,7 +61,7 @@ export function tags(fields: Fields, rotating: boolean, choice: string = 'kMaj')
     { tag: 'k', tags: ['stable', 'nonrotated', 'show-1', 'inline'], contents: k },
     { tag: 'back', tags: ['stable', 'nonrotated', 'show-1', 'inline'], contents: back },
     { tag: 'qual', tags: ['stable', 'nonrotated', 'show-1', 'inline', 'deps-k'], contents: qual },
-    { tag: 'chords', tags: ['stable', 'nonrotated', 'hide', ...chordsDeps], contents: [back[0] === 'back' ? progression(keys, qual[0] ?? 'id') : ''] },
+    { tag: 'chords', tags: ['stable', 'nonrotated', 'hide', ...chordsDeps], contents: [back[0] === 'back' ? progression(keys, qual[0]) : ''] },
     ...rm.map(g => ({ ...g, tags: [...(g.tags || []), 'deps-k'], contents: contents(g) })),
   ]
 }
