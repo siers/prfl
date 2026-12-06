@@ -464,10 +464,11 @@ function Randomize(controls: any): JSX.Element {
     }
 
     return <div className="w-full pb-2 text-center font-mono">
-      <div className="flex flex-row justify-center pt-2">
-        <div className="px-4 w-[7em] text-[#888]" {...globalTimerWipe} ref={totalTimerRef}></div>
-        <div className="px-2 w-[7em] text-center" {...timerWipe} onMouseDown={_ => { timerLock = Math.random() }} onMouseUp={localTimerMouseUp} ref={localTimerRef}></div>
-        <div className="px-4 w-[7em] text-[#888] text-right">{itemCounter}</div>
+      {/* At most 21em wide; narrower, the outer two sit as close to the edges as the toolbar's icons. */}
+      <div className="grid grid-cols-[1fr_7em_1fr] max-w-[calc(21em+20px)] mx-auto px-[10px] pt-2">
+        <div className="text-left text-[#888]" {...globalTimerWipe} ref={totalTimerRef}></div>
+        <div className="text-center" {...timerWipe} onMouseDown={_ => { timerLock = Math.random() }} onMouseUp={localTimerMouseUp} ref={localTimerRef}></div>
+        <div className="text-right text-[#888]">{itemCounter}</div>
       </div>
 
       {/* streamlined away */}
