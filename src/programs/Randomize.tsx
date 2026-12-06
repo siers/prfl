@@ -32,7 +32,7 @@ import { deviceReplica, tick } from './Clock.ts'
 import { useSync } from './RandomizeSync.ts'
 
 // appended to the current card, on a line of its own
-const APPEND_ROOT_MOTIONS = '#br [rootMotions()]'
+const APPEND_KEY_CHOICE = '#br [keyChoice()]'
 
 function Randomize(controls: any): JSX.Element {
   const { setState, advanceRef } = controls
@@ -279,7 +279,7 @@ function Randomize(controls: any): JSX.Element {
     return <>
       <div className={`sidebar ${switcherOpen ? 'sidebar-open' : ''}`}>
         <div className="sidebar-item select-none" title="pick a session" onClick={_ => { openPicker(); setSwitcherOpen(false) }}>🗂️ sessions</div>
-        <div className="sidebar-item select-none" title="add root motions to the current card" onClick={_ => { appendToCurrent(APPEND_ROOT_MOTIONS); setSwitcherOpen(false) }}>🔁 root motions</div>
+        <div className="sidebar-item select-none" title="add a key choice to the current card" onClick={_ => { appendToCurrent(APPEND_KEY_CHOICE); setSwitcherOpen(false) }}>🔁 key choice</div>
         <div className="sidebar-item select-none" title="copy the stored state, as localStorage holds it" onClick={_ => { copyState(); setSwitcherOpen(false) }}>📋 copy state</div>
         <div className="sidebar-version select-none" title="build version">{__BUILD_HASH__}</div>
       </div>
