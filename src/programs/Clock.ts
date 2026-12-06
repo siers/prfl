@@ -28,10 +28,16 @@ export function deviceReplica(): string {
   try {
     const stored = localStorage.getItem('replica')
     if (stored) return stored
-    const made = crypto.randomUUID().slice(0, 8)
+    const made = newReplica()
     localStorage.setItem('replica', made)
     return made
   } catch {
-    return sessionReplica ??= crypto.randomUUID().slice(0, 8)
+    return sessionReplica ??= newReplica()
   }
+}
+
+// Eight hex digits. Not `crypto.randomUUID`: that exists only in secure
+// contexts, so a dev build opened over the local network has none.
+export function newReplica(): string {
+  return Array.from(crypto.getRandomValues(new Uint8Array(4)), b => b.toString(16).padStart(2, '0')).join('')
 }
