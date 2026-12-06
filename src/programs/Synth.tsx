@@ -8,6 +8,11 @@ const metroWav = 'metro.wav'
 
 new Audio(metroWav)
 
+// A larger audio buffer than the default 'interactive' one: a phone can't always render
+// the backing in time with the small one, and every buffer it misses is a hard click.
+// Set before any node exists; skipped where there is no Web Audio (tests).
+if (typeof AudioContext !== 'undefined') Tone.setContext(new Tone.Context({ latencyHint: 'playback' }))
+
 export function unlockAudio() {
   Tone.start().catch(e => console.error(e))
 }
