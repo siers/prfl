@@ -193,7 +193,7 @@ export function DrivePicker({ onLoad, onAutoLoad, onImages }: Props): JSX.Elemen
 
   return (
     <span className="relative inline-block">
-      <a className="pr-3 select-none" title="load from Google Drive" onClick={toggle}>📁</a>
+      <a className="pr-[0.6075rem] select-none" title="load from Google Drive" onClick={toggle}>📁</a>
       {open && (
         <div className="absolute left-0 top-6 z-10 w-72 max-h-80 overflow-auto rounded border bg-white p-2 text-sm shadow-lg">
           {status.kind === 'listing' && <div className="p-1 text-gray-500">listing…</div>}

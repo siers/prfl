@@ -222,17 +222,17 @@ function Randomize(controls: any): JSX.Element {
 
   function planningControlButtons(): JSX.Element {
     return <>
-      { /* <a className="pr-3 select-none" style={state?.nextMemory ? {} : { opacity: '50%' }} onClick={() => recalc({ save: true })}>💾</a> */}
-      <a className="pr-3 select-none" onClick={() => recalc({ eval: true, })}>🔄</a>
-      <a className="pr-3 select-none" title={state?.driveFile ? `reload ${state.driveFile.name}, keeping progress` : 'reload items, keeping progress'} onClick={() => refreshItems()}>♻️</a>
-      <a className="pr-3 select-none" onClick={() => confirm('delete?') && (recalc({ eval: true, contents: '', execute: false }), setState((s: RState | undefined) => s && { ...s, driveFile: undefined }))}>❌{/* right now this breaks history of textarea */}</a>
+      { /* <a className="pr-[0.6075rem] select-none" style={state?.nextMemory ? {} : { opacity: '50%' }} onClick={() => recalc({ save: true })}>💾</a> */}
+      <a className="pr-[0.6075rem] select-none" onClick={() => recalc({ eval: true, })}>🔄</a>
+      <a className="pr-[0.6075rem] select-none" title={state?.driveFile ? `reload ${state.driveFile.name}, keeping progress` : 'reload items, keeping progress'} onClick={() => refreshItems()}>♻️</a>
+      <a className="pr-[0.6075rem] select-none" onClick={() => confirm('delete?') && (recalc({ eval: true, contents: '', execute: false }), setState((s: RState | undefined) => s && { ...s, driveFile: undefined }))}>❌{/* right now this breaks history of textarea */}</a>
       <DrivePicker
         onLoad={(text, file) => loadFromDrive(text, file)}
         onAutoLoad={(text, file) => loadFromDrive(text, file, true)}
         onImages={images => setState((s: RState | undefined) => s && { ...s, images })}
       />
 
-      <span className="pr-3">
+      <span className="pr-[0.6075rem]">
         {items.length ? <>{items.length} items</> : <></>}
       </span>
     </>
@@ -241,15 +241,15 @@ function Randomize(controls: any): JSX.Element {
   function executionControlButtons(): JSX.Element {
     const nested = (state?.session?.cursorStack?.length || 0) > 0
     return <>
-      <a className="pr-3 select-none" style={{ opacity: hideDone ? '0.5' : '1' }} onClick={() => recalc({ hideDone: !hideDone, })}>👁️</a>
-      <a className="pr-3 metro-button select-none" onClick={_ => metroState({ opened: !metro.opened })}>🥁</a>
-      {nested && <a className="pr-3 select-none" title="leave deck, go back" onClick={_ => popOut()}>🔙</a>}
+      <a className="pr-[0.6075rem] select-none" style={{ opacity: hideDone ? '0.5' : '1' }} onClick={() => recalc({ hideDone: !hideDone, })}>👁️</a>
+      <a className="pr-[0.6075rem] metro-button select-none" onClick={_ => metroState({ opened: !metro.opened })}>🥁</a>
+      {nested && <a className="pr-[0.6075rem] select-none" title="leave deck, go back" onClick={_ => popOut()}>🔙</a>}
     </>
   }
 
   // Centred in the control row, between the left buttons and an empty right side.
   function executionCenterButtons(): JSX.Element {
-    return <div className="flex gap-3">
+    return <div className="flex gap-[0.6075rem]">
       <a className="select-none" title="only the current item, more room for the panels" style={{ opacity: currentOnly ? '1' : '0.5' }} onClick={() => setCurrentOnly(c => !c)}>🎯</a>
       <a onClick={event => advanceRef.current('prev', event)}>⬅️</a>
       <a onClick={event => advanceRef.current('next', event)}>➡️</a>
@@ -266,9 +266,17 @@ function Randomize(controls: any): JSX.Element {
   // Program switcher, ported from the old App sidebar. Its toggle and panel are
   // position:fixed, so it renders at the top of the element. The panel hosts the
   // one-off commands.
+  // The sidebar's toggle, at the toolbar's right end; it stays above the open sidebar
+  // so it closes it too.
+  function sidebarToggle(): JSX.Element {
+    const bars = <svg viewBox="0 0 16 16" width="1em" height="1em" aria-hidden="true">
+      <path d={switcherOpen ? 'M3 3l10 10M13 3L3 13' : 'M2 3h12M2 8h12M2 13h12'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+    return <a className="sidebar-toggle select-none justify-self-end" title="switch program" onClick={_ => setSwitcherOpen(o => !o)}>{bars}</a>
+  }
+
   function programSwitcher(): JSX.Element {
     return <>
-      <a className="sidebar-toggle select-none" title="switch program" onClick={_ => setSwitcherOpen(o => !o)}>{switcherOpen ? '✕' : '☰'}</a>
       <div className={`sidebar ${switcherOpen ? 'sidebar-open' : ''}`}>
         <div className="sidebar-item select-none" title="pick a session" onClick={_ => { openPicker(); setSwitcherOpen(false) }}>🗂️ sessions</div>
         <div className="sidebar-item select-none" title="add root motions to the current card" onClick={_ => { appendToCurrent(APPEND_ROOT_MOTIONS); setSwitcherOpen(false) }}>🔁 root motions</div>
@@ -623,13 +631,14 @@ function Randomize(controls: any): JSX.Element {
     return <>
       {inExecution && programSwitcher()}
 
-      <div className={`w-full ${inExecution ? 'grid grid-cols-[1fr_auto_1fr]' : ''}`} style={{ padding: "10px 10px 0 10px" }}>
+      <div className={`toolbar w-full ${inExecution ? 'grid grid-cols-[1fr_auto_1fr]' : ''}`} style={{ padding: "10px 10px 0 10px" }}>
         <div>
-          <a className="pr-3 select-none" onClick={() => { unlockAudio(); recalc({ execute: !inExecution }); !inExecution && modifyTimer('start') }}>{state?.execute ? '↩️' : '▶️'}</a>
+          <a className="pr-[0.6075rem] select-none" onClick={() => { unlockAudio(); recalc({ execute: !inExecution }); !inExecution && modifyTimer('start') }}>{state?.execute ? '↩️' : '▶️'}</a>
           {inPlanning && planningControlButtons()}
           {inExecution && executionControlButtons()}
         </div>
         {inExecution && executionCenterButtons()}
+        {inExecution && sidebarToggle()}
       </div>
 
       {inPlanning && editor()}

@@ -9,10 +9,11 @@ a { color: #4796e6; }
 
 /* sidebar */
 
+.toolbar { font-size: 0.9em; }
 .sidebar-toggle {
-  position: fixed; top: 0; right: 0; z-index: 11;
-  color: black;
-  font-size: 1.4em; background: none; border: none; cursor: pointer; padding: 0.2em 0.6em;
+  position: relative; z-index: 11;
+  display: inline-flex; align-items: center;
+  color: black; cursor: pointer;
 }
 .sidebar {
   position: fixed; right: 0; top: 0; height: 100dvh; width: 200px;
