@@ -7,9 +7,9 @@ import { UserItem, findBans } from './RandomizeTypes.js'
 import { quotaSummary } from './RandomizeQuota.ts'
 import { Timer, padRight, timerLength, hm_ms, ms } from './Timers.ts'
 
-import { clamp, parseInt } from 'lodash'
+import { parseInt } from 'lodash'
 import { DeckCursor, Decks, DEFAULT_DECK, deckItems, deckGet } from './Decks.ts'
-import { Synth, unlockAudio } from './Synth.tsx'
+import { Synth, breakProgress, unlockAudio } from './Synth.tsx'
 import { ChordChart } from './ChordChart.tsx'
 import type { ChordAt } from '../lib/Backing.ts'
 import SheetOSMD from './SheetOSMD.tsx'
@@ -49,6 +49,9 @@ function Randomize(controls: any): JSX.Element {
   // review table beside the items.
   const [menuOpen, setMenuOpen] = useState(false)
   const [tableOpen, setTableOpen] = useState(false)
+  // When the running microbreak began, null outside one.
+  const [breakStart, setBreakStart] = useState<number | null>(null)
+  const breakKey = useRef(0)
 
   const state: RState = controls.state || defaultState // this is no longer possibly any, so there are a lot of question marks still scattered around
   const stateVersion = state && state.version || 0
@@ -328,31 +331,22 @@ function Randomize(controls: any): JSX.Element {
     hold: () => setMenuOpen(true),
   }
 
+  // Starts a microbreak: the Synth silences the click from `breakStart`, this
+  // only fades 🅱️ back in alongside. A new break supersedes a running one.
   function microBreakTransparencyControl(e: React.MouseEvent<HTMLAnchorElement>) {
-    const breakMin = 10000
-    const breakMax = 15000
-
     const elem = e.currentTarget
-    const animKey = `${parseInt(elem.dataset.animationKey || '0') + 1}`
-    elem.dataset.animationKey = animKey
-    const timeout = 50
+    const key = ++breakKey.current
+    const start = Date.now()
+    setBreakStart(start)
 
-    const nextFrame = (key: string, start: number) => {
-      const now = Date.now()
-      const progress = clamp((now - start - breakMin) / (breakMax - breakMin), 0, 1)
-      const opacity = Math.pow(progress, 1.6) // ease-in
-
-      if (!(elem.dataset.animationKey == key && opacity < 1)) return metroState({ volume: 0 })
-
-      elem.style.opacity = `${Math.round(opacity * 100)}%`
-
-      // const cutoff = breakMin / breakMax
-      const volume = -100 * (1 - progress)
-      metroState({ volume: volume })
-
-      setTimeout(() => nextFrame(key, start), timeout)
+    const frame = () => {
+      if (breakKey.current !== key) return
+      const progress = breakProgress(start, Date.now())
+      if (progress >= 1) { elem.style.opacity = ''; setBreakStart(null); return }
+      elem.style.opacity = `${Math.round(Math.pow(progress, 1.6) * 100)}%` // ease-in
+      setTimeout(frame, 50)
     }
-    setTimeout(() => nextFrame(animKey, Date.now()), timeout)
+    frame()
   }
 
   function metroState(diff: Metro) {
@@ -676,7 +670,7 @@ function Randomize(controls: any): JSX.Element {
     <>
       {inExecution && sheetFocus ? slimUI() : fullUI()}
       {menuOpen && <CardMenu onReviews={() => { setTableOpen(true); setMenuOpen(false) }} onUndone={() => { itemUndone(); setMenuOpen(false) }} onCommitTime={() => { commitTime(); setMenuOpen(false) }} onClose={() => setMenuOpen(false)} />}
-      {audible && <Synth bpm={metroBpm} volume={metro.volume || 0} tones={metroTones} chords={backingChords} onChord={setChordAt} accents={metroAccents} click={metroPower} onClick={driven && metroPower ? metroClick : undefined} />}
+      {audible && <Synth bpm={metroBpm} breakStart={breakStart} tones={metroTones} chords={backingChords} onChord={setChordAt} accents={metroAccents} click={metroPower} onClick={driven && metroPower ? metroClick : undefined} />}
     </>
   )
 }

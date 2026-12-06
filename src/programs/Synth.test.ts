@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { toneEvents } from './Synth.tsx'
+import { breakVolume, toneEvents } from './Synth.tsx'
 import { parseSheet } from '../lib/SheetNotation.ts'
 
 const notes = (src: string) => parseSheet(src).measures.flat()
@@ -109,5 +109,13 @@ describe('toneEvents — slurs do not change the sound', () => {
 
     expect(slurred.map(e => e.duration)).toEqual([1, 1])
     expect(tied.map(e => e.duration)).toEqual([2])
+  })
+})
+
+describe('breakVolume — the click through a microbreak', () => {
+  test('silent for 10 s, back to full over the next 5 s, full without a break', () => {
+    const at = [0, 9999, 10000, 12500, 15000, 20000].map(ms => breakVolume(1000, 1000 + ms))
+    expect(at).toEqual([-100, -100, -100, -50, -0, -0])
+    expect(breakVolume(null, 1000)).toBe(-0)
   })
 })

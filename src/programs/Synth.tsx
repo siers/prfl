@@ -12,6 +12,21 @@ export function unlockAudio() {
   Tone.start().catch(e => console.error(e))
 }
 
+// A microbreak silences the click for BREAK_SILENT ms, then fades it back in
+// over BREAK_FADE ms. Progress runs from 0 (silent) to 1 (back to full); no
+// break is 1.
+export const BREAK_SILENT = 10000
+export const BREAK_FADE = 5000
+
+export function breakProgress(start: number | null, now: number): number {
+  if (start === null) return 1
+  return Math.min(1, Math.max(0, (now - start - BREAK_SILENT) / BREAK_FADE))
+}
+
+export function breakVolume(start: number | null, now: number): number {
+  return -100 * (1 - breakProgress(start, now))
+}
+
 // A scheduled pitch: when to sound it and for how long, both in quarter notes,
 // so the Transport's bpm is the only thing that turns them into seconds. The
 // pitch is a note name, or a raw frequency for `<442hz>` tokens — Tone takes both.
@@ -62,6 +77,9 @@ export function toneEvents(notes: SheetNote[]): [ToneEvent[], number] {
 // `accents` multiply the click's volume beat by beat, cycling — a bar's worth of
 // strong and weak beats. Empty means every click at full volume.
 //
+// `breakStart` is when a microbreak began. Each click takes its volume from it
+// as it is scheduled, so the silence holds without any update reaching the player.
+//
 // `onClick` fires on every beat the Transport runs, so the beat can drive things
 // besides sound (the `next` tag counts its steps off it). It runs outside the
 // audio callback, via the draw queue, since it touches React state. The synth is
@@ -72,19 +90,18 @@ export function toneEvents(notes: SheetNote[]): [ToneEvent[], number] {
 // Every start counts a bar in first. `onChord` hears which chord is sounding — bar and index in the bar, the index -1 for
 // a bar of N.C. — as it starts, in step with the audio.
 export function Synth(
-  { bpm, volume = 0, tones = [], accents = [], click = true, onClick, chords = null, style = 'medium-swing', onChord }:
+  { bpm, breakStart = null, tones = [], accents = [], click = true, onClick, chords = null, style = 'medium-swing', onChord }:
     {
-      bpm: number; volume?: number; tones?: SheetNote[]; accents?: number[]; click?: boolean; onClick?: () => void;
+      bpm: number; breakStart?: number | null; tones?: SheetNote[]; accents?: number[]; click?: boolean; onClick?: () => void;
       chords?: Progression | null; style?: string; onChord?: (at: ChordAt) => void
     }
 ): JSX.Element {
   const bandRef = useRef<Band | null>(null)
-  // Read when a count-in starts, so a volume change doesn't restart the band.
-  const volumeRef = useRef(volume)
-  volumeRef.current = volume
+  // Read per click and when a count-in starts, so a break doesn't reschedule anything.
+  const breakStartRef = useRef(breakStart)
+  breakStartRef.current = breakStart
   const onChordRef = useRef(onChord)
   onChordRef.current = onChord
-  const playerRef = useRef<Tone.Player | null>(null)
   const synthRef = useRef<Tone.PolySynth | null>(null)
   // Read inside the scheduled callback, so muting the click doesn't reschedule it.
   const clickRef = useRef(click)
@@ -103,14 +120,12 @@ export function Synth(
 
   useEffect(() => {
     // The accent gain sits after the player, so it multiplies whatever volume
-    // the player is at — the break fade ramps `player.volume` independently.
+    // the player is at — the break sets `player.volume` independently.
     const accent = new Tone.Gain(1).toDestination()
     const player = new Tone.Player(metroWav).connect(accent)
-    player.volume.value = volume
-    playerRef.current = player
 
-    // The pitches live on their own output, so the click's volume ramps
-    // (used for the break fade) don't drag them along.
+    // The pitches live on their own output, so the break's silence and fade
+    // don't drag them along.
     const synth = new Tone.PolySynth(Tone.Synth).toDestination()
     synth.volume.value = -6
     synthRef.current = synth
@@ -119,6 +134,7 @@ export function Synth(
       const pattern = accentsRef.current
       const level = pattern.length > 0 ? pattern[beatRef.current++ % pattern.length] : 1
       accent.gain.setValueAtTime(level, time)
+      player.volume.setValueAtTime(breakVolume(breakStartRef.current, Date.now()), time)
       if (clickRef.current) player.start(time)
       // The click is silenceable, the beat is not: `onClick` counts beats even
       // when the click itself is muted.
@@ -132,7 +148,6 @@ export function Synth(
     } catch (e) { console.error(e) }
 
     return () => {
-      playerRef.current = null
       synthRef.current = null
       try { Tone.getTransport().stop() } catch (e) { console.error(e) }
       try { Tone.getTransport().cancel() } catch (e) { console.error(e) }
@@ -147,10 +162,6 @@ export function Synth(
   useEffect(() => {
     Tone.getTransport().bpm.value = bpm
   }, [bpm])
-
-  useEffect(() => {
-    if (playerRef.current) playerRef.current.volume.value = volume
-  }, [volume])
 
   // A second track on the same clock: the click keeps its own scheduleRepeat,
   // this Part loops the tone sequence over the notation's own total length.
@@ -223,7 +234,7 @@ export function Synth(
     const transport = Tone.getTransport()
     const filter = new Tone.Filter({ frequency: 1200, type: 'lowpass', Q: 6 }).toDestination()
     const counter = new Tone.Player(metroWav).connect(filter)
-    counter.volume.value = volumeRef.current
+    counter.volume.value = breakVolume(breakStartRef.current, Date.now())
     const scheduled: number[] = []
     let cancelled = false
     Tone.loaded().then(() => {
