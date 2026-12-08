@@ -1,5 +1,23 @@
 # Prfl
 
+- § [Why](#why)
+- § [Difference to other schedulers](#difference-to-other-schedulers)
+- § [Workflows](#workflows)
+  - [Task parametrization without polluting the main list](#task-parametrization-without-polluting-the-main-list)
+  - [Putting memorization tasks at the beginning of practice](#putting-memorization-tasks-at-the-beginning-of-practice)
+  - [Lowering friction for activation through planning](#lowering-friction-for-activation-through-planning)
+  - [Shrinking parameter space by zipping](#shrinking-parameter-space-by-zipping-element-by-element-combination-of-lists)
+  - [Dividing tasks into N groups](#dividing-tasks-into-n-groups)
+  - [Quotas](#quotas)
+  - [Feedback cycle](#feedback-cycle)
+- § [Inspiration](#inspiration)
+- § [Screenshot](#screenshot)
+- § [Further LLM generated documentation](#further-llm-generated-documentation)
+- § [Demos](#demos)
+- § [License](#license)
+
+---
+
 A musical practice list generator with a timer and metronome built in.
 
 Live at [raitis.veinbahs.lv/perflab](https://raitis.veinbahs.lv/perflab?load=demo).
@@ -104,7 +122,7 @@ The list should match up with how well you're doing. Once you have gotten the ba
 
 ## Screenshot
 
-![](screenshot.png)
+<p align="center"><img src="screenshot.png" alt="Screenshot" width="600"></p>
 
 ## Further LLM generated documentation
 
