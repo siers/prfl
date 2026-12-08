@@ -720,6 +720,10 @@ export default Randomize
 // TODO: scheduling: give "gas" to tasks, so they get temporarily bumped (solved by "bury" button and dynamic scheduling by date)
 //        - reasoning: adding something into the plan once only is easier than moving and then cancelling it
 
+// TODO: sticky cards: jump to a card every five minnutes
+// TODO: morning review: make cards sticky for the next morning (new CRDTable field) (problem: subdeck review keys are)
+// TODO: sanity: a rendered list should have all fields renderable, all subdecks openable recursively (apart from parametrizations)
+
 // ---
 
 // TODO: paramtrz: subdecks: key prefixes should be shown in the ui
