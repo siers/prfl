@@ -100,6 +100,7 @@ S-Oc, S-Direction, S-Cues, S-StringB*, S-ChromArp
 # S-CuePositions: all chromatic mediants
 S-DimDbl: [keyz] [zipLongestShuf(ss(`3rd:13 3rd:24 6th:12 6th:23 6th:34`), `:`, ss(`GD DA AE`))]:show-3
 S-ChromaticSlide: [ExChromaticSlide.slides(shuffleX(`GDAE`, 4))]:show-4
+Problem-SecondPositionAllKeys: [keyChoice()]
 -=- ViolinArps
 # A-Dims: changing keys, same dims, seed card
 A-3oc: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia,', inventories: invs })]
@@ -196,6 +197,7 @@ BowingCueLeonie11: stretch knuckles
 BowingCue12: observe direction of bow against violin movement [zipLongestShuf(ss(`n v`), ss(`up down left right`))]
 Problem-4stops: check function
 Problem-Bowing6plets: detache 6plets, while moving wrist(center) up/down
+BowingTheatrics1: [`https://photos.app.goo.gl/aoYdHLdcWkwJWpF27`]photos:link:covered
 -=- FrameExercises
 SemitoneFrame: [ss(`GDEA`)] +[ss(`1 2 3 4 5 6 7`)]sem [zip(ss(`lyd, maj, min, phyr, `),shuffle(perm('1234')).map(x=>x.join('')))] zip
 MarijasDubult: [ss(`3/7, 6/4, 86/42`)]
@@ -224,6 +226,8 @@ PiaArp: [keyz] [ss(`I, Im, VIb, VIm, IV, IVm, I7, VIb7, IV7, II7, Idim7`)]
 PiaNeighbors: [keyz] [ss(`III7, VIb, IIIm, IIIo, VI7, VI#m, IIb(/Vor/VI), IIIb, VIIb, VII, VIm, II7, Vm, IVo `)] stepwise, where possible
 PiaHoles: [keyz]:inline resolve: [ss(`up down`)]
 PiaCue1: staccato tapping for RH
+PiaRussian: [keyz] [`https://drive.google.com/file/d/1cpDHCdVtL8W19_Uoyj3r56Q-AANRbost/view`]drive:link:covered
+VL
 # Orchestra
 -=- JMB
 K621: [ss(`0 A B C D E F`)]
@@ -283,6 +287,10 @@ VL-HVL-Scale-Harm: [allKeys()]
 VL-I-VIIb: VIIb has 6b
 VL-ChromaticNeighboursDelta1: [keyChoice()]
 VL-MovingFourthVoicings: [zipLongest(allKeysMinMaj(), ss(`1234567`), ss(`↑↓`)).map(x=>x.join(` `))]:show-1
+VL-SubSub: VIb7 IIb7 [keyChoice()]
+VL-251-OSJ: iiadd4/5 V79b11s I675 [allKeys()] [`https://www.youtube.com/shorts/BN-SoqkQSDI`]instagram:link:covered:stable find inversion in doc
+VL-Problem-TwoFifths: [keyChoice()] minor second apart [`https://www.instagram.com/p/DfsUcBDtXrH/`]instagram:link:covered
+VL-AllFifthsChromatic: [zipLongestShuf(allKeys(), `:`, ss(`fifths fourths`), `:`, ss(`up down`))]
 -=- JazzSwing
 RH-jazz-swing-cue-attack: [ss(`”legato (no tartantella)”, “loose wrist”, “up accent”`)]
 RH-fast-swing: [metroS(150, 30)]metro:show-1:inline
@@ -345,28 +353,33 @@ Emotions: rejection/satisfaction 1234, 5432
 Physio-ThrowRightArm: [zipLongest(ss(`H0 H45 H90`), `:`, ss(`V0 V45 V90 V135 V180`)).map(x=>x.join(``)).concat(s(`|`))]:show-1
 Relax-BendDown: massage arms, feel the weight of the head
 # Focus
+-=- SophieBatch
+ProblemViolinAccompMinorBlues
+SB-Misty
+SB-PecheALaMouche
+SB-IfIHadYou
+SB-JustOneOfThoseThings
+SB-HowInsensitive
+SB-HowHighTheMoon
 -=- focus0
 AmyBeach1, GluckBar1, Bach1, Kayser1, FSRS-Test20261019
 Problem-AllOpen: [zipLongestShuf(shuffle(allKeysMinMaj()), `:`, ss(`5, 6, 64`))]:show-4
-Problem-SecondPositionAllKeys: [(allKeysMinMaj())] dim chords, half eqs
-Problem-AllFifthsChromatic: [zipLongestShuf(allKeys(), `:`, ss(`fifths fourths`), `:`, ss(`up down`))]
-Problem-TriadWaves: [zipLongestShuf(allKeys(), ss(`open closed`))]
+Problem-SecondPDimResolutions: [keyChoice()]
+Problem-ReverseDegreeSearch2ndPos: [keyChoice()] [ss(`1b 1 2b 2 3b 3 4 4# 5 6b 6 7b 7`)]
+Problem-TriadWaves: [zipLongestShuf(allKeys(), allKeys(), ss(`open closed`))]
 Problem-MixTonInterval: for [allKeys()]:show-1:inline [s(`↑↓, no dir`)]dir:show-1:inline:nonrotated #br name interval against [fields.dir.at(0) == `↑↓` ? zipLongest(allKeys(), ss(`↑↓`)) : allKeys()]:stable:computed:maxlen-200
 Problem-Enclosures: how to program
-VL-251-OSJ: iiadd4/5 V79b11s I675 [allKeys()] [`https://www.youtube.com/shorts/BN-SoqkQSDI`]instagram:link:covered:stable
-VL-Problem-TwoFifths: [keyChoice()] minor second apart [`https://www.instagram.com/p/DfsUcBDtXrH/`]instagram:link:covered
 # RootMotions: #buttons #br [rootMotions()]
-BowingTheatrics1: [`https://photos.app.goo.gl/aoYdHLdcWkwJWpF27`]photos:link:covered
 # PositionSearch
-ProblemViolinAccompMinorBlues
+SophieBatch
 Licks
-VL
 -=- focus1
 AmyBeach
 BachSonateAllegro
 WhistlerDoubleStops
+Kayser
 -=- focus2
-GluckMelodie, Kayser
+Kayser
 JMB, TRN
 # Maple, 
 Voice: find one with easiest accomp
