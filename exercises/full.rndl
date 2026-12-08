@@ -259,6 +259,8 @@ Lick-AntoniKuzakMinorShred: [keyChoice('kMin')] [`https://www.instagram.com/reel
 Lick-UN-fX1X: [keyChoice()] [`https://www.instagram.com/reels/DfX1X-kNMDf/`]instagram:link:covered:stable
 Lick-AlteredArps: [ss(`5b 6b`)]
 Lick-Whole-Chromatic2Enclosure: [keyChoice()]
+Lick-20261208-PassingToneLick: [keyChoice()] [`https://drive.google.com/file/d/1YcCC5R6EBv3cwhbvzsJsyPqHIgSCXDXl/view`]drive:link:covered
+Lick-20261208-GillespieBluesLick: [keyChoice()] [`https://drive.google.com/file/d/1TuKdYecCw55oDYfYyYEHgdBGUxL_OMmc/view`]drive:link:covered
 -=- VL-Drop2
 VL-Drop2-Bass: [ss(`52 25 22 55`)] [ss(`5 +c -c`)]
 VL-Drop2-Treble: [ss(`52 25 22 55`)]
