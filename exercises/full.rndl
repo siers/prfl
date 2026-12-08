@@ -154,7 +154,7 @@ Parts-Memorized: [ss(`P1 PDev PAnim PTranq PDim PCadenza PSul PDolc PPass PF1 PF
 Parts-Fucked: [ss(`P1 PDev PAnim PTranq PDim PCadenza PSul PDolc PPass PF1 PF2`)]
 ::Flesch: [keyz] [ss(`1234`)]
 ::Kayser: Nr3
-::FalseTuning: [zipT(s(`GDAE`), `::::`, pick(s(`0 0 0 0,  -2 0 2 4, -3 0 3 6, -4 0 4 8, -5 0 5 10`).map(t => maybeReverse(maybePolarizeL(s(t))).map(x=>''+x)).concat(\[1, 2\].map(c => \[0, 1, 2, 3\].map(i => ((i - c) * (1200 * Math.log2(3 / 2) - 700)).toFixed(1))))))]
+::FalseTuning: [zipT(s(`GDAE`), `::::`, pick(s(`0 0 0 0,  -2 0 2 4, -3 0 3 6, -4 0 4 8, -5 0 5 10`).map(t => maybeReverse(maybePolarizeL(s(t))).map(x=>''+x)).concat(\[1, 2\].map(c => \[0, 1, 2, 3\].map(i => ((i - c) * (1200 * Math.log2(3 / 2) - 700)).toFixed(1))))))] [\[`notone`\].concat(`A D`.split(' ').filter(n => fields.tag1.some(x => x.split(':').at(0) == n && Number(x.split(':').at(1)) == 0)))]tone:covered:nonrotated [fields.tone.at(0) == `notone` ? `` : ({A: `a1`, D: `d1`})\[fields.tone.at(0)\]]tones:computed:hide:deps-tone
 -=- PianoBatch202612
 ProkofievOp65: Music for children, Morning
 BartokForChildren3: 1st volume, hungarian folk tunes
