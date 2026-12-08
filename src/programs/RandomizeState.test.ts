@@ -123,16 +123,15 @@ describe('reduceRecalc — item actions', () => {
     expect(resolveDecks(s)[DEFAULT_DECK]?.find(i => i.contents == 'b')?.dropped).toBe(1)
   })
 
-  test('a second drop sends the item below every task still waiting its first turn', () => {
-    let s = stateOf(['a', 'b', 'c', 'd', 'e', 'f'])
-    // four burys: a, b, c, d each get dropped once and rotate to the front again.
-    for (let n = 0; n < 4; n++) s = reduceRecalc(s, { item: { bury: true } }, deps())
-    expect(labels(s)).toStrictEqual(['a', 'b', 'c', 'd', 'e', 'f'])
-
-    // 'a' is now on its second drop, and 'e'/'f' have never been dropped — so 'a'
-    // goes to the bottom of the queue rather than three slots down.
+  test('a second drop sends the item four down, not to the bottom of the list', () => {
+    let s = stateOf(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'])
     s = reduceRecalc(s, { item: { bury: true } }, deps())
-    expect(labels(s)).toStrictEqual(['b', 'c', 'd', 'e', 'f', 'a'])
+    expect(labels(s)).toStrictEqual(['b', 'c', 'd', 'a', 'e', 'f', 'g', 'h', 'i', 'j'])
+
+    // 'a' is on its second drop, so it goes 3 + 1 down, even with fresher items below it.
+    s = reduceRecalc(s, { advance: ['set', 3] }, deps())
+    s = reduceRecalc(s, { item: { bury: true } }, deps())
+    expect(labels(s)).toStrictEqual(['b', 'c', 'd', 'e', 'f', 'g', 'h', 'a', 'i', 'j'])
     expect(resolveDecks(s)[DEFAULT_DECK]?.find(i => i.contents == 'a')?.dropped).toBe(2)
   })
 

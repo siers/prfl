@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import { Direction } from './LinearSeek.ts'
 import {
   dropThree,
+  dropThreePlus,
   bottomOfQueue,
   freshState,
   seek,
@@ -153,6 +154,11 @@ const dropped = (state: ListState<Word>, counts: Record<string, number>): ListSt
 })
 const buryWith = (state: ListState<Word>, count: number, excludeForBury: Exclude<Word> = exclude) =>
   dropThree(state, excludeForBury, exclude, bottomOfQueue(state, count, droppedOf, exclude))
+
+test('dropThreePlus drops past 3 + plus visible items', () => {
+  const s = freshState(words('a b c d e f g'))
+  expect(labels(dropThreePlus(s, 2, exclude))).toStrictEqual(['b', 'c', 'd', 'e', 'f', 'a', 'g'])
+})
 
 test('bottomOfQueue is 0 on a first drop, so nothing competes yet', () => {
   const s = dropped(freshState(words('a b c d e')), { a: 1 })

@@ -13,7 +13,7 @@ import type { ImageEntry } from '../lib/PrflAssets.ts'
 import type { DriveFile } from '../lib/GoogleDrive.ts'
 import { clamp, sortBy, union } from 'lodash'
 import { Direction } from './LinearSeek.ts'
-import { ListState, dropThree, bottomOfQueue, toTop, toBottom, Exclude } from './GenericList.ts'
+import { ListState, dropThreePlus, toTop, toBottom, Exclude } from './GenericList.ts'
 import { Decks, DeckCursor, DEFAULT_DECK, decksOf, deckItems, deckGet, deckMapAt, deckSeek, deckSetCurrent } from './Decks.ts'
 import { SpawnMode, spawnChildren, spawnDeckName } from './RandomizeDecks.ts'
 import { NextAction, findNextSubstitution, parseNextSteps, renderNextSteps, stepNext } from './RandomizeNext.ts'
@@ -450,15 +450,15 @@ export function modifyItemState(
     } satisfies ItemRef
   })
 
-  const currentDroppedCount = (updatedItems[current] && updatedItems[current].dropped) || 0
-  // bury ("drop down three"), unreview ("to top") and last are GenericList reorders:
+  // A bury drops the item 3 visible items down, plus one more for each earlier
+  // drop — never straight to the bottom of the list.
+  const droppedBefore = (items[current] && items[current].dropped) || 0
+  // bury ("drop down 3 + dropped"), unreview ("to top") and last are GenericList reorders:
   // they move the item and resolve the cursor themselves, so recalc skips its
   // own seek for them (signalled by returning a non-null new current).
-  const excludeForBury: Exclude<ItemRef> = it => exclude(it) || ((it.dropped || 0) + 2 <= currentDroppedCount)
   const list: ListState<ItemRef> = { items: updatedItems, current }
-  const queueBottom = bottomOfQueue(list, currentDroppedCount, it => it.dropped || 0, exclude)
   const reordered: ListState<ItemRef> | null =
-    controls.bury === true ? dropThree(list, excludeForBury, exclude, queueBottom)
+    controls.bury === true ? dropThreePlus(list, droppedBefore, exclude, exclude)
       : controls.unreview === true && !controls.inPlace ? toTop(list)
         : controls.last === true ? toBottom(list, exclude)
           : null

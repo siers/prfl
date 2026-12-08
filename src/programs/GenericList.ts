@@ -4,6 +4,7 @@ import { Direction, linearSeekFullNext, linearSeekPast } from './LinearSeek.ts'
 // A generic, framework-agnostic distillation of Randomize's todo-list model.
 // No review/flashcard/timer/metro components — only:
 //   * drop down three — "bury": move the current item past the next visible ones
+//     (dropThreePlus: past 3 + n of them)
 //   * to top          — "star": move the current item to the front
 //   * to bottom       — move the current item to the end, cursor to what followed it
 //   * seeking         — linearSeek-based cursor that skips excluded items
@@ -61,11 +62,16 @@ export function setCurrent<A>(state: ListState<A>, index: number, exclude: Exclu
 // push a repeatedly-dropped item below the items still trailing it, so it stops
 // competing with tasks that haven't had a turn.
 export function dropThree<A>(state: ListState<A>, excludeForBury: Exclude<A>, excludeForVisibility: Exclude<A> = excludeNever, atLeast: number = 0): ListState<A> {
+  return dropThreePlus(state, 0, excludeForBury, excludeForVisibility, atLeast)
+}
+
+// dropThree, `plus` visible items further down.
+export function dropThreePlus<A>(state: ListState<A>, plus: number, excludeForBury: Exclude<A>, excludeForVisibility: Exclude<A> = excludeNever, atLeast: number = 0): ListState<A> {
   if (state.items.length === 0) return state
 
   const ahead = linearSeekPast(state.items, state.current, Direction.Forward, excludeForBury, 1, 1)
-  const three = ahead[clampIndex(ahead, 2)]
-  const target = clampIndex(state.items, Math.max(three, atLeast))
+  const down = ahead[clampIndex(ahead, 2 + plus)]
+  const target = clampIndex(state.items, Math.max(down, atLeast))
   const items = arrayMove(state.items, state.current, target)
   const new_ = { ...state, items }
 
