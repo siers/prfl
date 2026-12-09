@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest'
-import { initSequences, evalContentsS, evalContents, evalContentsMem, evalBlockDeck, blockNames, rotateInterpolableLine, setSubstitutionHead, evalRenderLine, renderLineContentWithTags, extractTagFunctions } from './RandomizeLang.js'
+import { initSequences, evalContentsS, evalContents, evalContentsMem, evalBlockDeck, blockNames, rotateInterpolableLine, setSubstitutionHead, rerollSubstitution, evalRenderLine, renderLineContentWithTags, extractTagFunctions } from './RandomizeLang.js'
 import { isNonrotated, isFrozen, isComputed, isHidden, coverLabel, showCount } from './RandomizeLangTypes.js'
 import { fromCardsData } from './CardLattice.ts'
 
@@ -1245,6 +1245,36 @@ describe('computed deps', () => {
     const item = evalContents(src)[0]
 
     expect(setSubstitutionHead(item, 'a', 'C').contents).toBe("Line: [C B] [1 2] [CB12] [AB12]")
+  })
+})
+
+describe('rerollSubstitution', () => {
+  // Each run of `roll` gives the next number, so a re-roll is visible.
+  const roll = "String(globalThis.rolls = (globalThis.rolls ?? 0) + 1)"
+  const both = "fields.a.join('') + fields.b.join('')"
+
+  test('rolls only the held field and re-derives its dependents', () => {
+    globalThis.rolls = 0
+    const item = evalContents(`Line: [${roll}]a [${roll}]b [${both}]ab:computed:deps-a [${both}]ba:computed:deps-b`)[0]
+
+    expect(item.contents).toBe("Line: [1] [2] [12] [12]")
+    expect(rerollSubstitution(item, 'a').contents).toBe("Line: [3] [2] [32] [12]")
+  })
+
+  test('keeps a `freeze` field', () => {
+    globalThis.rolls = 0
+    const item = evalContents(`Line: [${roll}]a:freeze [${roll}]b`)[0]
+
+    expect(rerollSubstitution(item, 'a').contents).toBe("Line: [1] [2]")
+  })
+
+  test('re-runs a multi-tag source, taking only the held tag', () => {
+    globalThis.rolls = 0
+    const src = `({ x: fields.x ?? ${roll}, y: fields.y ?? ${roll} })`
+    const item = evalContents(`Line: [${src}]src`)[0]
+
+    expect(item.contents).toBe("Line: [1] [2]")
+    expect(rerollSubstitution(item, 'y').contents).toBe("Line: [1] [3]")
   })
 })
 

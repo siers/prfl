@@ -337,6 +337,7 @@ function Randomize(controls: any): JSX.Element {
     bury: itemBury,
     toLast: itemToLast,
     hold: () => setMenuOpen(true),
+    holdTag: tag => recalc({ item: { regenerate: 'field', regenerateKey: tag } }),
   }
 
   // Starts a microbreak: the Synth silences the click from `breakStart`, this

@@ -454,6 +454,13 @@ values, and only its `computed` tags take the output — so a source derives the
 from `fields` when `rotating`, and rolls everything fresh otherwise.
 `ExScales3oc.tags(fields, rotating)` is the worked example.
 
+Holding a field re-rolls that field alone: a plain `[]` runs its command
+again, against the other fields, and the line's dependents re-derive as on ⏩
+(`deps-` flags decide which). A generated tag re-runs its source as a rotation,
+with the held tag left out of `fields`, so the source keeps the tags it is
+handed and rolls the missing one; only that tag takes the output. A `freeze`
+field ignores the hold. A hold anywhere else on the card opens the menu.
+
 On 🔄 the source re-runs and still sees its previous tags in `fields`. A
 name it returns again takes the new values; a name it no longer returns is
 **kept**, not dropped; a new name is appended. A `freeze` source reuses its
@@ -486,7 +493,7 @@ back-compat alias for the same map.)
 
 | Flag | Effect |
 |---|---|
-| `freeze` | resolves first and is **not re-executed** on re-roll — the prior value is reused |
+| `freeze` | resolves first and is **not re-executed** on re-roll — the prior value is reused; holding the field does not re-roll it either |
 | `computed` | resolves last, sees every other field; on ⏩ it is **re-derived**, not rotated |
 | `nonrotated` | held still by ⏩ but re-rolled by 🔄; clicking its own tag still rotates it |
 | `deps-<tag>` | on a `computed` field: ⏩, tag clicks and edits re-derive it only when field `<tag>` changed or was itself re-derived; `deps-random` re-derives it every time, and with it every field that depends on it. With no `deps-` flags it re-derives every time. On a tag from a multi-tag source that is *not* `computed`, it makes the tag regenerate from the source — values and flags — when `<tag>` changed — `ExRootMotions` rebuilds its clickable `eq` when you click size — and otherwise rotate as usual |

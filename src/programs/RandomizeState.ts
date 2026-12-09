@@ -1,6 +1,6 @@
 // Pure state reducers for Randomize.
 
-import { appendInterpolations, blockDeckName, blockNames, evalBlockDeck, evalContentsMem, evalRenderLine, hashKey, interpolateSubtToStringPlain, rotateInterpolableLine, scheduleItems, setSubstitutionContents, setSubstitutionHead } from './RandomizeLang.js'
+import { appendInterpolations, blockDeckName, blockNames, evalBlockDeck, evalContentsMem, evalRenderLine, hashKey, interpolateSubtToStringPlain, rerollSubstitution, rotateInterpolableLine, scheduleItems, setSubstitutionContents, setSubstitutionHead } from './RandomizeLang.js'
 import { BlockHeaders, RenderLine, isSounded, makeEmptyMemory, orderField } from './RandomizeLangTypes.js'
 import { CardData, ItemRef, Lines, UserItem, cardChange, cardStamp, findCard, markStartsDone, resolveItem } from './RandomizeTypes.js'
 import { bannedAt, bpmAt, committedAt, fromCardsData, fsrsAt, reviewedAt, unacceptedAt, unreviewedAt } from './CardLattice.ts'
@@ -117,7 +117,9 @@ export type ItemActions = {
   reviewed?: boolean,
   done?: boolean,
   bury?: boolean,
-  regenerate?: 'new' | 'next',
+  // 'field' re-rolls the field named by regenerateKey; 'next' rotates it, or
+  // every field without one.
+  regenerate?: 'new' | 'next' | 'field',
   regenerateKey?: string,
   unreview?: boolean,
   inPlace?: boolean, // an unreview that leaves the item where it is, not to top
@@ -437,7 +439,8 @@ export function modifyItemState(
     !line?.source ? null
       : controls.regenerate === 'new' ? evalRenderLine(line, memoryFromString(m), { images })
         : controls.regenerate === 'next' ? rotateInterpolableLine(line, controls.regenerateKey, memoryFromString(m))
-          : null
+          : controls.regenerate === 'field' && controls.regenerateKey ? rerollSubstitution(line, controls.regenerateKey, memoryFromString(m))
+            : null
   const updatedLines: Lines = regenerated ? { ...lines, [items[current].key]: regenerated } : lines
 
   const updatedItems: ItemRef[] = items.map((item, index) => {

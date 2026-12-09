@@ -624,8 +624,12 @@ export function rotateInterpolableLine(l_: RenderLine, tag: string | null = null
 // null if the command is missing or errors — the caller then keeps the old
 // values.
 function rerunForRotation(interpol: Interpolate | undefined, fields: Record<string, InterpolateSubstT>, context: Context, where: string): unknown {
+  return rerunCommand(interpol, fields, context, where, true)
+}
+
+function rerunCommand(interpol: Interpolate | undefined, fields: Record<string, InterpolateSubstT>, context: Context, where: string, rotating: boolean): unknown {
   if (interpol === undefined) return null
-  const out: any = executeCommand(interpol.command, context, where, { fields, frozen: fields, rotating: true }, interpol)
+  const out: any = executeCommand(interpol.command, context, where, { fields, frozen: fields, rotating }, interpol)
   return out?.kind === 'error' ? null : out
 }
 
@@ -699,6 +703,36 @@ export function setSubstitutionHead(l_: RenderLine, tag: string, value: string, 
   const substitutions = l.source.substitutions.map(s =>
     s.tag === tag ? { ...s, contents: [value, ...s.contents.slice(1)] } : s
   )
+  return refreshComputedSubstitutions(l, l.source, l.source.substitutions, substitutions, mem)
+}
+
+// Roll the field with `tag` afresh, keeping every other field, and re-derive
+// the fields that depend on it as a rotation does. A `freeze` field is kept.
+// - A plain `[]` runs its command again, against the other fields.
+// - A tag from a multi-tag source re-runs that source as a rotation, with the
+//   tag left out of `fields`: the source keeps the tags it is handed and rolls
+//   the missing one. Only that tag takes the new values.
+export function rerollSubstitution(l_: RenderLine, tag: string, mem: Memory = new Map()): RenderLine {
+  const l = structuredClone(l_)
+  const target = l.source?.substitutions?.find(s => s.tag === tag)
+  if (!l.source?.substitutions || !target || isFrozen(target)) return l
+
+  const context = initContext(mem)
+  const where = cardOrigin(l.source.contents, l.key)
+  const byMarker = new Map((l.source.interpols || []).map(i => [i.marker, i]))
+  const others = fieldsContext(l.source.substitutions.filter(s => s.tag !== tag))
+
+  const roll = (): Substitution => {
+    if (target.origin !== undefined) {
+      const g = toGeneratedTags(rerunForRotation(byMarker.get(target.origin), others, context, where))?.find(g => g.tag === tag)
+      return g ? { ...target, contents: g.contents, tags: g.tags } : target
+    }
+    const out = rerunCommand(byMarker.get(target.marker), others, context, where, false)
+    return out === null ? target : { ...target, contents: toInterpolateSubst(out) }
+  }
+  const rolled = roll()
+
+  const substitutions = l.source.substitutions.map(s => s === target ? rolled : s)
   return refreshComputedSubstitutions(l, l.source, l.source.substitutions, substitutions, mem)
 }
 

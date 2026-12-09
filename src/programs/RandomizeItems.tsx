@@ -36,6 +36,7 @@ export type ItemHandlers = {
   bury: () => void,
   toLast: () => void,
   hold: () => void,
+  holdTag: (tag: string) => void,
 }
 
 // One item's text, with its tags interpolated; only the current item shows tags.
@@ -81,7 +82,7 @@ export function ItemContent({ item, isCurrent, onTag, buttons }: { item: RenderL
             anchor(linkHref(v), v.length > maxLen(subst!, 50) ? `${v.slice(0, maxLen(subst!, 50))}...` : v, i)
           )}]</>)
 
-        return (string ? content.length > 0 : interpolate.length > 2) && <TagName key={idx} onClick={_ => tag && onTag(subst, ct[1])} style={{ fontSize, ...fontFamily }} >
+        return (string ? content.length > 0 : interpolate.length > 2) && <TagName key={idx} data-tag={tag ? ct[1] : undefined} onClick={_ => tag && onTag(subst, ct[1])} style={{ fontSize, ...fontFamily }} >
           {linked || content}
         </TagName>
       })
@@ -113,6 +114,13 @@ export function ItemList({ items, currentIndex, memory, subdeck, hideDone, curre
     }
   }
 
+  // A hold on the current item's field re-rolls that field; anywhere else, it opens the menu.
+  function holdOn(target: EventTarget, isCurrent: boolean) {
+    const tag = isCurrent && target instanceof Element ? target.closest('[data-tag]')?.getAttribute('data-tag') : null
+    if (tag) on.holdTag(tag)
+    else on.hold()
+  }
+
   const shownItems: [UserItem, number][] = (currentOnly ? [0] : [-1, 0, 1]).flatMap(delta => {
     const found = linearSeekPast(items, currentIndex, delta, itemSeekExcluded, 0, Math.abs(delta))
       .slice(0, delta == 0 ? 1 : Math.abs(delta * 2))
@@ -139,7 +147,7 @@ export function ItemList({ items, currentIndex, memory, subdeck, hideDone, curre
         W: [{ icon: '📚', run: on.suspend }, { icon: '🚫', run: on.ban }],
         N: { icon: '🌟', run: on.surface },
         S: [{ icon: '✘', run: on.bury }, { icon: '🔚', run: on.toLast }],
-      }, { onHold: on.hold })
+      }, { onHold: target => holdOn(target, isCurrent) })
       wipeHandlers.style = { ...wipeHandlers.style, ...itemStyle(item, index) }
 
       const buttons = <>

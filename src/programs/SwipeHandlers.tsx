@@ -28,8 +28,8 @@ export type WipeHandlers = {
 export type UseWipeOptions = {
   maxDist?: number
   minDist?: number
-  // A press held `holdMs` without dragging past `minDist`.
-  onHold?: () => void
+  // A press held `holdMs` without dragging past `minDist`; gets where the press began.
+  onHold?: (target: EventTarget) => void
   holdMs?: number
 }
 
@@ -67,6 +67,7 @@ export function useWipe(
   function onPointerDown(e: React.PointerEvent<HTMLElement>) {
     const el = e.currentTarget
     const pointerId = e.pointerId
+    const pressed = e.target
     const from: Point = { x: e.clientX, y: e.clientY }
     let captured = false
     let pending: WipeStep | undefined // step whose icon last burst
@@ -75,7 +76,7 @@ export function useWipe(
     const holdTimer = onHold && setTimeout(() => {
       held = true
       el.removeEventListener("pointermove", onMove)
-      onHold()
+      onHold(pressed)
     }, holdMs)
 
     function onMove(ev: PointerEvent) {
