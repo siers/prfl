@@ -297,6 +297,26 @@ describe('reduceRecalc — sticky', () => {
     ])
   })
 
+  test('a #sticky card with no memory entry is stickied by the eval that first makes it', () => {
+    const text = "-=-\n{stickies()}\nNew: etude #sticky\nbravo"
+    let s = reduceRecalc({ version: 6 }, { eval: true, contents: text }, deps())
+    expect(shown(s)?.map(([key]) => key)).toStrictEqual(['New', 'bravo'])
+    expect(shown(reduceRecalc(s, { eval: true }, deps()))?.map(([key]) => key)).toStrictEqual(['New', 'New', 'bravo'])
+  })
+
+  test('a #sticky card that has a memory entry is not stickied, so an erased one stays erased', () => {
+    const text = "-=-\n{stickies()}\nNew: etude #sticky\nbravo"
+    let s = reduceRecalc({ version: 6 }, { eval: true, contents: text }, deps())
+    s = reduceRecalc(s, { item: { sticky: false } }, deps({ now: NOW + 1 }))
+    expect(shown(reduceRecalc(s, { eval: true }, deps({ now: NOW + 2 })))?.map(([key]) => key)).toStrictEqual(['New', 'bravo'])
+  })
+
+  test('a #sticky definition is stickied though nothing points at it', () => {
+    const text = "-=-\n{stickies()}\nbravo\n::Lib: etude #sticky"
+    let s = reduceRecalc({ version: 6 }, { eval: true, contents: text }, deps())
+    expect(shown(reduceRecalc(s, { eval: true }, deps()))?.map(([key]) => key)).toStrictEqual(['Lib', 'bravo'])
+  })
+
   test('erasing it leaves stickies() empty', () => {
     let s = reduceRecalc({ version: 6 }, { eval: true, contents: TEXT }, deps())
     s = reduceRecalc(s, { advance: ['set', 1] }, deps())

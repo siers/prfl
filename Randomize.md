@@ -371,6 +371,12 @@ evaluation makes it. A stickied card gets an eraser button next to its others,
 wherever it shows; erasing takes it out of `stickies()`. A card that is both
 stickied and in the list shows twice.
 
+`#sticky` on a card stickies it the first time an evaluation makes it, that is
+when its key has no memory entry at all: write a new card with `#sticky` and it
+comes back in `stickies()` until erased. A card that already has an entry is
+left alone, so an erased one stays erased. A `::Key:` definition counts though
+nothing points at it.
+
 ### How burying actually works
 
 This is the scheduling heart of the app. Burying increments the item's `dropped`
@@ -420,7 +426,8 @@ synth and engraver, `accent` shapes the click's volume beat by beat (see
 below), a name containing `image` contributes an image, `br`
 (`[…]br` or `#br`) prints nothing but ends the visual line, `buttons`
 (`#buttons`, or a `buttons` entry from a multi-tag source) puts the item's
-buttons (🔄 ⏩ …) in its place instead of after the item, and `next`
+buttons (🔄 ⏩ …) in its place instead of after the item, `sticky` (`#sticky`)
+stickies a new card (see Reviewing), and `next`
 drives the programme in §5.
 
 ### Accents
