@@ -273,9 +273,14 @@ its reviews — per window: `` t1: etude [`1h/month`]quota ``. The value is
 `<amount><s|m|h>/[n]<second|minute|hour|day|week|month>` (`30m/week`,
 `1.5h/2weeks`, `10s/2minutes`; a month is 30 days). The window shortens to
 `s`, `m`, `h`, `d`, `w` and `mo` — `m` is a minute, as in the amount:
-`1h/mo`, `30m/2w`, `10s/2m`. Lines short of their quota go before everything else, the furthest
-behind first. Lines that met it start done, like a banned card, so they're
-hidden while done items are; they're scheduled last.
+`1h/mo`, `30m/2w`, `10s/2m`. The quota is kept as a running total of time
+owed: each calendar day adds its share (`1h/week` is 8m34s a day), from the
+first review's day on, and each review takes its length off. A session counts
+for at most three days' shares, and a card owes at most the quota's amount.
+Time done beyond the day's share carries over: three days' worth today covers
+today and the next two days. Lines that owe time go before everything else,
+the most behind first. Lines that owe nothing start done, like a banned card,
+so they're hidden while done items are; they're scheduled last.
 The field never renders.
 
 ### The expression language

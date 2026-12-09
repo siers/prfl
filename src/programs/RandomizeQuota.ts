@@ -30,19 +30,43 @@ export function quotaDaily(quota: Quota): number {
   return quota.amount * DAY / quota.window
 }
 
-// The ms logged on the card's reviews within the quota's window, each review
-// counting for at most a day's allotment, so one long session can't meet the
-// quota for the whole window.
-export function quotaLogged(card: CardData | undefined, quota: Quota, now: number): number {
-  const daily = quotaDaily(quota)
-  return (card?.reviews || [])
-    .filter(r => r.time > now - quota.window)
-    .reduce((sum, r) => sum + Math.min(r.length, daily), 0)
+// The most one session counts for, in days' allotments: a burst carries over a
+// few days, not the whole window.
+export const SESSION_CAP_DAYS = 3
+
+// The local calendar day `t` falls on, as a day count.
+function localDay(t: number): number {
+  const d = new Date(t)
+  return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY)
 }
 
-// How much of the quota is met, 0 to 1.
+// The ms the card owes its quota today: a running total that each calendar day
+// adds the day's allotment to, from the first review's day on, and that each
+// review takes its length off, up to SESSION_CAP_DAYS allotments. Below 0 is
+// time done ahead, which covers the coming days. It owes at most the quota's
+// amount, so a card left alone for long isn't buried in catching up; a card
+// without reviews owes that much.
+export function quotaOwed(card: CardData | undefined, quota: Quota, now: number): number {
+  const reviews = card?.reviews || []
+  if (reviews.length === 0) return quota.amount
+  const daily = quotaDaily(quota)
+  let day = localDay(reviews[0].time)
+  let owed = daily
+  const advance = (to: number) => {
+    if (to > day) owed = Math.min(quota.amount, owed + (to - day) * daily)
+    day = Math.max(day, to)
+  }
+  for (const r of reviews) {
+    advance(localDay(r.time))
+    owed -= Math.min(r.length, SESSION_CAP_DAYS * daily)
+  }
+  advance(localDay(now))
+  return owed
+}
+
+// How much of the quota is met, 0 to 1: 1 when nothing is owed today.
 export function quotaMet(card: CardData | undefined, quota: Quota, now: number): number {
-  return Math.min(1, quotaLogged(card, quota, now) / quota.amount)
+  return Math.min(1, Math.max(0, 1 - quotaOwed(card, quota, now) / quota.amount))
 }
 
 // How much of its `quota` field a line has met, 0 to 1, or null without a
@@ -52,12 +76,13 @@ export function lineQuotaMet(line: RenderLine, card: CardData | undefined, now: 
   return quota === null ? null : quotaMet(card, quota, now)
 }
 
-// One line on a card's quota: `quota 1h/month: 27m00.00 logged, not met`.
+// One line on a card's quota: `quota 1h/week: 8m34.29 owed, not met`, or
+// `quota 1h/week: 17m08.57 ahead, met`.
 export function quotaSummary(line: RenderLine | null, card: CardData | null, now: number): string {
   const field = quotaField(line)
   if (field === null) return 'no quota'
   const quota = parseQuota(field)
   if (quota === null) return `quota ${field}: doesn't parse`
-  const met = quotaMet(card ?? undefined, quota, now) === 1 ? 'met' : 'not met'
-  return `quota ${field}: ${ms(quotaLogged(card ?? undefined, quota, now) / 1000)} logged, ${met}`
+  const owed = quotaOwed(card ?? undefined, quota, now)
+  return owed > 0 ? `quota ${field}: ${ms(owed / 1000)} owed, not met` : `quota ${field}: ${ms(-owed / 1000)} ahead, met`
 }

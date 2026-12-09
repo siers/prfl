@@ -1247,7 +1247,7 @@ describe('definitions — a card without a pointer', () => {
     const now = Date.now()
     const hour = 60 * 60 * 1000
     const memory = JSON.stringify([['cards', fromCardsData({
-      Scales3: { reviewed: now, reviews: [{ time: now - hour, length: hour, accepted: true }] },
+      Scales3: { reviewed: now, reviews: [{ time: now, length: hour, accepted: true }] },
     }, { t: now, r: 'a' })]])
     const text = "-=-\nScales3 [`1h/day`]quota, Arps3 [`1h/day`]quota\n::Scales3: three octaves"
     const s = reduceRecalc({ version: 9, memory, session: { text } }, { eval: true }, deps())

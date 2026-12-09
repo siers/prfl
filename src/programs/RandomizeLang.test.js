@@ -220,12 +220,14 @@ describe('scheduleBlocks', () => {
     const review = (time, minutes) => ({ time, length: minutes * 60 * 1000, accepted: true })
     const memory = new Map([['cards', legacyCards({
       t1: { reviewed: now - 3 * day },
-      t2: { reviewed: now - day, reviews: [review(now - day, 30)] },
-      // A review counts for at most a day's share of the quota, 2m here.
-      t3: { reviewed: now - 2 * day, reviews: Array.from({ length: 30 }, (_, i) => review(now - (2 + i / 2) * day, 60)) },
-      // Logged plenty, but outside the window.
+      // 1h/month allots 2m a day: owes three days' worth since.
+      t2: { reviewed: now - 3 * day, reviews: [review(now - 3 * day, 2)] },
+      // A session counts for at most three days' allotments, 6m here: owes one day's.
+      t3: { reviewed: now - 3 * day, reviews: [review(now - 3 * day, 60)] },
+      // Logged plenty, long ago: owes the whole quota.
       t4: { reviewed: now - 40 * day, reviews: [review(now - 40 * day, 120)] },
-      t5: { reviewed: now, reviews: Array.from({ length: 30 }, (_, i) => review(now - i * day / 2, 2)) },
+      // Yesterday's 4m covers today.
+      t5: { reviewed: now - day, reviews: [review(now - day, 4)] },
     })]])
     const text = `
       -=- tasks
@@ -239,7 +241,7 @@ describe('scheduleBlocks', () => {
     `.replaceAll(/^ */mg, '')
 
     const lines = evalContentsMem(text, memory)[0]
-    expect(lines.map(l => l.key)).toStrictEqual(['t4', 't2', 't1', 't3', 't5'])
+    expect(lines.map(l => l.key)).toStrictEqual(['t4', 't2', 't3', 't1', 't5'])
   })
 
   test('digits without dash are part of name', () => {
