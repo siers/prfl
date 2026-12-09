@@ -106,14 +106,15 @@ export function ChordChart({ progression, at, playing, onToggle, range = wholeRa
     </div>
   }
 
-  return <div className="w-full flex flex-col justify-center grow min-h-0 overflow-y-auto px-3 text-2xl"
+  // The buttons stay put; only the chords scroll when there are too many to fit.
+  return <div className="w-full flex flex-col justify-center grow min-h-0 px-3 text-2xl"
     onPointerMove={move} onPointerUp={up} onPointerCancel={() => setDrag(null)} onPointerLeave={up}>
-    <div className="w-full max-w-xl mx-auto">
-    <div className="text-center mb-2">
+    <div className="text-center mb-2 shrink-0">
       <a className="select-none cursor-pointer" onClick={onToggle} title={playing ? 'stop backing' : 'start backing'}>{playing ? '⏹️' : '▶️'}</a>
       {onFocus && <a className="pl-3 select-none cursor-pointer" onClick={onFocus} title="slim view">⛶</a>}
       {onDouble && <a className="pl-3 select-none cursor-pointer" onClick={onDouble} title="every chord twice as long">{doubled ? '2x' : '1x'}</a>}
     </div>
+    <div className="w-full max-w-xl mx-auto min-h-0 overflow-y-auto">
     {rows.map((row, r) =>
       <div key={r} className="flex flex-row my-1">
         {row.map((bar, b) => {

@@ -648,7 +648,7 @@ function Randomize(controls: any): JSX.Element {
       <a className="pl-3" onClick={reroll}>🔄</a>
       <a className="pl-3" onClick={() => recalc({ item: { regenerate: 'next' } })}>⏩</a>
     </>
-    return <div className="w-[100dvw] flex-grow flex flex-col select-none">
+    return <div className="w-[100dvw] flex-grow min-h-0 flex flex-col select-none">
       <div className="w-full shrink-0 pt-2 text-center text-wrap rendered-item current-item">
         {item && <ItemContent item={item} isCurrent={true} onTag={itemHandlers.tag} buttons={buttons} />}
         {!(item && hasButtons(item)) && buttons}
@@ -677,7 +677,7 @@ function Randomize(controls: any): JSX.Element {
       {inPlanning && editor()}
 
       {inExecution &&
-        <div className={"w-[100dvw] flex-grow flex flex-col"}>
+        <div className={"w-[100dvw] flex-grow min-h-0 flex flex-col"}>
           {reviewStats()}
           {breadcrumb()}
 
