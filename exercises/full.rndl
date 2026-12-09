@@ -420,4 +420,6 @@ focus1*, focus2*
 -=-
 reminders*
 Choir
-keys*, FalseTuning, focus0*, focuses*
+keys*, FalseTuning
+{stickies()}
+focus0*, focuses*
