@@ -214,7 +214,7 @@ export function Synth(
     const instruments = bandRef.current ?? (bandRef.current = band())
 
     const loop = range.kind === 'loop' ? range.span : wholeSpan(chords)
-    const start = range.kind === 'from' ? range.start : undefined
+    const start = range.kind === 'whole' ? undefined : range.start
     // Notes and chord cues share the Part, so a cue lands exactly where its chord does.
     const part = new Tone.Part<BackingEvent | ChordAt>((time, e) => {
       if ('part' in e) return instruments.play(e, time)

@@ -504,7 +504,7 @@ function Randomize(controls: any): JSX.Element {
     [writtenChords, chordsDoubled])
   // The chord the backing track is on, for the chart; cleared when the item changes.
   const [chordAt, setChordAt] = React.useState<ChordAt | null>(null)
-  // The chart's start/stop: off by default, and off again on every new item.
+  // The chart's play/pause: off by default, and off again on every new item.
   const [backingOn, setBackingOn] = React.useState(false)
   // What of the chart it plays, as picked on the chart.
   const [backingRange, setBackingRange] = React.useState<BackingRange>(wholeRange)
@@ -516,13 +516,24 @@ function Randomize(controls: any): JSX.Element {
     setChordsDoubled(d => !d)
   }
   // Starting the backing starts a stopped timer too, as nothing sounds without it.
-  // ▶️ plays the loop from its top, a picked chord from that chord.
+  // ⏸️ keeps the chord it is on, and ▶️ goes on from that chord's start; before a
+  // pause ▶️ plays from the top, or from the picked chord or the loop's top.
   const toggleBacking = () => {
     unlockAudio()
+    if (backingOn) {
+      const at = chordAt
+      if (at) setBackingRange(range => range.kind === 'loop' ? { ...range, start: at } : { kind: 'from', start: at })
+      setBackingOn(false)
+      return
+    }
+    if (!ticking) modifyTimer('start')
+    setBackingOn(true)
+  }
+  // ⏹️ stops and forgets the pause: the next ▶️ plays from the top, a loop from its top.
+  const stopBacking = () => {
     setChordAt(null)
-    if (!backingOn && !ticking) modifyTimer('start')
-    setBackingRange(range => range.kind === 'from' ? wholeRange : range)
-    setBackingOn(on => !on)
+    setBackingOn(false)
+    setBackingRange(range => range.kind === 'loop' ? { kind: 'loop', span: range.span } : wholeRange)
   }
   const pickBacking = (range: BackingRange) => {
     unlockAudio()
@@ -576,7 +587,7 @@ function Randomize(controls: any): JSX.Element {
   // start/stop for its backing track, the chord it is on highlighted while it plays.
   function chartPanel() {
     if (!metroChords) return null
-    return <ChordChart progression={metroChords} at={backingOn ? chordAt : null} playing={backingOn} onToggle={toggleBacking}
+    return <ChordChart progression={metroChords} at={chordAt} playing={backingOn} onToggle={toggleBacking} onStop={stopBacking}
       range={backingRange} onPick={pickBacking}
       onFocus={() => setSheetFocus(f => !f)} doubled={chordsDoubled} onDouble={toggleDoubled} />
   }

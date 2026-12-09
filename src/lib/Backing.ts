@@ -294,11 +294,12 @@ export function backingPass(style: Style, progression: Progression, random: () =
 export interface Span { from: ChordAt, to: ChordAt }
 
 // What the backing plays: the whole progression from its top, the whole from a chord
-// on, or a stretch of it, over and over.
+// on, or a stretch of it, over and over — its first pass from `start` when given, a
+// chord in the span, as when resuming from a pause.
 export type BackingRange =
   | { kind: 'whole' }
   | { kind: 'from', start: ChordAt }
-  | { kind: 'loop', span: Span }
+  | { kind: 'loop', span: Span, start?: ChordAt }
 
 export const wholeRange: BackingRange = { kind: 'whole' }
 

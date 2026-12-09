@@ -16,12 +16,12 @@ test('the sounding chord is highlighted', () => {
   expect(highlighted.join(',')).toBe('G7')
 })
 
-test('the button row: play, slim view, and 1x / 2x', () => {
+test('the button row: play, stop, slim view, and 1x / 2x', () => {
   const { progression } = parseProgression('| C^7 |')
   const row = (doubled: boolean) => [...renderToStaticMarkup(
-    <ChordChart progression={progression} at={null} playing={false} onToggle={() => {}} onFocus={() => {}} doubled={doubled} onDouble={() => {}} />
+    <ChordChart progression={progression} at={null} playing={false} onToggle={() => {}} onStop={() => {}} onFocus={() => {}} doubled={doubled} onDouble={() => {}} />
   ).matchAll(/<a [^>]*>([^<]*)<\/a>/g)].map(m => m[1]).join(' ')
-  expect(`${row(false)} / ${row(true)}`).toBe('▶️ ⛶ 1x / ▶️ ⛶ 2x')
+  expect(`${row(false)} / ${row(true)}`).toBe('▶️ ⏹️ ⛶ 1x / ▶️ ⏹️ ⛶ 2x')
 })
 
 // jsdom has no layout: every cell is stubbed 100px wide from x 0, so a pointer's x is

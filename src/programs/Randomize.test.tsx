@@ -206,11 +206,11 @@ describe('Randomize — spawn buttons', () => {
   // the backing, but leaves it on, to play again when the timer starts.
   test('the backing sounds only while the timer runs, and its ▶️ starts the timer', () => {
     const { container, getByTitle, getAllByText, queryByTitle } = setupExecuting("-=-\nalpha ['| C | F |']chords:hide")
-    const state = () => [!!queryByTitle('stop backing'), container.querySelector('[data-testid="synth"]') !== null, getAllByText(/^(⏸️|▶️)$/)[0].textContent]
+    const state = () => [!!queryByTitle('pause backing'), container.querySelector('[data-testid="synth"]') !== null, getAllByText(/^(⏸️|▶️)$/)[0].textContent]
     act(() => { fireEvent.click(getAllByText('⏸️')[0]) }) // stop the timer
     expect(state()).toStrictEqual([false, false, '▶️'])
 
-    act(() => { fireEvent.click(getByTitle('start backing')) })
+    act(() => { fireEvent.click(getByTitle('play backing')) })
     expect(state()).toStrictEqual([true, true, '⏸️'])
 
     act(() => { fireEvent.click(getAllByText('⏸️')[0]) })
@@ -218,11 +218,14 @@ describe('Randomize — spawn buttons', () => {
 
     act(() => { fireEvent.click(getAllByText('▶️')[0]) })
     expect(state()).toStrictEqual([true, true, '⏸️'])
+
+    act(() => { fireEvent.click(getByTitle('stop backing')) })
+    expect(state()).toStrictEqual([false, false, '⏸️']) // the timer runs on, nothing sounds
   })
 
   test('picking a chord on the chart starts the backing, and the timer with it', () => {
     const { container, getByText, getAllByText, queryByTitle } = setupExecuting("-=-\nalpha ['| C | F |']chords:hide")
-    const state = () => [!!queryByTitle('stop backing'), container.querySelector('[data-testid="synth"]') !== null, getAllByText(/^(⏸️|▶️)$/)[0].textContent]
+    const state = () => [!!queryByTitle('pause backing'), container.querySelector('[data-testid="synth"]') !== null, getAllByText(/^(⏸️|▶️)$/)[0].textContent]
     act(() => { fireEvent.click(getAllByText('⏸️')[0]) }) // stop the timer
     expect(state()).toStrictEqual([false, false, '▶️'])
 
