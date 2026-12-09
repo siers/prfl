@@ -32,6 +32,7 @@ export type ItemHandlers = {
   reviewFsrs: () => void | false,
   suspend: () => void,
   ban: () => void | false,
+  unsticky: () => void,
   surface: () => void,
   bury: () => void,
   toLast: () => void,
@@ -141,6 +142,7 @@ export function ItemList({ items, currentIndex, memory, subdeck, hideDone, curre
       const showEnter = isCurrent && subdeck.enterable
       const showSpawn = isCurrent && visibleTags && isSpawnable(item) && !deckName
       const showCheckmark = isCurrent && itemSeekExcluded(item)
+      const sticky = isCurrent && !!findCardFromMemory(memory, item)?.sticky
 
       let wipeHandlers = useWipe({
         E: [{ icon: '✅', run: on.review }, { icon: '🧠', run: on.reviewFsrs }],
@@ -157,6 +159,7 @@ export function ItemList({ items, currentIndex, memory, subdeck, hideDone, curre
         {showSpawn && <a className="pl-3 select-none" title="spawn cartesian deck" onClick={e => { e.stopPropagation(); on.spawn('cartesian') }}>🧬</a>}
         {showEnter && <a className="pl-3 select-none" title="enter subdeck" onClick={e => { e.stopPropagation(); on.enter(item) }}>📂</a>}
         {deckName && <a className="pl-3 select-none" title="clean this subdeck" onClick={e => { e.stopPropagation(); on.clean(item) }}>🧹</a>}
+        {sticky && <a className="pl-3 select-none" title="erase the sticky" onClick={e => { e.stopPropagation(); on.unsticky() }}><img src="eraser.webp" alt="erase" className="inline-block h-[1.1em] w-[1.1em] object-contain align-[-0.125em]" /></a>}
       </>
 
       return <div key={index} className={`w-full text-center text-wrap rendered-item ${isCurrent ? 'current-item' : ''}`} onClick={_ => on.select(index)} {...wipeHandlers}>

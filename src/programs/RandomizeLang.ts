@@ -470,7 +470,9 @@ function evalItem(item: Item, context: Context): RenderLine[] {
 
         return { ...evalInterpolates(line, is, context), key: hashKey(line.contents) }
       }),
+      // A spawned card keeps its key: its text starts with its parent's.
       lines => lines.map(line => {
+        if (line.generated) return line
         const key = line.contents.match(LineKeyPattern)
         return { ...line, key: thisLine.key ?? (key ? key[1] : line.key) }
       }),

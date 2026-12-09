@@ -1,5 +1,6 @@
 import { BlockOrder, RenderLine, errorLine } from './RandomizeLangTypes'
-import { CardData, cardMemory } from './RandomizeTypes'
+import { CardData, cardMemory, syncedCards } from './RandomizeTypes'
+import { stickyLines } from './CardLattice'
 import { fsrsDue } from './RandomizeFsrs'
 import { lineQuotaMet } from './RandomizeQuota'
 import type { ImageEntry } from '../lib/PrflAssets'
@@ -1047,6 +1048,7 @@ export function randomizeLangUtils(context: Map<string, any>, memory: Map<string
     zipScheduleBlocks,
     pickTasksStateless,
     remember,
+    stickies: (): RenderLine[] => stickyLines(syncedCards(memory)),
     glob: (pattern: string) => glob(pattern, context.get('images') || []),
   }
 }

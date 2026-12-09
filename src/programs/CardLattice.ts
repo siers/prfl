@@ -1,6 +1,7 @@
 import { type Clock, type Stamp, compareStamps } from './Clock.ts'
 import { type Lattice, gset, latest, min, optional, record, struct } from './Lattice.ts'
 import type { CardData, Review } from './RandomizeTypes'
+import type { RenderLine } from './RandomizeLangTypes'
 
 // The synced form of `CardData`: every field a lattice, so two phones' cards
 // join into one whatever order they sync in. `cardData` reads it back.
@@ -20,6 +21,10 @@ export type CardState = {
   banned?: Toggle,
   bpm?: Lww<number>,
   fsrs?: number, // the earliest opt-in wins
+  sticky?: Toggle,
+  // The card as it was stickied: `stickies()` shows it from here, so a card
+  // no evaluation produces, such as a spawned one, comes back too.
+  stickyLine?: Lww<RenderLine>,
 }
 
 const reviewId = (r: SyncedReview) => `${r.time}:${r.replica ?? ''}`
@@ -34,6 +39,8 @@ export const card: Lattice<CardState> = struct<CardState>({
   banned: optional(toggle),
   bpm: latest<Lww<number>>((a, b) => compareStamps(a.at, b.at)),
   fsrs: optional(min),
+  sticky: optional(toggle),
+  stickyLine: latest<Lww<RenderLine>>((a, b) => compareStamps(a.at, b.at)),
 })
 
 export const cards: Lattice<Record<string, CardState>> = record(card)
@@ -49,7 +56,19 @@ export function cardData(s: CardState): CardData {
     ...(isOn(s.banned) && { banned: true }),
     ...(s.reviews && { reviews: s.reviews.map(({ replica: _, ...review }) => review) }),
     ...(s.fsrs !== undefined && { fsrs: s.fsrs }),
+    ...(isOn(s.sticky) && { sticky: true }),
   }
+}
+
+// The stickied cards' lines, the earliest stickied first.
+export function stickyLines(cs: Record<string, CardState>): RenderLine[] {
+  return Object.values(cs)
+    .flatMap(c => {
+      const on = isOn(c.sticky)
+      return on && c.stickyLine ? [[on, c.stickyLine.value] satisfies [Stamp, RenderLine]] : []
+    })
+    .sort(([a], [b]) => compareStamps(a, b))
+    .map(([, line]) => line)
 }
 
 // When the card was last banned and last unbanned. The toggle keeps no older
@@ -91,6 +110,10 @@ export const bpmAt = (at: Stamp, bpm: number): CardState => ({ bpm: { at, value:
 
 export const fsrsAt = (at: Stamp): CardState => ({ fsrs: at.t })
 
+// Stickying keeps the line to show; unstickying leaves the last one be.
+export const stickyAt = (at: Stamp, line: RenderLine | null): CardState =>
+  line ? { sticky: { on: at }, stickyLine: { at, value: line } } : { sticky: { off: at } }
+
 // A card from before syncing. Its `reviewed` time stands in for its stamp;
 // what has no time of its own is stamped `at`.
 export function fromCardData(c: CardData, at: Stamp): CardState {
@@ -113,7 +136,7 @@ export function cardsClock(cs: Record<string, CardState>, replica: string): Cloc
   const toggleT = (toggle?: Toggle) => Math.max(toggle?.on?.t ?? 0, toggle?.off?.t ?? 0)
   const last = Object.values(cs).reduce((t, c) => (c.reviews || []).reduce(
     (t, r) => Math.max(t, r.time),
-    Math.max(t, toggleT(c.reviewed), toggleT(c.banned), c.bpm?.at.t ?? 0, c.fsrs ?? 0),
+    Math.max(t, toggleT(c.reviewed), toggleT(c.banned), toggleT(c.sticky), c.bpm?.at.t ?? 0, c.stickyLine?.at.t ?? 0, c.fsrs ?? 0),
   ), 0)
   return { replica, last }
 }

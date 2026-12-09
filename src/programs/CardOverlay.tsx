@@ -11,11 +11,12 @@ export function reviewDate(time: number): string {
 }
 
 // A long-pressed card's options, over everything.
-export function CardMenu({ onReviews, onUndone, onCommitTime, onClose }: { onReviews: () => void, onUndone: () => void, onCommitTime: () => void, onClose: () => void }) {
+export function CardMenu({ onReviews, onUndone, onCommitTime, onSticky, onClose }: { onReviews: () => void, onUndone: () => void, onCommitTime: () => void, onSticky: () => void, onClose: () => void }) {
   return <div className="card-menu" onClick={onClose}>
     <button className="card-menu-reviews" onClick={e => { e.stopPropagation(); onReviews() }}>reviews</button>
     <button className="card-menu-undone" onClick={e => { e.stopPropagation(); onUndone() }}>undone</button>
     <button className="card-menu-commit-time" title="record the time as a review, keeping the last reviewed date" onClick={e => { e.stopPropagation(); onCommitTime() }}>commit time</button>
+    <button className="card-menu-sticky" title="show this card in stickies() from the next evaluation on" onClick={e => { e.stopPropagation(); onSticky() }}>sticky</button>
     <button className="card-menu-close" onClick={e => { e.stopPropagation(); onClose() }}>close</button>
   </div>
 }

@@ -51,6 +51,17 @@ describe('spawnChildren — zip', () => {
   })
 })
 
+describe('spawnChildren — generated', () => {
+  test('marks each child as generated', () => {
+    const children = spawnChildren(evalItem(SCALE), 'cartesian')
+    expect(children.map(c => c.generated)).toStrictEqual([true, true, true, true])
+  })
+
+  test('a card written in the list is not marked', () => {
+    expect(evalItem(SCALE).generated).toBe(undefined)
+  })
+})
+
 describe('spawnChildren — cartesian', () => {
   test('produces every combination, last parameter varying fastest', () => {
     const children = spawnChildren(evalItem(SCALE), 'cartesian')

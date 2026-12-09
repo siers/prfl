@@ -3,7 +3,7 @@
 import { appendInterpolations, blockDeckName, blockNames, evalBlockDeck, evalContentsMem, evalRenderLine, hashKey, interpolateSubtToStringPlain, rerollSubstitution, rotateInterpolableLine, scheduleItems, setSubstitutionContents, setSubstitutionHead } from './RandomizeLang.js'
 import { BlockHeaders, RenderLine, isSounded, makeEmptyMemory, orderField } from './RandomizeLangTypes.js'
 import { CardData, ItemRef, Lines, UserItem, cardChange, cardStamp, findCard, markStartsDone, resolveItem } from './RandomizeTypes.js'
-import { bannedAt, bpmAt, committedAt, fromCardsData, fsrsAt, reviewedAt, unacceptedAt, unreviewedAt } from './CardLattice.ts'
+import { bannedAt, bpmAt, committedAt, fromCardsData, fsrsAt, reviewedAt, stickyAt, unacceptedAt, unreviewedAt } from './CardLattice.ts'
 import type { Stamp } from './Clock.ts'
 import { Timer, timerLength, logicalTimerLength, freshTimer, freshTimerOrRestart, toStartedTimer, toStoppedTimer, timerSubtract, zeroedStoppedTimer } from './Timers.ts'
 import { mapParse, mapSerialize } from '../lib/Map.js'
@@ -125,6 +125,7 @@ export type ItemActions = {
   inPlace?: boolean, // an unreview that leaves the item where it is, not to top
   last?: boolean,
   ban?: boolean, // false lifts a ban
+  sticky?: boolean, // false erases it
   fsrs?: boolean, // opts the card into FSRS scheduling; only the first counts
   commitTime?: boolean, // records the timer as an accepted review, without a ✅
   typing?: { wpm: number, ms: number, accuracy: number }, // a finished `type` passage, stored with the review
@@ -402,7 +403,7 @@ export function modifyItemState(
     const length = logicalTimerLength(items[current]?.timer ?? null, now)
 
     const key = items[current]?.key
-    if (!key || (controls.fsrs !== true && controls.reviewed === undefined && controls.unreview !== true && controls.ban === undefined && controls.commitTime !== true)) return
+    if (!key || (controls.fsrs !== true && controls.reviewed === undefined && controls.unreview !== true && controls.ban === undefined && controls.sticky === undefined && controls.commitTime !== true)) return
     // One stamp for all of them: FSRS counts the review made with the opt-in.
     const at = cardStamp(memory, now)
 
@@ -431,6 +432,9 @@ export function modifyItemState(
 
     if (controls.ban !== undefined)
       cardChange(memory, key, bannedAt(at, controls.ban))
+
+    if (controls.sticky !== undefined)
+      cardChange(memory, key, stickyAt(at, controls.sticky ? lines[key] ?? null : null))
   })
 
   // A re-roll refreshes the line itself, so every pointer to it shows it.

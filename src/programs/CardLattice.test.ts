@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { tick } from './Clock'
-import { CardState, bannedAt, bpmAt, card, cardData, cards, cardsClock, fromCardData, fsrsAt, reviewedAt, unacceptedAt, unreviewedAt } from './CardLattice'
+import { CardState, bannedAt, stickyAt, stickyLines, bpmAt, card, cardData, cards, cardsClock, fromCardData, fsrsAt, reviewedAt, unacceptedAt, unreviewedAt } from './CardLattice'
 import { Lattice } from './Lattice'
 
 const T = Date.UTC(2026, 0, 1)
@@ -55,5 +55,19 @@ describe('card lattice', () => {
     const unban = { x: bannedAt(tick(cardsClock(phoneB, 'b'), T), false) }
 
     expect(cardData(cards.join(ban, unban).x)).toStrictEqual({})
+  })
+})
+
+describe('sticky', () => {
+  const line = (key: string) => ({ kind: 'renderline' as const, contents: key, key, separator: null, source: null })
+  const st = (t: number) => ({ t, r: 'a' })
+
+  test('stickied cards come back in the order they were stickied; an erased one does not', () => {
+    const cs = cards.join(
+      { x: stickyAt(st(T + 2), line('x')), y: stickyAt(st(T + 1), line('y')) },
+      { z: cards.join({ z: stickyAt(st(T + 3), line('z')) }, { z: stickyAt(st(T + 4), null) }).z },
+    )
+    expect(stickyLines(cs)).toStrictEqual([line('y'), line('x')])
+    expect([cs.x, cs.z].map(c => cardData(c).sticky)).toStrictEqual([true, undefined])
   })
 })

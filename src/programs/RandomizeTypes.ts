@@ -53,6 +53,7 @@ export type CardData = {
   banned?: boolean, // starts out done wherever it shows up again
   reviews?: Review[], // oldest first
   fsrs?: number, // Date.now() of the opt-in: scheduled by FSRS from then on
+  sticky?: boolean, // shown by `stickies()` until erased
 }
 
 // Memory keeps the cards in their synced form (see CardLattice.ts); the rest

@@ -333,6 +333,7 @@ function Randomize(controls: any): JSX.Element {
     reviewFsrs: itemReviewFsrs,
     suspend: itemSuspend,
     ban: itemBan,
+    unsticky: () => recalc({ item: { sticky: false } }),
     surface: itemSurface,
     bury: itemBury,
     toLast: itemToLast,
@@ -696,7 +697,7 @@ function Randomize(controls: any): JSX.Element {
   return (
     <>
       {inExecution && sheetFocus ? slimUI() : fullUI()}
-      {menuOpen && <CardMenu onReviews={() => { setTableOpen(true); setMenuOpen(false) }} onUndone={() => { itemUndone(); setMenuOpen(false) }} onCommitTime={() => { commitTime(); setMenuOpen(false) }} onClose={() => setMenuOpen(false)} />}
+      {menuOpen && <CardMenu onReviews={() => { setTableOpen(true); setMenuOpen(false) }} onUndone={() => { itemUndone(); setMenuOpen(false) }} onCommitTime={() => { commitTime(); setMenuOpen(false) }} onSticky={() => { recalc({ item: { sticky: true } }); setMenuOpen(false) }} onClose={() => setMenuOpen(false)} />}
       {audible && <Synth bpm={metroBpm} breakStart={breakStart} tones={metroTones} chords={backingChords} range={backingRange} onChord={setChordAt} accents={metroAccents} click={metroPower} onClick={driven && metroPower ? metroClick : undefined} />}
     </>
   )

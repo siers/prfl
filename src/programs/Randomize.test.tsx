@@ -313,7 +313,7 @@ describe('Randomize — item long-press', () => {
   test('opens the card menu without moving the cursor; reviews swaps it for the table beside the items, ✕ closes it', () => {
     const { container, getByText } = setupExecuting(THREE_LINES)
     hold(container.querySelectorAll('.rendered-item')[1])
-    expect(menuText()).toBe('reviewsundonecommit timeclose')
+    expect(menuText()).toBe('reviewsundonecommit timestickyclose')
     expect(currentItemText(container)).toBe('alpha')
 
     act(() => { fireEvent.click(getByText('reviews')) })
@@ -358,6 +358,22 @@ describe('Randomize — item long-press', () => {
     // the first try held 15s and the long-press, the second only its own 4s since
     const date = reviewDate(Date.now())
     expect(tableText()).toBe(`✕no quotadatetime${date}15.60s✓${date}4.60s✓total20.20s`)
+  })
+
+  test('sticky from the menu puts the eraser on the card; the eraser takes it off', () => {
+    const { container, getByText } = setupExecuting(THREE_LINES)
+    const eraser = () => container.querySelector('div.current-item img[alt="erase"]')
+    expect(eraser()).toBe(null)
+
+    hold(container.querySelector('div.current-item')!)
+    act(() => { fireEvent.click(getByText('sticky')) })
+    expect(menuText()).toBe(null)
+    expect(currentItemText(container)).toBe('alpha')
+    expect(eraser()?.getAttribute('src')).toBe('eraser.webp')
+
+    act(() => { fireEvent.click(eraser()!) })
+    expect(eraser()).toBe(null)
+    expect(currentItemText(container)).toBe('alpha')
   })
 
   test('undone takes back a ✅ and leaves the card where it is', () => {

@@ -60,7 +60,12 @@ export type RenderLine = {
   key: string | null,
   separator: boolean | null,
   source: InterpolableLine | null,
+  // True on a card spawned from another card's parameters; unset on a card
+  // written in the list.
+  generated?: boolean,
 }
+
+export type SpawnMode = 'cartesian' | 'zip'
 
 export const InterpolateSchema = z.object({
   kind: z.literal('interpolate'),
@@ -94,6 +99,7 @@ export const RenderLineSchema = z.object({
   key: z.string().nullable(),
   separator: z.boolean().nullable(),
   source: InterpolableLineSchema.nullable(),
+  generated: z.boolean().optional(),
 })
 
 // if derived directly, the debugger shows the expanded definition, not the type alias

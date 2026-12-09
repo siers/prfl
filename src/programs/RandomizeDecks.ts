@@ -13,12 +13,12 @@
 // card/memory entry. The cursor/return-stack mechanics live in RandomizeState;
 // this module is the pure parameter → children expansion.
 
-import { InterpolateSubstT, isStable } from './RandomizeLangTypes.js'
+import { InterpolateSubstT, isStable, SpawnMode } from './RandomizeLangTypes.js'
 import { collapseToValues } from './RandomizeLang.js'
 import { UserItem, toUserItem } from './RandomizeTypes.js'
 import { cartesian, zipLongest } from '../lib/Array.ts'
 
-export type SpawnMode = 'cartesian' | 'zip'
+export type { SpawnMode }
 
 // The distinct values a single substitution offers. Substitution contents is
 // already the flat value list, so this is just an identity passthrough kept for
@@ -64,6 +64,7 @@ function childItem(parent: UserItem, combo: string[]): UserItem {
   return toUserItem({
     ...collapsed,
     key: childKey(parent.key, combo),
+    generated: true,
   })
 }
 

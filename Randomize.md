@@ -363,6 +363,14 @@ Ban asks for confirmation first, then marks done like suspend, but the ban
 sticks to the card: wherever the key shows up again — re-eval, reload, spawned
 or entered decks, inserts — it starts out done. Surfacing a banned item lifts the ban.
 
+**Sticky** (the long-press menu) keeps a card for later: `{stickies()}` in the
+text puts every stickied card there, earliest stickied first, from the next
+evaluation on. The card's memory keeps the line as it was when stickied
+(`stickyLine`), so a spawned card comes back too, under its own key, though no
+evaluation makes it. A stickied card gets an eraser button next to its others,
+wherever it shows; erasing takes it out of `stickies()`. A card that is both
+stickied and in the list shows twice.
+
 ### How burying actually works
 
 This is the scheduling heart of the app. Burying increments the item's `dropped`
