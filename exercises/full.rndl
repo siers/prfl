@@ -198,6 +198,8 @@ BowingCue12: observe direction of bow against violin movement [zipLongestShuf(ss
 Problem-4stops: check function
 Problem-Bowing6plets: detache 6plets, while moving wrist(center) up/down
 BowingTheatrics1: [`https://photos.app.goo.gl/aoYdHLdcWkwJWpF27`]photos:link:covered
+-=- ContactPoint
+ContactCircles, ContactDirections, ContactRainbow
 -=- FrameExercises
 SemitoneFrame: [ss(`GDEA`)] +[ss(`1 2 3 4 5 6 7`)]sem [zip(ss(`lyd, maj, min, phyr, `),shuffle(perm('1234')).map(x=>x.join('')))] zip
 MarijasDubult: [ss(`3/7, 6/4, 86/42`)]
@@ -238,7 +240,9 @@ SchumannSym3: [ss(`1 9 18 25 39 50 A B C D E F`)]
 # [shuffle(range(1, 28))]
 SmSy: [s(`123`)]
 # Jazz Sections
-JustYouJustMe::JYJM:jazz-piece*, FB-head
+-=- JustYouJustMe
+{scheduleBlocks(`JYJM:jazz-piece`)}
+FB-head
 -=- jazz-piece
 # also, Bass, Comp(rootless), Melody, Guides (37s), Shells (17, 13)
 basics: [shuffle(comb(`BCMGS`, 2)).map(c=>c.join(``)).concat(s(`Drop Locked B+Quarters Foot13 Foot24`))]
@@ -362,11 +366,12 @@ SB-JustOneOfThoseThings
 SB-HowInsensitive
 SB-HowHighTheMoon
 -=- focus0
-AmyBeach1, GluckBar1, Bach1, Kayser1, FSRS-Test20261019
+# GluckBar1
+AmyBeach1, Bach1, Kayser1, FSRS-Test20261019
 Problem-AllOpen: [zipLongestShuf(shuffle(allKeysMinMaj()), `:`, ss(`5, 6, 64`))]:show-4
 Problem-SecondPDimResolutions: [keyChoice()]
 Problem-ReverseDegreeSearch2ndPos: [keyChoice()] [ss(`1b 1 2b 2 3b 3 4 4# 5 6b 6 7b 7`)]
-Problem-TriadWaves: [zipLongestShuf(allKeys(), allKeys(), ss(`open closed`))]
+Problem-TriadWaves: [zipLongestShuf(allKeys(), `:`, allKeys(), `:`, ss(`open closed`))]
 Problem-MixTonInterval: for [allKeys()]:show-1:inline [s(`↑↓, no dir`)]dir:show-1:inline:nonrotated #br name interval against [fields.dir.at(0) == `↑↓` ? zipLongest(allKeys(), ss(`↑↓`)) : allKeys()]:stable:computed:maxlen-200
 Problem-Enclosures: how to program
 # RootMotions: #buttons #br [rootMotions()]
@@ -398,7 +403,7 @@ Cues*, warmup-key-tasks*
 # Flesch [`10m/week`]quota
 RecognitionTasks [`30m/week`]quota
 BowingTasks [`15m/week`]quota
-ContactPoint [`15m/week`]quota < ContactCircles, ContactDirections, ContactRainbow
+ContactPoint [`15m/week`]quota
 FrameExercises [`15m/2weeks`]quota
 RhythmicalChains [`10m/2weeks`]quota
 PianoScales [`15m/2weeks`]quota
