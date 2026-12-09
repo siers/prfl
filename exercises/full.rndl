@@ -28,7 +28,7 @@ ExtendedIntervalsPicked: [s(`intAll int1 int2 int3 int4 int5 int6 int7 int8`)]in
 # BowDistribution
 -=- BowDistribution #unscheduled
 BD-Cue-PulsePerBeat
-BowDistribution1: [ss(`12345678`)]:computed [\[...ss(`G D A E`), ...ss(`GD DA AE EA AD DG G D A E GD DA AE EA AD DG GDA DAE EAD ADE GDG DGD DAD ADA AEA EAE`)\]]:show-1 [metroS(55, 10)]metro:show-2:inline
+BowDistribution1: [ss(`12345678`)]:computed [\[...ss(`G D A E`), ...ss(`(GD) (DA) (AE)`)\]]:show-1 [metroS(55, 10)]metro:show-2:inline
 BowDistribution1B: [zipLongestShuf(ss(`12345678`), ss(`G D A E`))]:computed [metroS(55, 10)]metro:show-2:inline
 BowDistribution1BC: [zipLongestShuf(ss(`12345678`), ss(`G D A E`), s(`|p,`), ss(`12345`))]:computed [metroS(55, 10)]metro:show-2:inline
 BowDistribution2: [zipLongestShuf(ss(`12345678`), ss(`G D A E (GD) (DA) (AE)`))]:computed [metroS(55, 10)]metro:show-2:inline
@@ -52,7 +52,7 @@ BowDistribution4: [zipT(ss(`12345678`), zipLongest(ss(`GDAE`), ss(`(GD) (DA) (AE
 -=- FullBows #unscheduled
 FullBows1: [shuffleX(ss(`GDAE`), 15)]:show-3:inline [metroS(60, 25)]metro:show-1:inline:nonrotated [ss(`f`)]next:hide
 FullBows1Pulsed: [zipLongestShuf(shuffleX(ss(`GDAE`), 15), `:`, ss(`2 3 4 5 6 8`))]:show-3:inline [metroS(60, 25)]metro:show-1:inline:nonrotated [ss(`f`)]next:hide
-FullBows1Tilt: [zipLongestShuf(shuffleX(ss(`GDAE`), 15), `:`, ss(`tiltFlat`))]:show-3:inline [metroS(60, 25)]metro:show-1:inline:nonrotated [ss(`f`)]next:hide
+FullBows1Tilt: [zipLongestShuf(shuffleX(ss(`GDAE`), 15), `:`, ss(`tiltFlat tiltNormal`))]:show-3:inline [metroS(60, 25)]metro:show-1:inline:nonrotated [ss(`f`)]next:hide
 FullBowsIncr: [shuffleX(ss(`GDAE`), 15)]:show-3:inline [range(40, 120).flatMap(x => \[x,x,x,x\])]metro:show-1:inline [ss(`f`)]next:hide
 FullBowsRange: [shuffleX(ss(`GDAE`), 15)]:show-3:inline [metroS(60, 25)]metro:show-1:inline:nonrotated [ss(`0-100% 0-50% 50-100% 25-75% 50%±FLIP`)]:show-1:inline:nonrotated [ss(`f`)]next:hide
 FullBowsRangeInc: [shuffleX(ss(`GDAE`), 15)]:show-3:inline [range(40, 120).flatMap(x => \[x,x,x,x\])]metro:show-1:inline [ss(`0-100% 0-50% 50-100% 25-75% 50%±FLIP`)]:show-1:inline:nonrotated [ss(`f`)]next:hide
@@ -101,21 +101,18 @@ S-Oc, S-Direction, S-Cues, S-StringB*, S-ChromArp
 S-DimDbl: [keyz] [zipLongestShuf(ss(`3rd:13 3rd:24 6th:12 6th:23 6th:34`), `:`, ss(`GD DA AE`))]:show-3
 S-ChromaticSlide: [ExChromaticSlide.slides(shuffleX(`GDAE`, 4))]:show-4
 Problem-SecondPositionAllKeys: [keyChoice()]
--=- ViolinArps
 # A-Dims: changing keys, same dims, seed card
 A-3oc: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia,', inventories: invs })]
 A-3ocSuper: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia pent sus2 sus4 pentMm fifths', inventories: invs })]
 A-3ocTritones: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: '2m 2M 3m 3M 4', inventories: invs, degrees: 'd1' })]
 A-3ocDims: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dim- dim dim+', inventories: invs })]
-S-DimDbl: [keyz] [zipLongestShuf(ss(`3rd:13 3rd:24 6th:12 6th:23 6th:34`), `:`, ss(`GD DA AE`))]:show-3
-S-Direction
 DblStops: [keyz]:freeze [ss(`thirds fourths sixths octaves tenths harm unisons`)] [zipLongest(ss(`DAE`), ':', ss(`0+H-W+H, 0+W-H`), ss(`1234`))]
 Whole
 # Warmup Main
 -=- keys
 {keyz}
 -=- warmup-key
-ViolinScales [`30m/1w`]quota, ViolinArps [`30m/1w`]quota
+ViolinScales [`45m/1w`]quota
 -=- warmup-key-tasks
 {zipT(...keyz.map(key => blockLines('warmup-key'))).flat()}
 # Cues
@@ -184,10 +181,14 @@ Dots: [ss(`4 dots per beat, angle`)]
 Sixer: (3-1) 11
 DominiqueHammonds: flying detache
 -=- BowingTasks
-BowingRainbow, BowingClicks, BowDistribution, Locations, BowGym, FroschColle, Strokes, BowingCanOpener, FullBows, StringCrossingPartitions
+BowingRainbow, BowingClicks, BowDistribution, Locations, BowGym, FroschColle, Strokes, BowingCanOpener, FullBows, StringCrossingPartitions, BowingCues
 BowBreath: in, out+[ss(`up down`)]
 BowShiftVibrato: [zipT(zipT(...divide(frets(10), 4).map(shuffle)).map(shuffle).flat(), shuffleX(ss(`↑↓↑↓`), 4), shuffleX(`detache slur detache slur`, 4), shuffleX(`+1 -1 +2 -2`, 4)).map(x=>x.join(''))]:show-1 spitze narrow [metroS(42, 4)]metro:show-1:inline [`s 8f 8f 8f 8f 8f 8f`]next
 Bowing5: catch tip LH, look away (/add velocity)
+Problem-4stops: check function
+Problem-Bowing6plets: detache 6plets, while moving wrist(center) up/down
+BowingTheatrics1: [`https://photos.app.goo.gl/aoYdHLdcWkwJWpF27`]photos:link:covered
+-=- BowingCues
 BowingCue6: isolate elbow oscillations
 BowingCue7: maintain index finger
 BowingCueLeonie8: use chair or table to feel how light the bow arm could be
@@ -195,9 +196,6 @@ BowingCue9: explosive movements, Kreutzer 7
 BowingCueLeonie10: engage the fourth
 BowingCueLeonie11: stretch knuckles
 BowingCue12: observe direction of bow against violin movement [zipLongestShuf(ss(`n v`), ss(`up down left right`))]
-Problem-4stops: check function
-Problem-Bowing6plets: detache 6plets, while moving wrist(center) up/down
-BowingTheatrics1: [`https://photos.app.goo.gl/aoYdHLdcWkwJWpF27`]photos:link:covered
 -=- ContactPoint
 ContactCircles, ContactDirections, ContactRainbow
 -=- FrameExercises
