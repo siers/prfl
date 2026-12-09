@@ -20,6 +20,7 @@ import { allKeys, allKeysMin, allKeysMinMaj, arrayRotate, s } from './RandomizeL
 // seventh the key has (C^7, A-7); dom, the key's V7 (G7, E7). `chords` follows `keys`,
 // except that a rotation of them — ⏩, or a click on `keys` — leaves it alone, so the
 // backing plays on; a click that redraws the keys, or holding `keys`, rebuilds it.
+// A `fold` tag gives the card its 🔼, to hide all of this.
 // `Keys: #buttons #br [keyChoice('kRm')]`
 
 export const choices = s(`kMin kMaj kMinmaj kRm`)
@@ -70,6 +71,7 @@ export function tags(fields: Fields, rotating: boolean, choice: string = 'kMaj')
   // the chords as they stand, while the keys are only rotated
   const kept = rotating && fields.chords?.[0] && chords && isRotation(fields.chords[0], chords) ? fields.chords[0] : chords
   return [
+    { tag: 'fold', tags: ['stable', 'nonrotated'], contents: [''] },
     { tag: 'k', tags: ['stable', 'nonrotated', 'show-1', 'inline'], contents: k },
     { tag: 'back', tags: ['stable', 'nonrotated', 'show-1', 'inline'], contents: back },
     { tag: 'qual', tags: ['stable', 'nonrotated', 'show-1', 'inline', 'deps-k'], contents: qual },

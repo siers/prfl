@@ -379,6 +379,18 @@ describe('Randomize — item long-press', () => {
     expect(currentItemText(container)).toBe('alpha')
   })
 
+  test('#fold: its button hides the params and shows them again, kept on the item', () => {
+    const { container, getByTitle } = setupExecuting("-=-\nalpha #fold [s(`x y`)]p [s(`1 2`)]q #br end\nbeta")
+    const text = () => currentItemText(container)?.replace(/[🔄⏩⛓️🧬]/gu, '')
+    expect(text()).toBe('alpha  [x y] [1 2]  end🔼')
+
+    act(() => { fireEvent.click(getByTitle('hide the params')) })
+    expect(text()).toBe('alpha     end🔽')
+
+    act(() => { fireEvent.click(getByTitle('show the params')) })
+    expect(text()).toBe('alpha  [x y] [1 2]  end🔼')
+  })
+
   test('undone takes back a ✅ and leaves the card where it is', () => {
     const { container, getByText } = setupExecuting(THREE_LINES)
     const items = () => container.querySelectorAll<HTMLElement>('.rendered-item')
@@ -475,7 +487,7 @@ describe('Randomize — keyChoice', () => {
   test('a key list renders only the choice, back, qual and the keys; the empty and hidden tags render nothing', () => {
     const { container } = setupExecuting("-=-\nKeys [keyChoice('kMaj')]\nnext")
     // the 15 major keys, each once (show-16 doesn't repeat them), then the buttons
-    expect(currentItemText(container)).toMatch(/^Keys \[kMaj\] \[noBack\] \[id\] {11}\[([A-G][b#]? ){14}[A-G][b#]?\]🔄⏩⛓️🧬$/)
+    expect(currentItemText(container)).toMatch(/^Keys  \[kMaj\] \[noBack\] \[id\] {11}\[([A-G][b#]? ){14}[A-G][b#]?\]🔄⏩⛓️🧬🔼$/)
   })
 })
 

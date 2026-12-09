@@ -235,6 +235,9 @@ export const isLineBreak = (x: { tag: string | null }): boolean => x.tag === 'br
 // place, instead of after the item.
 export const isButtons = (x: { tag: string | null }): boolean => x.tag === 'buttons'
 export const hasButtons = (line: RenderLine): boolean => (line.source?.substitutions || []).some(isButtons)
+// `#fold` gives the card a button that hides its params, and shows them again.
+export const isFold = (x: { tag: string | null }): boolean => x.tag === 'fold'
+export const hasFold = (line: RenderLine): boolean => (line.source?.substitutions || []).some(isFold)
 // Prints a label in place of the value, which stays live for sheet/image displays
 // and re-rolls: `covered` shows the tag's name, `covered-xyz` shows "xyz".
 export const coverLabel = (x: Tagged & { tag: string | null }): string | null => {

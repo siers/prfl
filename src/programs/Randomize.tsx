@@ -2,7 +2,7 @@ import { renderToString } from 'react-dom/server'
 import React, { JSX, MouseEventHandler, RefObject, useEffect, useRef, useState } from 'react'
 
 import { interpolateSubtToStringPlain } from './RandomizeLang.js'
-import { hasButtons, isTyped, Substitution } from './RandomizeLangTypes.js'
+import { hasButtons, hasFold, isTyped, Substitution } from './RandomizeLangTypes.js'
 import { UserItem, findBans } from './RandomizeTypes.js'
 import { quotaSummary } from './RandomizeQuota.ts'
 import { Timer, padRight, timerLength, hm_ms, ms } from './Timers.ts'
@@ -334,6 +334,7 @@ function Randomize(controls: any): JSX.Element {
     suspend: itemSuspend,
     ban: itemBan,
     unsticky: () => recalc({ item: { sticky: false } }),
+    fold: folded => recalc({ item: { fold: folded } }),
     surface: itemSurface,
     bury: itemBury,
     toLast: itemToLast,
@@ -666,7 +667,7 @@ function Randomize(controls: any): JSX.Element {
     </>
     return <div className="w-[100dvw] flex-grow min-h-0 flex flex-col select-none">
       <div className="w-full shrink-0 pt-2 text-center text-wrap rendered-item current-item">
-        {item && <ItemContent item={item} isCurrent={true} onTag={itemHandlers.tag} buttons={buttons} />}
+        {item && <ItemContent item={item} isCurrent={true} onTag={itemHandlers.tag} buttons={buttons} folded={hasFold(item) && !!item.folded} />}
         {!(item && hasButtons(item)) && buttons}
       </div>
 

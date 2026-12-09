@@ -40,7 +40,7 @@ describe('keyChoice', () => {
 
   test('every tag but k is rebuilt by a click on k', () => {
     const tags = (card().source?.substitutions || []).map(s => `${s.tag}:${(s.tags || []).includes('deps-k')}`)
-    expect(tags).toStrictEqual(['k:false', 'back:false', 'qual:true', 'chords:true', 'mode:true', 'size:true', 'dir:true', 'seed:true', 'eqOrder:true', 'eq:true', 'eqFrom:true', 'keysFrom:true', 'br:true', 'keys:true'])
+    expect(tags).toStrictEqual(['fold:false', 'k:false', 'back:false', 'qual:true', 'chords:true', 'mode:true', 'size:true', 'dir:true', 'seed:true', 'eqOrder:true', 'eq:true', 'eqFrom:true', 'keysFrom:true', 'br:true', 'keys:true'])
   })
 
   test('clicking k walks the choices, round and back, each consistent', () => {

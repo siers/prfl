@@ -9,6 +9,7 @@ type UserItemData = {
   timer?: Timer,
   done?: boolean,
   dropped?: number,
+  folded?: boolean, // a `#fold` card's params hidden by its button
 }
 
 // A deck entry: a pointer to its line by key, plus the progress made on it.
@@ -24,8 +25,8 @@ export type UserItem = RenderLine & UserItemData
 export const toUserItem: (rl: RenderLine) => UserItem = rl => ({ ...rl, timer: undefined })
 
 export function toItemRef(item: UserItem): ItemRef {
-  const { key, timer, done, dropped } = item
-  return { key: key!, timer, done, dropped }
+  const { key, timer, done, dropped, folded } = item
+  return { key: key!, timer, done, dropped, folded }
 }
 
 export function resolveItem(lines: Lines, ref: ItemRef): UserItem {

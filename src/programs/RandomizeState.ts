@@ -129,6 +129,7 @@ export type ItemActions = {
   fsrs?: boolean, // opts the card into FSRS scheduling; only the first counts
   commitTime?: boolean, // records the timer as an accepted review, without a ✅
   typing?: { wpm: number, ms: number, accuracy: number }, // a finished `type` passage, stored with the review
+  fold?: boolean, // hides (true) or shows (false) a `#fold` card's params
 }
 
 export type TimerCommand = 'start' | 'stop' | 'restart' | 'restart-global' | 'local-as-global' | 'subtract-and-restart'
@@ -177,7 +178,7 @@ function isBare(line: RenderLine): boolean {
 export function storeLines(lines: Lines, rls: (RenderLine | UserItem)[]): [Lines, ItemRef[]] {
   const fresh: Lines = {}
   const refs = rls.map(rl => {
-    const { timer: _t, done: _d, dropped: _dr, ...line } = rl as UserItem
+    const { timer: _t, done: _d, dropped: _dr, folded: _f, ...line } = rl as UserItem
     const keyed = { ...line, key: line.key ?? hashKey(line.contents) }
     const key = keyed.key
     const stored = fresh[key] ?? lines[key]
@@ -469,6 +470,7 @@ export function modifyItemState(
       ...item,
       done: controls.done === undefined ? item.done : controls.done,
       dropped: (dropped + (controls.bury === true ? 1 : 0)) * (controls.unreview === true ? 0 : 1),
+      ...(controls.fold !== undefined && { folded: controls.fold }),
     } satisfies ItemRef
   })
 

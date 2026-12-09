@@ -1,7 +1,7 @@
 import React, { JSX } from 'react'
 
 import { interpolateSubtToString, interpolateSubtToStringPlain, renderLineContentWithTags } from './RandomizeLang.js'
-import { ContentOrTag, coverLabel, hasButtons, isButtons, isCutSemi, isHidden, isInline, isLineBreak, isLink, linkHref, makeEmptyMemory, maxLen, monospace, RenderLine, Substitution } from './RandomizeLangTypes.js'
+import { ContentOrTag, coverLabel, hasButtons, hasFold, isButtons, isCutSemi, isHidden, isInline, isLineBreak, isLink, linkHref, makeEmptyMemory, maxLen, monospace, RenderLine, Substitution } from './RandomizeLangTypes.js'
 import { CardData, UserItem, findCard } from './RandomizeTypes.js'
 import { timerLength, hoursBetweenNow } from './Timers.ts'
 import { mapParse } from '../lib/Map.js'
@@ -38,11 +38,13 @@ export type ItemHandlers = {
   toLast: () => void,
   hold: () => void,
   holdTag: (tag: string) => void,
+  fold: (folded: boolean) => void,
 }
 
 // One item's text, with its tags interpolated; only the current item shows tags.
-// A `buttons` tag renders `buttons` in its place.
-export function ItemContent({ item, isCurrent, onTag, buttons }: { item: RenderLine, isCurrent: boolean, onTag: ItemHandlers['tag'], buttons?: JSX.Element }): JSX.Element {
+// A `buttons` tag renders `buttons` in its place. `folded` hides the tags, but for
+// line breaks and the buttons.
+export function ItemContent({ item, isCurrent, onTag, buttons, folded = false }: { item: RenderLine, isCurrent: boolean, onTag: ItemHandlers['tag'], buttons?: JSX.Element, folded?: boolean }): JSX.Element {
   const [contentTags, lookupTag] = renderLineContentWithTags(item)
   return <>
     {
@@ -62,6 +64,7 @@ export function ItemContent({ item, isCurrent, onTag, buttons }: { item: RenderL
         // An empty block, not a `<br>`: after a block tag a `<br>` adds a blank line.
         if (tag && isLineBreak(subst!)) return <div key={idx} />
         if (tag && isButtons(subst!)) return <React.Fragment key={idx}>{buttons}</React.Fragment>
+        if (tag && folded) return null
 
         // `hide` feeds the sheet/image displays without printing the value.
         if (tag && isHidden(subst!)) return null
@@ -143,6 +146,8 @@ export function ItemList({ items, currentIndex, memory, subdeck, hideDone, curre
       const showSpawn = isCurrent && visibleTags && isSpawnable(item) && !deckName
       const showCheckmark = isCurrent && itemSeekExcluded(item)
       const sticky = isCurrent && !!findCardFromMemory(memory, item)?.sticky
+      const foldable = isCurrent && hasFold(item)
+      const folded = foldable && !!item.folded
 
       let wipeHandlers = useWipe({
         E: [{ icon: '✅', run: on.review }, { icon: '🧠', run: on.reviewFsrs }],
@@ -159,13 +164,14 @@ export function ItemList({ items, currentIndex, memory, subdeck, hideDone, curre
         {showSpawn && <a className="pl-3 select-none" title="spawn cartesian deck" onClick={e => { e.stopPropagation(); on.spawn('cartesian') }}>🧬</a>}
         {showEnter && <a className="pl-3 select-none" title="enter subdeck" onClick={e => { e.stopPropagation(); on.enter(item) }}>📂</a>}
         {deckName && <a className="pl-3 select-none" title="clean this subdeck" onClick={e => { e.stopPropagation(); on.clean(item) }}>🧹</a>}
+        {foldable && <a className="pl-3 select-none" title={folded ? 'show the params' : 'hide the params'} onClick={e => { e.stopPropagation(); on.fold(!folded) }}>{folded ? '🔽' : '🔼'}</a>}
         {sticky && <a className="pl-3 select-none" title="erase the sticky" onClick={e => { e.stopPropagation(); on.unsticky() }}><img src="eraser.webp" alt="erase" className="inline-block h-[1.1em] w-[1.1em] object-contain align-[-0.125em]" /></a>}
       </>
 
       return <div key={index} className={`w-full text-center text-wrap rendered-item ${isCurrent ? 'current-item' : ''}`} onClick={_ => on.select(index)} {...wipeHandlers}>
         {
           showCheckmark ? <>✅</> : <>
-            <ItemContent item={item} isCurrent={isCurrent} onTag={on.tag} buttons={buttons} />
+            <ItemContent item={item} isCurrent={isCurrent} onTag={on.tag} buttons={buttons} folded={folded} />
             {!hasButtons(item) && buttons}
           </>
         }
