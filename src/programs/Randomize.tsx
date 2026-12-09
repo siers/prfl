@@ -499,6 +499,8 @@ function Randomize(controls: any): JSX.Element {
   // The chart's 2x: every chord twice as long, on the chart as in the backing. Kept
   // across items, like a tempo.
   const [chordsDoubled, setChordsDoubled] = React.useState(false)
+  // The chart's 🙈: only the chord sounding is shown. Kept across items too.
+  const [chordsHidden, setChordsHidden] = React.useState(false)
   const metroChords = React.useMemo(
     () => writtenChords && chordsDoubled ? stretchProgression(writtenChords, 2) : writtenChords,
     [writtenChords, chordsDoubled])
@@ -591,7 +593,8 @@ function Randomize(controls: any): JSX.Element {
     if (!metroChords) return null
     return <ChordChart progression={metroChords} at={chordAt} playing={backingOn} onToggle={toggleBacking} onStop={stopBacking}
       range={backingRange} onPick={pickBacking}
-      onFocus={() => setSheetFocus(f => !f)} doubled={chordsDoubled} onDouble={toggleDoubled} />
+      onFocus={() => setSheetFocus(f => !f)} doubled={chordsDoubled} onDouble={toggleDoubled}
+      hidden={chordsHidden} onHide={() => setChordsHidden(h => !h)} />
   }
 
   // Image block, sibling of sheetPanel in the flex container. Every

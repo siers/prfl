@@ -16,12 +16,19 @@ test('the sounding chord is highlighted', () => {
   expect(highlighted.join(',')).toBe('G7')
 })
 
-test('the button row: play, stop, slim view, and 1x / 2x', () => {
+test('the button row: play, stop, slim view, 1x / 2x, and the eye', () => {
   const { progression } = parseProgression('| C^7 |')
   const row = (doubled: boolean) => [...renderToStaticMarkup(
-    <ChordChart progression={progression} at={null} playing={false} onToggle={() => {}} onStop={() => {}} onFocus={() => {}} doubled={doubled} onDouble={() => {}} />
+    <ChordChart progression={progression} at={null} playing={false} onToggle={() => {}} onStop={() => {}} onFocus={() => {}} doubled={doubled} onDouble={() => {}} hidden={doubled} onHide={() => {}} />
   ).matchAll(/<a [^>]*>([^<]*)<\/a>/g)].map(m => m[1]).join(' ')
-  expect(`${row(false)} / ${row(true)}`).toBe('▶️ ⏹️ ⛶ 1x / ▶️ ⏹️ ⛶ 2x')
+  expect(`${row(false)} / ${row(true)}`).toBe('▶️ ⏹️ ⛶ 1x 👁️ / ▶️ ⏹️ ⛶ 2x 🙈')
+})
+
+test('under 🙈 only the sounding chord shows; the others keep their place', () => {
+  const { progression } = parseProgression('| D-7 G7 | C^7 |')
+  const html = renderToStaticMarkup(<ChordChart progression={progression} at={{ bar: 0, chord: 1 }} playing={true} onToggle={() => {}} hidden={true} />)
+  const cells = [...html.matchAll(/data-chord="[^"]*" class="([^"]*)">([^<]*)</g)].map(m => `${m[2]}:${m[1].includes('text-transparent') ? 'hidden' : 'shown'}`)
+  expect(cells.join(' ')).toBe('D−7:hidden G7:shown CΔ7:hidden')
 })
 
 // jsdom has no layout: every cell is stubbed 100px wide from x 0, so a pointer's x is

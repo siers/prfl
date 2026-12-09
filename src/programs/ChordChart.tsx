@@ -53,18 +53,20 @@ export function dragSpan(progression: Progression, anchor: ChordAt, pressed: num
 // A progression as a lead-sheet grid, four bars a row, each chord as wide as its
 // beats, under a play/pause and a stop for its backing track, a ⛶ for the slim view
 // (`onFocus`) and a 1x / 2x that says, and toggles, whether every chord plays twice
-// as long (`doubled`, `onDouble`; the caller passes the stretched progression).
+// as long (`doubled`, `onDouble`; the caller passes the stretched progression), and
+// 👁️ / 🙈, every chord shown or only the one sounding (`hidden`, `onHide`): a hidden
+// chord keeps its place, and can still be pressed and dragged over.
 // `at` is the chord sounding now, highlighted — or where a pause left it; null when
 // stopped. `range` is what the backing plays, a loop shaded purple.
 //
 // Pressing a chord and letting go plays from it, through the whole progression — the
 // chord shaded green while pressed. Dragging loops the chords it covers, at least 90%
 // of each (see dragSpan), shaded purple as it goes: `onPick` hears which.
-export function ChordChart({ progression, at, playing, onToggle, range = wholeRange, onPick = () => {}, onStop, onFocus, doubled = false, onDouble }:
+export function ChordChart({ progression, at, playing, onToggle, range = wholeRange, onPick = () => {}, onStop, onFocus, doubled = false, onDouble, hidden = false, onHide }:
   {
     progression: Progression, at: ChordAt | null, playing: boolean, onToggle: () => void,
     range?: BackingRange, onPick?: (range: BackingRange) => void, onStop?: () => void,
-    onFocus?: () => void, doubled?: boolean, onDouble?: () => void
+    onFocus?: () => void, doubled?: boolean, onDouble?: () => void, hidden?: boolean, onHide?: () => void
   }): JSX.Element {
   const rows: Chord[][][] = []
   progression.bars.forEach((bar, i) => {
@@ -101,7 +103,7 @@ export function ChordChart({ progression, at, playing, onToggle, range = wholeRa
     return <div key={key} style={{ flexGrow: beats, flexBasis: 0, touchAction: 'none' }}
       data-bar={c.bar} data-chord={c.chord}
       onPointerDown={e => down(e, c)}
-      className={`px-1 rounded whitespace-nowrap cursor-pointer select-none ${current ? 'bg-[#646cff] text-white' : isStart(c) ? 'bg-[#22c55e]/30' : inShaded(c) ? 'bg-[#646cff]/20' : ''}`}>
+      className={`px-1 rounded whitespace-nowrap cursor-pointer select-none ${current ? 'bg-[#646cff] text-white' : isStart(c) ? 'bg-[#22c55e]/30' : inShaded(c) ? 'bg-[#646cff]/20' : ''} ${hidden && !current ? 'text-transparent' : ''}`}>
       {content}
     </div>
   }
@@ -114,6 +116,7 @@ export function ChordChart({ progression, at, playing, onToggle, range = wholeRa
       {onStop && <a className="pl-3 select-none cursor-pointer" onClick={onStop} title="stop backing">⏹️</a>}
       {onFocus && <a className="pl-3 select-none cursor-pointer" onClick={onFocus} title="slim view">⛶</a>}
       {onDouble && <a className="pl-3 select-none cursor-pointer" onClick={onDouble} title="every chord twice as long">{doubled ? '2x' : '1x'}</a>}
+      {onHide && <a className="pl-3 select-none cursor-pointer" onClick={onHide} title={hidden ? 'show every chord' : 'show only the chord sounding'}>{hidden ? '🙈' : '👁️'}</a>}
     </div>
     <div className="w-full max-w-xl mx-auto min-h-0 overflow-y-auto">
     {rows.map((row, r) =>
