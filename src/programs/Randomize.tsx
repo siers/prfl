@@ -508,7 +508,9 @@ function Randomize(controls: any): JSX.Element {
   const [backingOn, setBackingOn] = React.useState(false)
   // What of the chart it plays, as picked on the chart.
   const [backingRange, setBackingRange] = React.useState<BackingRange>(wholeRange)
-  React.useEffect(() => { setChordAt(null); setBackingOn(false); setBackingRange(wholeRange) }, [writtenChords])
+  // New chords on the same card, as when holding `keys`, play on from their top.
+  React.useEffect(() => { setChordAt(null); setBackingRange(wholeRange) }, [writtenChords])
+  React.useEffect(() => { setBackingOn(false) }, [items[currentIndex]?.key])
   // 2x keeps the backing playing; a picked chord or loop no longer points at the same chords.
   const toggleDoubled = () => {
     setChordAt(null)

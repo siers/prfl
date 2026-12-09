@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest'
-import { evalContents, rotateInterpolableLine } from './RandomizeLang'
+import { evalContents, rerollSubstitution, rotateInterpolableLine } from './RandomizeLang'
 import type { RenderLine } from './RandomizeLangTypes'
 import { keysOf } from './Exercise20261127RootMotions'
-import { progression } from './Exercise20261127KeyChoice'
+import { isRotation, progression } from './Exercise20261127KeyChoice'
 import { itemMetroChords } from './RandomizeState'
 
 const fields = (line: RenderLine): Record<string, string[]> =>
@@ -116,5 +116,21 @@ describe('keyChoice', () => {
         expect([f.back[0], f.qual.length, f.chords]).toStrictEqual(['back', 3, [progression(f.keys, f.qual[0])]])
       }
     }
+  })
+
+  test('under back, holding keys redraws the chords every time', () => {
+    for (const choice of ['kMaj', 'kMinmaj', 'kRm']) {
+      let line = rotateInterpolableLine(card(`'${choice}'`), 'back')
+      for (let i = 0; i < 5; i++) {
+        line = rerollSubstitution(line, 'keys')
+        const f = fields(line)
+        expect([choice, f.chords]).toStrictEqual([choice, [progression(f.keys, f.qual[0])]])
+      }
+    }
+  })
+
+  test('isRotation: the same bars, started elsewhere', () => {
+    expect(['| C | F | G |', '| G | C | F |', '| F | C | G |', '| C | F |'].map(b => isRotation('| C | F | G |', b)))
+      .toStrictEqual([true, true, false, false])
   })
 })

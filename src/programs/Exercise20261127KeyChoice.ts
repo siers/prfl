@@ -17,16 +17,25 @@ import { allKeys, allKeysMin, allKeysMinMaj, arrayRotate, s } from './RandomizeL
 // key round, which brings up the chord chart and its backing track; under noBack
 // it is empty and there is no chart. `qual` says which chord, under every choice,
 // kept across `k` clicks: id (the default), the tonic triad (C, A-); add7, with the
-// seventh the key has (C^7, A-7); dom, the key's V7 (G7, E7). ⏩ leaves `chords` alone, so
-// the backing plays on: it is rebuilt only when a click redraws the keys.
+// seventh the key has (C^7, A-7); dom, the key's V7 (G7, E7). `chords` follows `keys`,
+// except that a rotation of them — ⏩, or a click on `keys` — leaves it alone, so the
+// backing plays on; a click that redraws the keys, or holding `keys`, rebuilds it.
 // `Keys: #buttons #br [keyChoice('kRm')]`
 
 export const choices = s(`kMin kMaj kMinmaj kRm`)
 
 const keyLists: Record<string, () => string[]> = { kMin: allKeysMin, kMaj: allKeys, kMinmaj: allKeysMinMaj }
 
-// every field a click can change, bar `keys` itself, whose ⏩ would stop the backing
-const chordsDeps = ['k', 'back', 'qual', 'mode', 'size', 'dir', 'seed', 'eqOrder', 'eq'].map(d => `deps-${d}`)
+// every field a click or a hold can change
+const chordsDeps = ['k', 'back', 'qual', 'keys', 'mode', 'size', 'dir', 'seed', 'eqOrder', 'eq'].map(d => `deps-${d}`)
+
+const barsOf = (chords: string): string[] => chords.split('|').map(b => b.trim()).filter(b => b.length > 0)
+
+// whether `b` is `a` started from another bar: | C | F | G | → | F | G | C |
+export function isRotation(a: string, b: string): boolean {
+  const x = barsOf(a), y = barsOf(b)
+  return x.length === y.length && x.some((_bar, i) => _.isEqual([...x.slice(i), ...x.slice(0, i)], y))
+}
 
 export const quals = s(`id add7 dom`)
 
@@ -57,11 +66,14 @@ export function tags(fields: Fields, rotating: boolean, choice: string = 'kMaj')
   const listKeys = !list ? [] : rotating && _.isEqual(_.sortBy(fields.keys || []), _.sortBy(list())) ? fields.keys : list()
   const contents = (g: GeneratedTag) => !list ? g.contents : g.tag === 'keys' ? listKeys : []
   const keys = !list ? rm.find(g => g.tag === 'keys')!.contents : listKeys
+  const chords = back[0] === 'back' ? progression(keys, qual[0]) : ''
+  // the chords as they stand, while the keys are only rotated
+  const kept = rotating && fields.chords?.[0] && chords && isRotation(fields.chords[0], chords) ? fields.chords[0] : chords
   return [
     { tag: 'k', tags: ['stable', 'nonrotated', 'show-1', 'inline'], contents: k },
     { tag: 'back', tags: ['stable', 'nonrotated', 'show-1', 'inline'], contents: back },
     { tag: 'qual', tags: ['stable', 'nonrotated', 'show-1', 'inline', 'deps-k'], contents: qual },
-    { tag: 'chords', tags: ['stable', 'nonrotated', 'hide', ...chordsDeps], contents: [back[0] === 'back' ? progression(keys, qual[0]) : ''] },
+    { tag: 'chords', tags: ['stable', 'nonrotated', 'hide', ...chordsDeps], contents: [kept] },
     ...rm.map(g => ({ ...g, tags: [...(g.tags || []), 'deps-k'], contents: contents(g) })),
   ]
 }
