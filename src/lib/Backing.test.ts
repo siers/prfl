@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { backingPass, parseFragment, parseProgression, spanPass, styles, voicingChoices, wholeSpan } from './Backing'
+import { backingPass, Progression, parseFragment, parseProgression, spanPass, stretchProgression, styles, voicingChoices, wholeSpan } from './Backing'
 import { seededRandom } from './Random'
 
 const style = styles['medium-swing']
@@ -21,6 +21,22 @@ describe('parseProgression', () => {
 
   test('reports unknown chords', () => {
     expect(parseProgression('| H7 |').errors).toEqual(['unknown chord "H7"'])
+  })
+})
+
+describe('stretchProgression', () => {
+  const show = (p: Progression) => p.bars.map(bar => bar.length === 0 ? 'n' : bar.map(c => `${c.name}@${c.at}+${c.beats}`).join(' ')).join(' | ')
+
+  test('doubles every chord, a split bar into a bar each', () => {
+    const { progression } = parseProgression('| D-7 G7 | C^7 | n | F A7 D-7 |')
+    expect(show(stretchProgression(progression, 2)))
+      .toBe('D-7@0+4 | G7@0+4 | C^7@0+4 | C^7@0+4 | n | n | F@0+4 | A7@0+2 D-7@2+2')
+  })
+
+  test('a chord crossing a barline is written in both bars', () => {
+    const { progression } = parseProgression('| C F |')
+    progression.bars[0] = [{ ...progression.bars[0][0], beats: 3 }, { ...progression.bars[0][1], at: 3, beats: 1 }]
+    expect(show(stretchProgression(progression, 2))).toBe('C@0+4 | C@0+2 F@2+2')
   })
 })
 

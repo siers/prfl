@@ -51,17 +51,20 @@ export function dragSpan(progression: Progression, anchor: ChordAt, pressed: num
 }
 
 // A progression as a lead-sheet grid, four bars a row, each chord as wide as its
-// beats, under a start/stop button for its backing track. `at` is the chord sounding
+// beats, under a start/stop button for its backing track, a ⛶ for the slim view
+// (`onFocus`) and a 1x / 2x that says, and toggles, whether every chord plays twice
+// as long (`doubled`, `onDouble`; the caller passes the stretched progression). `at` is the chord sounding
 // now, highlighted; null while nothing plays. `range` is what the backing plays, a loop
 // shaded purple.
 //
 // Pressing a chord and letting go plays from it, through the whole progression — the
 // chord shaded green while pressed. Dragging loops the chords it covers, at least 90%
 // of each (see dragSpan), shaded purple as it goes: `onPick` hears which.
-export function ChordChart({ progression, at, playing, onToggle, range = wholeRange, onPick = () => {} }:
+export function ChordChart({ progression, at, playing, onToggle, range = wholeRange, onPick = () => {}, onFocus, doubled = false, onDouble }:
   {
     progression: Progression, at: ChordAt | null, playing: boolean, onToggle: () => void,
-    range?: BackingRange, onPick?: (range: BackingRange) => void
+    range?: BackingRange, onPick?: (range: BackingRange) => void,
+    onFocus?: () => void, doubled?: boolean, onDouble?: () => void
   }): JSX.Element {
   const rows: Chord[][][] = []
   progression.bars.forEach((bar, i) => {
@@ -108,6 +111,8 @@ export function ChordChart({ progression, at, playing, onToggle, range = wholeRa
     <div className="w-full max-w-xl mx-auto">
     <div className="text-center mb-2">
       <a className="select-none cursor-pointer" onClick={onToggle} title={playing ? 'stop backing' : 'start backing'}>{playing ? '⏹️' : '▶️'}</a>
+      {onFocus && <a className="pl-3 select-none cursor-pointer" onClick={onFocus} title="slim view">⛶</a>}
+      {onDouble && <a className="pl-3 select-none cursor-pointer" onClick={onDouble} title="every chord twice as long">{doubled ? '2x' : '1x'}</a>}
     </div>
     {rows.map((row, r) =>
       <div key={r} className="flex flex-row my-1">

@@ -96,6 +96,30 @@ export function parseProgression(text: string): { progression: Progression, erro
   return { progression: { bars, beatsPerBar }, errors }
 }
 
+// The progression with every chord lasting `factor` times as long, laid out again in
+// bars of the same meter: | D-7 G7 | C^7 | at 2 is | D-7 | G7 | C^7 | C^7 |. A chord
+// that crosses a barline is written in both bars; a bar of N.C. becomes `factor` of them.
+export function stretchProgression(progression: Progression, factor: number): Progression {
+  const { beatsPerBar } = progression
+  const bars: Chord[][] = []
+  progression.bars.forEach(bar => {
+    const first = bars.length
+    for (let i = 0; i < factor; i++) bars.push([])
+    for (const chord of bar) {
+      let from = chord.at * factor
+      const to = from + chord.beats * factor
+      while (from < to) {
+        const index = Math.floor(from / beatsPerBar)
+        const at = from - index * beatsPerBar
+        const beats = Math.min(to - from, beatsPerBar - at)
+        bars[first + index].push({ ...chord, at, beats })
+        from += beats
+      }
+    }
+  })
+  return { bars, beatsPerBar }
+}
+
 // A fragment's notes, its placeholders still unresolved. Notes left sounding at the
 // end are dropped; velocity-0 note-ons are length markers, not notes.
 interface RawNote { note: string, time: number, duration: number, velocity: number }

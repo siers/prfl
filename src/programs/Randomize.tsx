@@ -11,7 +11,7 @@ import { parseInt } from 'lodash'
 import { DeckCursor, Decks, DEFAULT_DECK, deckItems, deckGet } from './Decks.ts'
 import { Synth, breakProgress, unlockAudio } from './Synth.tsx'
 import { ChordChart } from './ChordChart.tsx'
-import { wholeRange, type BackingRange, type ChordAt } from '../lib/Backing.ts'
+import { stretchProgression, wholeRange, type BackingRange, type ChordAt } from '../lib/Backing.ts'
 import SheetOSMD from './SheetOSMD.tsx'
 import TypeField, { Typing } from './Typer.tsx'
 import { ErrorBoundary } from 'react-error-boundary'
@@ -38,7 +38,7 @@ function Randomize(controls: any): JSX.Element {
   const { setState, advanceRef } = controls
 
   const [switcherOpen, setSwitcherOpen] = useState(false)
-  // Clicking the sheet swaps the whole UI for the slim sheet view.
+  // Clicking the sheet, or the chart's ⛶, swaps the whole UI for the slim view.
   const [sheetFocus, setSheetFocus] = useState(false)
   // The item's panels are the sheet, the chord chart and the images below the
   // items list. 🎯 narrows the list to the current item, leaving them the room.
@@ -495,14 +495,26 @@ function Randomize(controls: any): JSX.Element {
   // progression's text and the card, not the item object, which the timer
   // rebuilds on every start and stop: that would switch the backing off.
   const chordsKey = `${currentIndex} ${JSON.stringify((items[currentIndex]?.source?.substitutions || []).find(s => s.tag === 'chords')?.contents ?? null)}`
-  const metroChords = React.useMemo(() => itemMetroChords(items[currentIndex]), [chordsKey])
+  const writtenChords = React.useMemo(() => itemMetroChords(items[currentIndex]), [chordsKey])
+  // The chart's 2x: every chord twice as long, on the chart as in the backing. Kept
+  // across items, like a tempo.
+  const [chordsDoubled, setChordsDoubled] = React.useState(false)
+  const metroChords = React.useMemo(
+    () => writtenChords && chordsDoubled ? stretchProgression(writtenChords, 2) : writtenChords,
+    [writtenChords, chordsDoubled])
   // The chord the backing track is on, for the chart; cleared when the item changes.
   const [chordAt, setChordAt] = React.useState<ChordAt | null>(null)
   // The chart's start/stop: off by default, and off again on every new item.
   const [backingOn, setBackingOn] = React.useState(false)
   // What of the chart it plays, as picked on the chart.
   const [backingRange, setBackingRange] = React.useState<BackingRange>(wholeRange)
-  React.useEffect(() => { setChordAt(null); setBackingOn(false); setBackingRange(wholeRange) }, [metroChords])
+  React.useEffect(() => { setChordAt(null); setBackingOn(false); setBackingRange(wholeRange) }, [writtenChords])
+  // 2x keeps the backing playing; a picked chord or loop no longer points at the same chords.
+  const toggleDoubled = () => {
+    setChordAt(null)
+    setBackingRange(wholeRange)
+    setChordsDoubled(d => !d)
+  }
   // Starting the backing starts a stopped timer too, as nothing sounds without it.
   // ▶️ plays the loop from its top, a picked chord from that chord.
   const toggleBacking = () => {
@@ -565,7 +577,8 @@ function Randomize(controls: any): JSX.Element {
   function chartPanel() {
     if (!metroChords) return null
     return <ChordChart progression={metroChords} at={backingOn ? chordAt : null} playing={backingOn} onToggle={toggleBacking}
-      range={backingRange} onPick={pickBacking} />
+      range={backingRange} onPick={pickBacking}
+      onFocus={() => setSheetFocus(f => !f)} doubled={chordsDoubled} onDouble={toggleDoubled} />
   }
 
   // Image block, sibling of sheetPanel in the flex container. Every
@@ -642,6 +655,8 @@ function Randomize(controls: any): JSX.Element {
       </div>
 
       {sheetPanel(item?.source?.substitutions || [])}
+
+      {chartPanel()}
     </div>
   }
 
