@@ -69,12 +69,20 @@ test('quotaMet: 1 when nothing is owed, else the share of the amount not owed', 
   expect(quotaMet(undefined, hourADay, noon(1))).toBe(0)
 })
 
+test('quotaMet: 1 when the card was done today, whatever it still owes', () => {
+  const card = { reviews: [review(1, 60), review(5, 10)] }
+  expect(quotaOwed(card, hourADay, noon(5))).toBe(230 * MINUTE)
+  expect(quotaMet(card, hourADay, noon(5))).toBe(1)
+  expect(quotaMet(card, hourADay, noon(6))).toBe(1 - 290 / 420)
+})
+
 test('quotaSummary: the time owed against the field, or the time ahead', () => {
   const [line] = evalContents('-=-\nScales [`1h/day`]quota')
   const card = { reviews: [review(1, 50), review(2, 27)] }
-  expect(quotaSummary(line, card, noon(2))).toBe('quota 1h/day: 33m00.00 owed, not met')
+  expect(quotaSummary(line, card, noon(2))).toBe('quota 1h/day: 33m00.00 owed, done today')
   expect(quotaSummary(line, { reviews: [...card.reviews, review(2, 40)] }, noon(2))).toBe('quota 1h/day: 7m00.00 ahead, met')
   expect(quotaSummary(line, { reviews: [review(2, 60)] }, noon(2))).toBe('quota 1h/day: 0.00s ahead, met')
+  expect(quotaSummary(line, card, noon(3))).toBe('quota 1h/day: 1h00m00.00 owed, not met')
   expect(quotaSummary(line, null, noon(2))).toBe('quota 1h/day: 1h00m00.00 owed, not met')
   expect(quotaSummary(evalContents('-=-\nScales [`1h/fortnight`]quota')[0], null, noon(2))).toBe("quota 1h/fortnight: doesn't parse")
   expect(quotaSummary(evalContents('-=-\nScales')[0], card, noon(2))).toBe('no quota')

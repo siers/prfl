@@ -279,7 +279,7 @@ first review's day on, and each review takes its length off. A session counts
 for at most three days' shares, and a card owes at most the quota's amount.
 Time done beyond the day's share carries over: three days' worth today covers
 today and the next two days. Lines that owe time go before everything else,
-the most behind first. Lines that owe nothing start done, like a banned card,
+the most behind first. Lines that owe nothing, or were done today, start done, like a banned card,
 so they're hidden while done items are; they're scheduled last.
 The field never renders.
 

@@ -64,8 +64,15 @@ export function quotaOwed(card: CardData | undefined, quota: Quota, now: number)
   return owed
 }
 
-// How much of the quota is met, 0 to 1: 1 when nothing is owed today.
+// Whether the card has a review on `now`'s calendar day.
+export function doneToday(card: CardData | undefined, now: number): boolean {
+  return (card?.reviews || []).some(r => localDay(r.time) === localDay(now))
+}
+
+// How much of the quota is met, 0 to 1: 1 when nothing is owed today, or when
+// the card was done today, whatever it still owes.
 export function quotaMet(card: CardData | undefined, quota: Quota, now: number): number {
+  if (doneToday(card, now)) return 1
   return Math.min(1, Math.max(0, 1 - quotaOwed(card, quota, now) / quota.amount))
 }
 
@@ -76,13 +83,14 @@ export function lineQuotaMet(line: RenderLine, card: CardData | undefined, now: 
   return quota === null ? null : quotaMet(card, quota, now)
 }
 
-// One line on a card's quota: `quota 1h/week: 8m34.29 owed, not met`, or
-// `quota 1h/week: 17m08.57 ahead, met`.
+// One line on a card's quota: `quota 1h/week: 8m34.29 owed, not met`, `… owed,
+// done today`, or `quota 1h/week: 17m08.57 ahead, met`.
 export function quotaSummary(line: RenderLine | null, card: CardData | null, now: number): string {
   const field = quotaField(line)
   if (field === null) return 'no quota'
   const quota = parseQuota(field)
   if (quota === null) return `quota ${field}: doesn't parse`
   const owed = quotaOwed(card ?? undefined, quota, now)
-  return owed > 0 ? `quota ${field}: ${ms(owed / 1000)} owed, not met` : `quota ${field}: ${ms(-owed / 1000)} ahead, met`
+  if (owed <= 0) return `quota ${field}: ${ms(-owed / 1000)} ahead, met`
+  return `quota ${field}: ${ms(owed / 1000)} owed, ${doneToday(card ?? undefined, now) ? 'done today' : 'not met'}`
 }
