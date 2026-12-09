@@ -32,13 +32,13 @@ describe('Scales3oc', () => {
     expect(card('D').source?.substitutions?.map(s => [s.tag, s.tags])).toStrictEqual([
       ['key', ['freeze', 'inline']],
       ['div', ['show-1', 'inline', 'nonrotated']],
-      ['offset', ['show-1', 'computed', 'inline']],
+      ['offset', ['show-1', 'computed', 'inline', 'deps-div']],
       ['metro', ['show-1', 'inline']],
       ['per', ['inline']],
       ['tempo', ['computed', 'inline']],
       ['mode', ['cut-semi', 'maxlen-80', 'show-4']],
       ['inv', ['inline', 'show-1', 'nonrotated']],
-      ['shifts', ['computed', 'show-1', 'inline']],
+      ['shifts', ['computed', 'show-1', 'inline', 'deps-key', 'deps-target', 'deps-mode', 'deps-inv']],
       ['additional', ['computed']],
     ])
   })
@@ -72,6 +72,23 @@ describe('Scales3oc', () => {
     expect(fields(rotated).mode).toStrictEqual(fields(line).mode)
     expect(fields(rotated).metro).toStrictEqual(fields(line).metro)
     consistent(rotated)
+  })
+
+  test('rotating the metro keeps the shifts and the offset', () => {
+    for (let trial = 0; trial < 20; trial++) {
+      const line = card('E')
+      const rotated = rotateInterpolableLine(line, 'metro')
+      expect(fields(rotated).metro[0]).toBe(fields(line).metro[1])
+      expect(fields(rotated).shifts).toStrictEqual(fields(line).shifts)
+      expect(fields(rotated).offset).toStrictEqual(fields(line).offset)
+      consistent(rotated)
+    }
+  })
+
+  test('rotating the inventory re-derives the shifts', () => {
+    const line = card('E')
+    const rotated = rotateInterpolableLine(line, 'inv')
+    expect(fields(rotated).shifts).not.toStrictEqual(fields(line).shifts)
   })
 
   test('rotating the line re-derives from the next mode', () => {

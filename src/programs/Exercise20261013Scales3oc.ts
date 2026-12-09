@@ -65,13 +65,15 @@ const modulationSpecs: Spec[] = [
 ]
 export const specs: Spec[] = [
   'div:show-1:inline:nonrotated',
-  'offset:show-1:computed:inline',
+  'offset:show-1:computed:inline:deps-div',
   'metro:show-1:inline',
   'per:inline',
   'tempo:computed:inline',
   'mode:cut-semi:maxlen-80:show-4',
   'inv:inline:show-1:nonrotated',
-  'shifts:computed:show-1:inline',
+  // Rolled from what it reads, so it re-derives only when one of those changed:
+  // rotating the metro keeps the shifts.
+  'shifts:computed:show-1:inline:deps-key:deps-target:deps-mode:deps-inv',
   'additional:computed',
 ]
 

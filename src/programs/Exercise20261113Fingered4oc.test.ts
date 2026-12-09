@@ -58,8 +58,17 @@ describe('Fingered4oc', () => {
   test('prints the mode by name and first/last fingers, and no additional', () => {
     const line = card(['Db'], 'dia,')
     expect(Object.keys(fields(line)).join(' ')).toBe('key div offset metro per tempo scale mode modeShown inv shifts')
-    expect(line.source?.substitutions?.find(s => s.tag === 'mode')?.tags).toStrictEqual(['computed', 'hide'])
+    expect(line.source?.substitutions?.find(s => s.tag === 'mode')?.tags).toStrictEqual(['computed', 'hide', 'deps-key', 'deps-scale'])
     expect(fields(line).modeShown).toStrictEqual(['mix:14'])
+  })
+
+  test('rotating the metro keeps the shifts', () => {
+    for (let trial = 0; trial < 10; trial++) {
+      const line = card(['Ab'], 'dia hm mm')
+      const rotated = rotateInterpolableLine(line, 'metro')
+      expect(fields(rotated).metro[0]).toBe(fields(line).metro[1])
+      expect(fields(rotated).shifts).toStrictEqual(fields(line).shifts)
+    }
   })
 
   test('a re-roll stays consistent', () => {
