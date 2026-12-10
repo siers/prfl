@@ -109,9 +109,9 @@ export function ChordChart({ progression, at, playing, onToggle, range = wholeRa
   }
 
   // The buttons stay put; only the chords scroll when there are too many to fit.
-  return <div className="w-full flex flex-col justify-center grow min-h-0 px-3 text-2xl"
+  return <div className="w-full flex flex-col justify-center grow min-h-0 px-3 text-[1.275rem]"
     onPointerMove={move} onPointerUp={up} onPointerCancel={() => setDrag(null)} onPointerLeave={up}>
-    <div className="text-center mb-2 shrink-0">
+    <div className="text-center mb-1 shrink-0">
       <a className="select-none cursor-pointer" onClick={onToggle} title={playing ? 'pause backing' : 'play backing'}>{playing ? '⏸️' : '▶️'}</a>
       {onStop && <a className="pl-3 select-none cursor-pointer" onClick={onStop} title="stop backing">⏹️</a>}
       {onFocus && <a className="pl-3 select-none cursor-pointer" onClick={onFocus} title="slim view">⛶</a>}
@@ -120,11 +120,11 @@ export function ChordChart({ progression, at, playing, onToggle, range = wholeRa
     </div>
     <div className="w-full max-w-xl mx-auto min-h-0 overflow-y-auto">
     {rows.map((row, r) =>
-      <div key={r} className="flex flex-row my-1">
+      <div key={r} className="flex flex-row my-0.5">
         {row.map((bar, b) => {
           const index = r * barsPerRow + b
           const last = b === row.length - 1
-          return <div key={b} className={`flex flex-row flex-1 basis-0 border-l-2 ${last ? 'border-r-2' : ''} border-current/50 px-1 py-2 min-w-0`}>
+          return <div key={b} className={`flex flex-row flex-1 basis-0 border-l-2 ${last ? 'border-r-2' : ''} border-current/50 px-1 py-0.5 min-w-0`}>
             {bar.length === 0
               ? cell('N.C.', progression.beatsPerBar, { bar: index, chord: -1 }, 0)
               : bar.map((c, j) => cell(prettyChord(c.name), c.beats, { bar: index, chord: j }, j))}
