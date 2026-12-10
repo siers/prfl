@@ -43,9 +43,21 @@ export type ItemHandlers = {
 
 // One item's text, with its tags interpolated; only the current item shows tags.
 // A `buttons` tag renders `buttons` in its place. `folded` hides the tags, but for
-// line breaks, the buttons and `unfolded` ones.
+// line breaks, the buttons and `unfolded` ones, and drops a line break with
+// nothing shown after it, up to the next one or the end.
 export function ItemContent({ item, isCurrent, onTag, buttons, folded = false }: { item: RenderLine, isCurrent: boolean, onTag: ItemHandlers['tag'], buttons?: JSX.Element, folded?: boolean }): JSX.Element {
   const [contentTags, lookupTag] = renderLineContentWithTags(item)
+  const substOf = (ct: ContentOrTag) => ct[0] == 'tag' ? lookupTag.get(ct[1]) as Substitution : undefined
+  const breaks = (ct: ContentOrTag) => { const s = substOf(ct); return !!s && isLineBreak(s) }
+  const shownFolded = (ct: ContentOrTag) => {
+    const s = substOf(ct)
+    return s ? isButtons(s) || isUnfolded(s) && !isHidden(s) : ct[1].trim().length > 0
+  }
+  const emptyLineAfter = (idx: number) => {
+    const rest = contentTags.slice(idx + 1)
+    const next = rest.findIndex(breaks)
+    return !(next === -1 ? rest : rest.slice(0, next)).some(shownFolded)
+  }
   return <>
     {
       contentTags.map((ct: ContentOrTag, idx: number) => {
@@ -62,7 +74,7 @@ export function ItemContent({ item, isCurrent, onTag, buttons, folded = false }:
         if (tag && !isCurrent) return null
 
         // An empty block, not a `<br>`: after a block tag a `<br>` adds a blank line.
-        if (tag && isLineBreak(subst!)) return <div key={idx} />
+        if (tag && isLineBreak(subst!)) return folded && emptyLineAfter(idx) ? null : <div key={idx} />
         if (tag && isButtons(subst!)) return <React.Fragment key={idx}>{buttons}</React.Fragment>
         if (tag && folded && !isUnfolded(subst!)) return null
 

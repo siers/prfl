@@ -379,6 +379,15 @@ describe('Randomize — item long-press', () => {
     expect(currentItemText(container)).toBe('alpha')
   })
 
+  test('#fold: a folded card drops the line breaks with nothing after them', () => {
+    const { container, getByTitle } = setupExecuting("-=-\nalpha #fold [s(`x y`)]p #br [s(`1 2`)]q #br end #br [s(`3 4`)]r\nbeta")
+    const lines = () => container.querySelector('.current-item')!.querySelectorAll(':scope > div:empty').length
+    expect(lines()).toBe(3)
+
+    act(() => { fireEvent.click(getByTitle('hide the params')) })
+    expect(lines()).toBe(1)
+  })
+
   test('#fold: its button hides the params and shows them again, kept on the item', () => {
     const { container, getByTitle } = setupExecuting("-=-\nalpha #fold [s(`x y`)]p [s(`1 2`)]q #br end\nbeta")
     const text = () => currentItemText(container)?.replace(/[🔄⏩⛓️🧬]/gu, '')
