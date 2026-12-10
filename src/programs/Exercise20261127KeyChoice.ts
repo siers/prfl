@@ -17,7 +17,9 @@ import { allKeys, allKeysMin, allKeysMinMaj, arrayRotate, s } from './RandomizeL
 // key round, which brings up the chord chart and its backing track; under noBack
 // it is empty and there is no chart. `qual` says which chord, under every choice,
 // kept across `k` clicks: id (the default), the tonic triad (C, A-); add7, with the
-// seventh the key has (C^7, A-7); dom, the key's V7 (G7, E7). `chords` follows `keys`,
+// seventh the key has (C^7, A-7); dom, the key's V7 (G7, E7); pfx2, pfx5 and pfx25,
+// the add7 chord led into by the key's ii, its V7, or both, a bar each, the add7
+// held for two bars after both: | D-7 | C^7 |, | E7 | A-7 |, | Bh7 | E7 | A-7 | A-7 |. `chords` follows `keys`,
 // except that a rotation of them — ⏩, or a click on `keys` — leaves it alone, so the
 // backing plays on; a click that redraws the keys, or holding `keys`, rebuilds it.
 // A `fold` tag gives the card its 🔼, to hide all of this. The params are `small`,
@@ -42,24 +44,31 @@ export function isRotation(a: string, b: string): boolean {
   return x.length === y.length && x.some((_bar, i) => _.isEqual([...x.slice(i), ...x.slice(0, i)], y))
 }
 
-export const quals = s(`id add7 dom`)
+export const quals = s(`id add7 dom pfx2 pfx5 pfx25`)
 
 // the key's chord, from its scale: C id = C, Am add7 = A-7; dom is the V7, on
 // the scale's fifth degree, spelled as the key spells it, a minor key's with
-// its third raised (harmonic minor): C dom = G7, Am dom = E7, F# dom = C#7
+// its third raised (harmonic minor): C dom = G7, Am dom = E7, F# dom = C#7;
+// ii is the seventh chord on the second degree: C ii = D-7, Am ii = Bh7
 export function keyChord(key: string, qual: string): string {
   const mk = parseModalKey(key)
   if (!mk) throw new Error(`keyChoice: invalid key ${key}`)
   const scale = modeScale(mk)
   if (qual === 'id') return renderChord(scale, [third, fifth])
   if (qual === 'add7') return renderChord(scale, [third, fifth, seventh])
+  if (qual === 'ii') return renderChord(modeScale(rotateModalKey(mk, 2)), [third, fifth, seventh])
   const five = modeScale(rotateModalKey(mk, 5))
   return renderChord(mk.mode === majorMode ? five : keyAddAccidental(five, third, sharp), [third, fifth, seventh])
 }
 
-// a bar of each key's chord: C Am id → | C | A- |, add7 → | C^7 | A-7 |
+// the bars a key gets under each qual, as keyChord's quals
+const qualBars: Record<string, string[]> = {
+  pfx2: ['ii', 'add7'], pfx5: ['dom', 'add7'], pfx25: ['ii', 'dom', 'add7', 'add7'],
+}
+
+// the key's bars: C Am id → | C | A- |, add7 → | C^7 | A-7 |, pfx25 → | D-7 | G7 | C^7 | C^7 | Bh7 | E7 | A-7 | A-7 |
 export const progression = (keys: string[], qual: string = 'id'): string =>
-  keys.length === 0 ? '' : `| ${keys.map(k => keyChord(k, qual)).join(' | ')} |`
+  keys.length === 0 ? '' : `| ${keys.flatMap(k => (qualBars[qual] ?? [qual]).map(q => keyChord(k, q))).join(' | ')} |`
 
 export function tags(fields: Fields, rotating: boolean, choice: string = 'kMaj'): GeneratedTag[] {
   const k = rotating && fields.k?.length ? fields.k : arrayRotate([...choices], Math.max(0, choices.indexOf(choice)))
@@ -75,7 +84,7 @@ export function tags(fields: Fields, rotating: boolean, choice: string = 'kMaj')
   // the chords as they stand, while the keys are only rotated
   const kept = rotating && fields.chords?.[0] && chords && isRotation(fields.chords[0], chords) ? fields.chords[0] : chords
   return [
-    { tag: 'fold', tags: ['stable', 'nonrotated'], contents: [''] },
+    { tag: 'fold', tags: ['stable', 'nonrotated', 'inline'], contents: [''] },
     { tag: 'k', tags: ['stable', 'nonrotated', 'show-1', 'inline', 'small'], contents: k },
     { tag: 'back', tags: ['stable', 'nonrotated', 'show-1', 'inline', 'small'], contents: back },
     { tag: 'qual', tags: ['stable', 'nonrotated', 'show-1', 'inline', 'small', 'deps-k'], contents: qual },

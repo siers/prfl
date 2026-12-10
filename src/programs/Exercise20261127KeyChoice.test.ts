@@ -79,6 +79,15 @@ describe('keyChoice', () => {
     ])
   })
 
+  test('progression: pfx2, pfx5 and pfx25 lead into each key\'s seventh chord by its ii, its V7 or both, held two bars after both', () => {
+    const keys = ['C', 'Am', 'F#', 'Ebm']
+    expect([progression(keys, 'pfx2'), progression(keys, 'pfx5'), progression(keys, 'pfx25')]).toStrictEqual([
+      '| D-7 | C^7 | Bh7 | A-7 | G#-7 | F#^7 | Fh7 | Eb-7 |',
+      '| G7 | C^7 | E7 | A-7 | C#7 | F#^7 | Bb7 | Eb-7 |',
+      '| D-7 | G7 | C^7 | C^7 | Bh7 | E7 | A-7 | A-7 | G#-7 | C#7 | F#^7 | F#^7 | Fh7 | Bb7 | Eb-7 | Eb-7 |',
+    ])
+  })
+
   test('qual shows under every choice, id by default, and keeps its choice across k clicks', () => {
     let line = rotateInterpolableLine(card(`'kMin'`), 'back')
     const seen: string[] = []
@@ -87,7 +96,7 @@ describe('keyChoice', () => {
       seen.push(`${f.k[0]}:${f.qual.join(' ')}:${f.chords[0] === progression(f.keys, f.qual[0])}`)
       line = rotateInterpolableLine(line, j === 1 ? 'qual' : 'k')
     }
-    expect(seen).toStrictEqual(['kMin:id add7 dom:true', 'kMaj:id add7 dom:true', 'kMaj:add7 dom id:true', 'kMinmaj:add7 dom id:true'])
+    expect(seen).toStrictEqual(['kMin:id add7 dom pfx2 pfx5 pfx25:true', 'kMaj:id add7 dom pfx2 pfx5 pfx25:true', 'kMaj:add7 dom pfx2 pfx5 pfx25 id:true', 'kMinmaj:add7 dom pfx2 pfx5 pfx25 id:true'])
   })
 
   test('noBack by default leaves chords empty, so no chart; back charts the keys as they stand', () => {
@@ -113,7 +122,7 @@ describe('keyChoice', () => {
       for (const tag of ['k', 'qual', 'k', 'k', 'size', 'qual', 'rng', 'eqOrder', 'eq', 'mode', 'dir', 'qual', 'k']) {
         line = rotateInterpolableLine(line, tag)
         const f = fields(line)
-        expect([f.back[0], f.qual.length, f.chords]).toStrictEqual(['back', 3, [progression(f.keys, f.qual[0])]])
+        expect([f.back[0], f.qual.length, f.chords]).toStrictEqual(['back', 6, [progression(f.keys, f.qual[0])]])
       }
     }
   })
