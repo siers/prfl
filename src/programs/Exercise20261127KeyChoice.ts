@@ -20,7 +20,8 @@ import { allKeys, allKeysMin, allKeysMinMaj, arrayRotate, s } from './RandomizeL
 // seventh the key has (C^7, A-7); dom, the key's V7 (G7, E7). `chords` follows `keys`,
 // except that a rotation of them — ⏩, or a click on `keys` — leaves it alone, so the
 // backing plays on; a click that redraws the keys, or holding `keys`, rebuilds it.
-// A `fold` tag gives the card its 🔼, to hide all of this.
+// A `fold` tag gives the card its 🔼, to hide all of this. The params are `small`,
+// beside the keys.
 // `Keys: #buttons #br [keyChoice('kRm')]`
 
 export const choices = s(`kMin kMaj kMinmaj kRm`)
@@ -28,7 +29,10 @@ export const choices = s(`kMin kMaj kMinmaj kRm`)
 const keyLists: Record<string, () => string[]> = { kMin: allKeysMin, kMaj: allKeys, kMinmaj: allKeysMinMaj }
 
 // every field a click or a hold can change
-const chordsDeps = ['k', 'back', 'qual', 'keys', 'mode', 'size', 'dir', 'seed', 'eqOrder', 'eq'].map(d => `deps-${d}`)
+const chordsDeps = ['k', 'back', 'qual', 'keys', 'mode', 'size', 'dir', 'rng', 'eqOrder', 'eq'].map(d => `deps-${d}`)
+
+// the RootMotions params are small, beside the keys
+const rmFlags = (tag: string): string[] => tag === 'keys' || tag === 'br' ? [] : ['small']
 
 const barsOf = (chords: string): string[] => chords.split('|').map(b => b.trim()).filter(b => b.length > 0)
 
@@ -72,10 +76,10 @@ export function tags(fields: Fields, rotating: boolean, choice: string = 'kMaj')
   const kept = rotating && fields.chords?.[0] && chords && isRotation(fields.chords[0], chords) ? fields.chords[0] : chords
   return [
     { tag: 'fold', tags: ['stable', 'nonrotated'], contents: [''] },
-    { tag: 'k', tags: ['stable', 'nonrotated', 'show-1', 'inline'], contents: k },
-    { tag: 'back', tags: ['stable', 'nonrotated', 'show-1', 'inline'], contents: back },
-    { tag: 'qual', tags: ['stable', 'nonrotated', 'show-1', 'inline', 'deps-k'], contents: qual },
+    { tag: 'k', tags: ['stable', 'nonrotated', 'show-1', 'inline', 'small'], contents: k },
+    { tag: 'back', tags: ['stable', 'nonrotated', 'show-1', 'inline', 'small'], contents: back },
+    { tag: 'qual', tags: ['stable', 'nonrotated', 'show-1', 'inline', 'small', 'deps-k'], contents: qual },
     { tag: 'chords', tags: ['stable', 'nonrotated', 'hide', ...chordsDeps], contents: [kept] },
-    ...rm.map(g => ({ ...g, tags: [...(g.tags || []), 'deps-k'], contents: contents(g) })),
+    ...rm.map(g => ({ ...g, tags: [...(g.tags || []), ...rmFlags(g.tag), 'deps-k'], contents: contents(g) })),
   ]
 }

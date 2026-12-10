@@ -15,10 +15,10 @@ const rotations = (ids: string) => {
   return list.map((_, i) => [...list.slice(i), ...list.slice(0, i)].join(' '))
 }
 
-// the keys are the chain of the fields, from the key the seed picks after a
-// seed click, else from the key before
+// the keys are the chain of the fields, from the key the rng picks after a
+// rng click, else from the key before
 const expectRebuilt = (tag: string, f: Record<string, string[]>, before: Record<string, string[]>) =>
-  expect(f.keys).toStrictEqual(keysOf({ ...f, ...(tag === 'seed' ? {} : { keys: before.keys }) }))
+  expect(f.keys).toStrictEqual(keysOf({ ...f, ...(tag === 'rng' ? {} : { keys: before.keys }) }))
 
 describe('RootMotions', () => {
   test('chains per size, up and down, from C and Am', () => {
@@ -60,14 +60,14 @@ describe('RootMotions', () => {
     }
   })
 
-  test('keysOf: the class from eq and dirRand from the seed, from the current key', () => {
-    const seedFor = (pred: (seed: string) => boolean) => seeds.find(pred)!
-    const up = seedFor(s => seeded(s, 'dir rm3m', 2) === 0)
-    const down = seedFor(s => seeded(s, 'dir rm3m', 2) === 1)
+  test('keysOf: the class from eq and dirRand from the rng, from the current key', () => {
+    const rngFor = (pred: (rng: string) => boolean) => seeds.find(pred)!
+    const up = rngFor(s => seeded(s, 'dir rm3m', 2) === 0)
+    const down = rngFor(s => seeded(s, 'dir rm3m', 2) === 1)
     const rm3m0 = seeds[0]
-    const keys = (mode: string, size: string, dir: string, eq: string, seed: string, current = '') =>
+    const keys = (mode: string, size: string, dir: string, eq: string, rng: string, current = '') =>
       `${mode} ${size} ${dir} ${eq}${current ? ` at ${current}` : ''}: ` +
-      keysOf({ mode: [mode], size: [size], dir: [dir], eq: [eq], seed: [seed], ...(current ? { keys: [current] } : {}) }).join(' ')
+      keysOf({ mode: [mode], size: [size], dir: [dir], eq: [eq], rng: [rng], ...(current ? { keys: [current] } : {}) }).join(' ')
 
     expect([
       keys('maj', 'rm3m', 'dirUp', 'eq1', rm3m0, 'C'),
@@ -96,12 +96,12 @@ describe('RootMotions', () => {
     ].join('\n'))
   })
 
-  test('keysOf: without a current key in the chain, from the key the seed picks for the size, class and direction', () => {
-    const keys = (seed: string, eq = 'eq1', dir = 'dirUp', current?: string) =>
-      keysOf({ mode: ['maj'], size: ['rm3m'], dir: [dir], eq: [eq], seed: [seed], ...(current ? { keys: [current] } : {}) }).join(' ')
-    for (const seed of seeds) {
-      expect(keys(seed, 'eq1', 'dirUp', 'E')).toBe(keys(seed))
-      expect(rotations('C Eb F# A')).toContain(keys(seed))
+  test('keysOf: without a current key in the chain, from the key the rng picks for the size, class and direction', () => {
+    const keys = (rng: string, eq = 'eq1', dir = 'dirUp', current?: string) =>
+      keysOf({ mode: ['maj'], size: ['rm3m'], dir: [dir], eq: [eq], rng: [rng], ...(current ? { keys: [current] } : {}) }).join(' ')
+    for (const rng of seeds) {
+      expect(keys(rng, 'eq1', 'dirUp', 'E')).toBe(keys(rng))
+      expect(rotations('C Eb F# A')).toContain(keys(rng))
     }
     // each start for a fourth of the seeds
     expect(Object.values(_.countBy(seeds, s => keys(s)))).toStrictEqual([5, 5, 5, 5])
@@ -110,7 +110,7 @@ describe('RootMotions', () => {
     expect(seeds.some(s => rotations('C Eb F# A').indexOf(keys(s)) !== rotations('C A F# Eb').indexOf(keys(s, 'eq1', 'dirDown')))).toBe(true)
   })
 
-  test('the seed picks the class and dirRand per size, each for half or a class\'s share of the seeds', () => {
+  test('the rng picks the class and dirRand per size, each for half or a class\'s share of the seeds', () => {
     for (const [size] of sizes) {
       const count = { rm2m: 1, rm2M: 2, rm3m: 3, rm3M: 4, rm4: 1, 'rm4#': 6 }[size]!
       const picked = _.countBy(seeds, s => seededEq(s, size))
@@ -132,7 +132,7 @@ describe('RootMotions', () => {
       const line = evalContents(`RootMotions: ${src}`)[0]
       const before = fields(line)
       const after = fields(rotateInterpolableLine(line))
-      expect(Object.keys(before)).toStrictEqual(['mode', 'size', 'dir', 'seed', 'eqOrder', 'eq', 'eqFrom', 'keysFrom', 'br', 'keys'])
+      expect(Object.keys(before)).toStrictEqual(['mode', 'size', 'dir', 'rng', 'eqOrder', 'eq', 'eqFrom', 'keysFrom', 'br', 'keys'])
       expect(after.keys).toStrictEqual([...before.keys.slice(1), before.keys[0]])
     }
   })
@@ -142,13 +142,13 @@ describe('RootMotions', () => {
       'mode:stable:nonrotated:show-1:inline',
       'size:stable:nonrotated:show-1:inline',
       'dir:stable:nonrotated:show-1:inline',
-      'seed:stable:nonrotated:show-1:inline',
+      'rng:stable:nonrotated:show-1:inline:covered',
       'eqOrder:stable:nonrotated:show-1:inline',
-      'eq:stable:nonrotated:show-1:inline:deps-size:deps-eqOrder:deps-seed',
-      'eqFrom:stable:nonrotated:hide:deps-size:deps-eqOrder:deps-seed',
-      'keysFrom:stable:nonrotated:hide:deps-seed',
+      'eq:stable:nonrotated:show-1:inline:deps-size:deps-eqOrder:deps-rng',
+      'eqFrom:stable:nonrotated:hide:deps-size:deps-eqOrder:deps-rng',
+      'keysFrom:stable:nonrotated:hide:deps-rng',
       'br:stable:nonrotated',
-      'keys:show-16:inline:deps-mode:deps-size:deps-dir:deps-eq:deps-seed',
+      'keys:show-16:inline:deps-mode:deps-size:deps-dir:deps-eq:deps-rng',
     ])
   })
 
@@ -159,7 +159,7 @@ describe('RootMotions', () => {
       const before = fields(line)
       line = rotateInterpolableLine(line)
       const after = fields(line)
-      for (const tag of ['mode', 'size', 'dir', 'seed', 'eqOrder', 'eq'])
+      for (const tag of ['mode', 'size', 'dir', 'rng', 'eqOrder', 'eq'])
         expect(after[tag]).toStrictEqual(first[tag])
       expect(after.keys).toStrictEqual([...before.keys.slice(1), before.keys[0]])
     }
@@ -172,17 +172,17 @@ describe('RootMotions', () => {
     expect(rotations('eq1 eq2 eq3')).toContain(eqOptions('rm3m', 'eqFw', 'eq5').join(' '))
   })
 
-  test('clicking size, eqOrder or the seed rebuilds eq from the class the seed and size pick', () => {
+  test('clicking size, eqOrder or the rng rebuilds eq from the class the rng and size pick', () => {
     for (let i = 0; i < 30; i++) {
       let line = card()
-      for (const tag of ['size', 'eqOrder', 'seed', 'size', 'eq', 'seed', 'eqOrder', 'size']) {
+      for (const tag of ['size', 'eqOrder', 'rng', 'size', 'eq', 'rng', 'eqOrder', 'size']) {
         const before = fields(line)
         line = rotateInterpolableLine(line, tag)
         const f = fields(line)
         const count = { rm2m: 1, rm2M: 2, rm3m: 3, rm3M: 4, rm4: 1, 'rm4#': 6 }[f.size[0]]!
         expect([...f.eq].sort()).toStrictEqual(Array.from({ length: count }, (_, j) => `eq${j + 1}`).sort())
-        if (tag === 'seed') expect(f.seed).toStrictEqual([...before.seed.slice(1), before.seed[0]])
-        if (tag !== 'eq') expect(f.eq[0]).toBe(seededEq(f.seed[0], f.size[0]))
+        if (tag === 'rng') expect(f.rng).toStrictEqual([...before.rng.slice(1), before.rng[0]])
+        if (tag !== 'eq') expect(f.eq[0]).toBe(seededEq(f.rng[0], f.size[0]))
         expectRebuilt(tag, f, before)
       }
     }
@@ -199,7 +199,7 @@ describe('RootMotions', () => {
   test('clicking eq moves to the next class; mode, size, dir rebuild the keys from the same key', () => {
     for (let i = 0; i < 30; i++) {
       let line = rotateInterpolableLine(card())
-      for (const tag of ['eq', 'mode', 'keys', 'dir', 'seed', 'dir', 'size', 'eq', 'eqOrder', 'mode']) {
+      for (const tag of ['eq', 'mode', 'keys', 'dir', 'rng', 'dir', 'size', 'eq', 'eqOrder', 'mode']) {
         const before = fields(line)
         line = rotateInterpolableLine(line, tag)
         const f = fields(line)

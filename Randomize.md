@@ -427,7 +427,8 @@ below), a name containing `image` contributes an image, `br`
 (`[…]br` or `#br`) prints nothing but ends the visual line, `buttons`
 (`#buttons`, or a `buttons` entry from a multi-tag source) puts the item's
 buttons (🔄 ⏩ …) in its place instead of after the item, `fold` (`#fold`)
-adds a 🔼 to the buttons that hides every other param on the card, 🔽 showing
+adds a 🔼 to the buttons that hides every other param on the card but the
+`unfolded` ones, 🔽 showing
 them again — kept on the item for the session, shown by default — `sticky` (`#sticky`)
 stickies a new card (see Reviewing), and `next`
 drives the programme in §5.
@@ -455,7 +456,7 @@ A source registered in `fieldSources` (`RandomizeLangUtils.ts`) is called with
 its own arguments only; the evaluator passes it the line's `fields` and
 `rotating`: `[rootMotions()]`, `[keyChoice('kRm')]`. `keyChoice` is a clickable
 choice of keys — kMin, kMaj, kMinmaj, or the RootMotions card (kRm) — starting
-on the one given, kMaj by default.
+on the one given, kMaj by default. Its params are `small`.
 ``[ssUI(`1234567`)]pos:show-1`` is `ss` with a clickable order: `pos` holds
 the values, under the flags written on it, and `posOrder` (🔀 shuffled / 🔢 as
 written) switches them; 🔄 keeps the order. Untagged, it goes by the `tagN` any `[]`
@@ -523,6 +524,8 @@ back-compat alias for the same map.)
 | `covered` / `covered-xyz` | prints `[name]` (or `[xyz]`) instead of the value — which still feeds sheet/tones/image and stays re-rollable |
 | `inline` | `<span>` instead of `<div>` — stays on the same visual line |
 | `mono` | monospace |
+| `small` | a smaller font (the `tag-small` class), for params beside the values they're about |
+| `unfolded` | still shown on a folded `#fold` card |
 | `link` | each value renders as a link opening in a new tab: ``[`https://example.com/x`]ref:link``. `http(s)://` is kept, a bare `example.com` gets `https://`, any other scheme stays plain text. Clicking the link neither advances nor rotates. With `covered`, only the label shows, as a link to the current value: ``[`https://…`]instagram:link:covered`` renders `[instagram]` |
 | `type` | a typing passage (ported from TypeRacer), shown under the cards like sheet/image: the value slides past a caret on one line as you type it into the box below. The field itself is hidden on the card, as with `hide`. The first keystroke starts the card's timer, Enter accepts the card like ✅ — once the passage is finished, that also saves its `wpm` and `typingMs` (first keystroke to finish) on the card, beside the timer's own time — Escape leaves the box so the arrow/space keys step the deck again |
 | `br` | a tag *name*, not a flag — `[…]br` or `#br` prints nothing but ends the visual line |

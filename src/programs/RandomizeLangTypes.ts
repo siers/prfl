@@ -212,6 +212,10 @@ export const isNonrotated = (x: Tagged): boolean => (x.tags || []).includes('non
 export const isStable = (x: Tagged): boolean => (x.tags || []).includes('stable')
 export const isInline =(x: Tagged): boolean => (x.tags || []).includes('inline')
 export const monospace = (x: Tagged): boolean => (x.tags || []).includes('mono')
+// a smaller font, for a card's params beside the values it is about
+export const isSmall = (x: Tagged): boolean => (x.tags || []).includes('small')
+// shown on a folded `#fold` card, which hides every other param
+export const isUnfolded = (x: Tagged): boolean => (x.tags || []).includes('unfolded')
 // Renders each value as a link opening in a new tab.
 export const isLink = (x: Tagged): boolean => (x.tags || []).includes('link')
 // The href for a `link` value: http(s) as-is, a bare `example.com` gets https,

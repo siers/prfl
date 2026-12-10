@@ -9,6 +9,8 @@ html, body { width: 100dvw; height: 100dvh; overflow: hidden; }
 a { color: #4796e6; }
 
 .randomize { font-weight: 700; font-size: calc(0.75em + 2.5vmin); text-wrap: nowrap; }
+/* a card's `small` params, beside its 1.5rem ones */
+.tag-small { font-size: 1rem; }
 
 /* sidebar */
 

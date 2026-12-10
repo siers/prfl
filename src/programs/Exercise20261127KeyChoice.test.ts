@@ -12,7 +12,7 @@ const card = (args = '') => evalContents(`Keys: [keyChoice(${args})]`)[0]
 
 const majors = 'A Ab B Bb C C# Cb D Db E Eb F F# G Gb'
 const minors = 'A#m Abm Am Bbm Bm C#m Cm D#m Dm Ebm Em F#m Fm G#m Gm'
-const rmTags = ['mode', 'size', 'dir', 'seed', 'eqOrder', 'eq', 'eqFrom']
+const rmTags = ['mode', 'size', 'dir', 'rng', 'eqOrder', 'eq', 'eqFrom']
 
 // which key set a list is, or `rm` for a RootMotions chain
 const shape = (f: Record<string, string[]>) => {
@@ -40,7 +40,7 @@ describe('keyChoice', () => {
 
   test('every tag but k is rebuilt by a click on k', () => {
     const tags = (card().source?.substitutions || []).map(s => `${s.tag}:${(s.tags || []).includes('deps-k')}`)
-    expect(tags).toStrictEqual(['fold:false', 'k:false', 'back:false', 'qual:true', 'chords:true', 'mode:true', 'size:true', 'dir:true', 'seed:true', 'eqOrder:true', 'eq:true', 'eqFrom:true', 'keysFrom:true', 'br:true', 'keys:true'])
+    expect(tags).toStrictEqual(['fold:false', 'k:false', 'back:false', 'qual:true', 'chords:true', 'mode:true', 'size:true', 'dir:true', 'rng:true', 'eqOrder:true', 'eq:true', 'eqFrom:true', 'keysFrom:true', 'br:true', 'keys:true'])
   })
 
   test('clicking k walks the choices, round and back, each consistent', () => {
@@ -58,7 +58,7 @@ describe('keyChoice', () => {
   test('under kRm the RootMotions clicks work as on their own card; ⏩ steps the keys under any choice', () => {
     for (let i = 0; i < 20; i++) {
       let line = card(`'kRm'`)
-      for (const tag of ['mode', 'size', 'dir', 'seed', 'eq', 'keys', null, 'eqOrder']) {
+      for (const tag of ['mode', 'size', 'dir', 'rng', 'eq', 'keys', null, 'eqOrder']) {
         line = rotateInterpolableLine(line, tag)
         expect(shape(fields(line))).toBe('rm')
       }
@@ -110,7 +110,7 @@ describe('keyChoice', () => {
       const chords = fields(line).chords
       line = rotateInterpolableLine(rotateInterpolableLine(line), 'keys')
       expect(fields(line).chords).toStrictEqual(chords)
-      for (const tag of ['k', 'qual', 'k', 'k', 'size', 'qual', 'seed', 'eqOrder', 'eq', 'mode', 'dir', 'qual', 'k']) {
+      for (const tag of ['k', 'qual', 'k', 'k', 'size', 'qual', 'rng', 'eqOrder', 'eq', 'mode', 'dir', 'qual', 'k']) {
         line = rotateInterpolableLine(line, tag)
         const f = fields(line)
         expect([f.back[0], f.qual.length, f.chords]).toStrictEqual(['back', 3, [progression(f.keys, f.qual[0])]])

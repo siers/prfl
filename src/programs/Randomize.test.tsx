@@ -489,6 +489,18 @@ describe('Randomize — keyChoice', () => {
     // the 15 major keys, each once (show-16 doesn't repeat them), then the buttons
     expect(currentItemText(container)).toMatch(/^Keys  \[kMaj\] \[noBack\] \[id\] {11}\[([A-G][b#]? ){14}[A-G][b#]?\]🔄⏩⛓️🧬🔼$/)
   })
+
+  test('the params are small; folding hides them and the keys', () => {
+    const { container, getByTitle } = setupExecuting("-=-\nKeys [keyChoice('kMaj')]\nnext")
+    const current = () => container.querySelector<HTMLElement>('.current-item')!
+    const small = () => [...current().querySelectorAll('.tag-small')].map(e => e.textContent)
+    expect(small()).toStrictEqual(['[kMaj]', '[noBack]', '[id]'])
+    expect(current().querySelector('[data-tag="keys"]')!.classList.contains('tag-small')).toBe(false)
+
+    act(() => { fireEvent.click(getByTitle('hide the params')) })
+    expect(small()).toStrictEqual([])
+    expect(currentItemText(container)).toBe('Keys               🔄⏩⛓️🧬🔽')
+  })
 })
 
 describe('Randomize — type flag', () => {

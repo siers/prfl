@@ -1,7 +1,7 @@
 import React, { JSX } from 'react'
 
 import { interpolateSubtToString, interpolateSubtToStringPlain, renderLineContentWithTags } from './RandomizeLang.js'
-import { ContentOrTag, coverLabel, hasButtons, hasFold, isButtons, isCutSemi, isHidden, isInline, isLineBreak, isLink, linkHref, makeEmptyMemory, maxLen, monospace, RenderLine, Substitution } from './RandomizeLangTypes.js'
+import { ContentOrTag, coverLabel, hasButtons, hasFold, isButtons, isCutSemi, isHidden, isInline, isLineBreak, isLink, isSmall, isUnfolded, linkHref, makeEmptyMemory, maxLen, monospace, RenderLine, Substitution } from './RandomizeLangTypes.js'
 import { CardData, UserItem, findCard } from './RandomizeTypes.js'
 import { timerLength, hoursBetweenNow } from './Timers.ts'
 import { mapParse } from '../lib/Map.js'
@@ -43,7 +43,7 @@ export type ItemHandlers = {
 
 // One item's text, with its tags interpolated; only the current item shows tags.
 // A `buttons` tag renders `buttons` in its place. `folded` hides the tags, but for
-// line breaks and the buttons.
+// line breaks, the buttons and `unfolded` ones.
 export function ItemContent({ item, isCurrent, onTag, buttons, folded = false }: { item: RenderLine, isCurrent: boolean, onTag: ItemHandlers['tag'], buttons?: JSX.Element, folded?: boolean }): JSX.Element {
   const [contentTags, lookupTag] = renderLineContentWithTags(item)
   return <>
@@ -64,13 +64,15 @@ export function ItemContent({ item, isCurrent, onTag, buttons, folded = false }:
         // An empty block, not a `<br>`: after a block tag a `<br>` adds a blank line.
         if (tag && isLineBreak(subst!)) return <div key={idx} />
         if (tag && isButtons(subst!)) return <React.Fragment key={idx}>{buttons}</React.Fragment>
-        if (tag && folded) return null
+        if (tag && folded && !isUnfolded(subst!)) return null
 
         // `hide` feeds the sheet/image displays without printing the value.
         if (tag && isHidden(subst!)) return null
         const TagName = string || (subst && isInline(subst)) ? 'span' : 'div'
         const fontFamily = subst && monospace(subst) ? { fontFamily: 'monospace' } : {}
-        const fontSize = isCurrent ? string ? '2rem' : '1.5rem' : ''
+        // `small` takes its size from the `tag-small` class
+        const small = tag && isSmall(subst!)
+        const fontSize = isCurrent && !small ? string ? '2rem' : '1.5rem' : ''
 
         // `link` turns each value into its own link; the brackets around them
         // still rotate the field. A covered link shows only its label, linking
@@ -86,7 +88,7 @@ export function ItemContent({ item, isCurrent, onTag, buttons, folded = false }:
             anchor(linkHref(v), v.length > maxLen(subst!, 50) ? `${v.slice(0, maxLen(subst!, 50))}...` : v, i)
           )}]</>)
 
-        return (string ? content.length > 0 : interpolate.length > 2) && <TagName key={idx} data-tag={tag ? ct[1] : undefined} onClick={_ => tag && onTag(subst, ct[1])} style={{ fontSize, ...fontFamily }} >
+        return (string ? content.length > 0 : interpolate.length > 2) && <TagName key={idx} data-tag={tag ? ct[1] : undefined} onClick={_ => tag && onTag(subst, ct[1])} className={small ? 'tag-small' : undefined} style={{ fontSize, ...fontFamily }} >
           {linked || content}
         </TagName>
       })

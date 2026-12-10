@@ -5,23 +5,23 @@ import type { GeneratedTag } from './RandomizeLangTypes'
 import { arrayRotate, pickRotation, range, s, shuffle, shuffleX } from './RandomizeLangUtils'
 
 // The RootMotions card: a mode (maj, the default, or min), the size of the root motion (rm2m … rm4#) and its
-// direction, each held still by ⏩ and changed by a click, a seed, and the keys:
+// direction, each held still by ⏩ and changed by a click, an rng, and the keys:
 // a chain from a root, moving by that interval in that direction, until it is
 // back at its start.
-// The seed is one of seed1 … seed20, held still by ⏩; clicking it moves to the
+// The rng, covered, is one of seed1 … seed20, held still by ⏩; clicking it moves to the
 // next. It stands for the random choices: what dirRand means and the class, both
 // per size, and the key the chain starts on, per size, class and direction.
 // The direction is dirRand (the default), dirUp or dirDown; dirRand is up or
-// down, as the seed and the size say.
+// down, as the rng and the size say.
 // The size splits the twelve roots into equivalence classes, one chain each,
 // named by opaque ids eq1 … eqN, fixed per class: eq1 is the one holding C.
 // `eq` offers the ids as options, in `eqOrder` — eqRand shuffled (the default),
-// eqFw a semitone up, eqBw a semitone down — from the class the seed and the
+// eqFw a semitone up, eqBw a semitone down — from the class the rng and the
 // size pick: clicking it moves to the next class. Clicking size, eqOrder or the
-// seed rebuilds the options. The keys are the class's chain: ⏩ or a click on
-// them moves it on by one key, round the class. Clicking the seed rebuilds them
+// rng rebuilds the options. The keys are the class's chain: ⏩ or a click on
+// them moves it on by one key, round the class. Clicking the rng rebuilds them
 // from the key it picks; clicking mode, size, dir or eq, from the same key when
-// the new chain has it, else from the key the seed picks. 🔄 draws everything fresh.
+// the new chain has it, else from the key the rng picks. 🔄 draws everything fresh.
 // The keys go on a line of their own, after a `br`.
 // `RootMotions: #buttons #br [rootMotions()]` (or `ExRootMotions.tags(fields, rotating)`)
 
@@ -72,53 +72,53 @@ export function eqOptions(size: string, eqOrder: string, current?: string): stri
 
 // the chain of class `eq` (its roots' semitones above C, modulo the class
 // count, plus one), from the key on the same piano key as the current `keys`
-// when it has one, else from the key the seed picks for the size, class and direction:
+// when it has one, else from the key the rng picks for the size, class and direction:
 // rm3m dirUp eq2 = Db E G Bb, E G Bb Db or …; with keys E… = E G Bb Db
-export function keysOf({ mode, size, dir, seed, eq, keys: current }: Fields): string[] {
+export function keysOf({ mode, size, dir, rng, eq, keys: current }: Fields): string[] {
   const count = classCount(size[0])
   const id = (Number(eq[0].slice('eq'.length)) - 1) % count
   const c = parseModalKey(mode[0] === 'min' ? 'Cm' : 'C')!
-  const direction = dir[0] === 'dirRand' ? (seeded(seed[0], `dir ${size[0]}`, 2) ? 'dirDown' : 'dirUp') : dir[0]
+  const direction = dir[0] === 'dirRand' ? (seeded(rng[0], `dir ${size[0]}`, 2) ? 'dirDown' : 'dirUp') : dir[0]
   const keys = chain(renderModalKey(modulateModalKeySemi(c, id)[0]), (direction === 'dirDown' ? -1 : 1) * semisOf(size[0]))
   const on = current?.[0] && parseModalKey(current[0])
   const at = on ? keys.findIndex(k => pitchClass(parseModalKey(k)!.root) === pitchClass(on.root)) : -1
-  return arrayRotate(keys, at === -1 ? seeded(seed[0], `start ${size[0]} ${eq[0]} ${direction}`, keys.length) : at)
+  return arrayRotate(keys, at === -1 ? seeded(rng[0], `start ${size[0]} ${eq[0]} ${direction}`, keys.length) : at)
 }
 
-const eqFromOf = (size: string[], eqOrder: string[], seed: string[]) => `${seed[0]} ${size[0]} ${eqOrder[0]}`
+const eqFromOf = (size: string[], eqOrder: string[], rng: string[]) => `${rng[0]} ${size[0]} ${eqOrder[0]}`
 
 const gens = {
   mode: () => s(`maj min`),
   // five shuffles in a row, so a click can't tell the next size, yet each is a few clicks off
   size: () => shuffleX(sizes.map(([size]) => size), 5),
   dir: () => s(`dirRand dirUp dirDown`),
-  seed: () => shuffle(seeds),
+  rng: () => shuffle(seeds),
   eqOrder: () => s(`eqRand eqFw eqBw`),
-  // kept as rotated while the seed, size and eqOrder it was drawn for stand
-  eq: ({ size, eqOrder, seed, eq, eqFrom }) =>
-    eq?.length && eqFrom?.[0] === eqFromOf(size, eqOrder, seed) ? eq : eqOptions(size[0], eqOrder[0], seededEq(seed[0], size[0])),
-  eqFrom: ({ size, eqOrder, seed }) => [eqFromOf(size, eqOrder, seed)],
+  // kept as rotated while the rng, size and eqOrder it was drawn for stand
+  eq: ({ size, eqOrder, rng, eq, eqFrom }) =>
+    eq?.length && eqFrom?.[0] === eqFromOf(size, eqOrder, rng) ? eq : eqOptions(size[0], eqOrder[0], seededEq(rng[0], size[0])),
+  eqFrom: ({ size, eqOrder, rng }) => [eqFromOf(size, eqOrder, rng)],
   br: () => [''],
-  // from the current key while the seed it was drawn for stands
-  keys: ({ keys, keysFrom, ...f }) => keysOf({ ...f, ...(keysFrom?.[0] === f.seed[0] ? { keys } : {}) }),
-  keysFrom: ({ seed }) => [seed[0]],
+  // from the current key while the rng it was drawn for stands
+  keys: ({ keys, keysFrom, ...f }) => keysOf({ ...f, ...(keysFrom?.[0] === f.rng[0] ? { keys } : {}) }),
+  keysFrom: ({ rng }) => [rng[0]],
 } satisfies Record<string, TagGen>
 
 const specs = [
   ['mode', 'stable:nonrotated:show-1:inline'],
   ['size', 'stable:nonrotated:show-1:inline'],
   ['dir', 'stable:nonrotated:show-1:inline'],
-  ['seed', 'stable:nonrotated:show-1:inline'],
+  ['rng', 'stable:nonrotated:show-1:inline:covered'],
   ['eqOrder', 'stable:nonrotated:show-1:inline'],
-  ['eq', 'stable:nonrotated:show-1:inline:deps-size:deps-eqOrder:deps-seed'],
-  ['eqFrom', 'stable:nonrotated:hide:deps-size:deps-eqOrder:deps-seed'],
-  ['keysFrom', 'stable:nonrotated:hide:deps-seed'],
+  ['eq', 'stable:nonrotated:show-1:inline:deps-size:deps-eqOrder:deps-rng'],
+  ['eqFrom', 'stable:nonrotated:hide:deps-size:deps-eqOrder:deps-rng'],
+  ['keysFrom', 'stable:nonrotated:hide:deps-rng'],
   ['br', 'stable:nonrotated'],
-  ['keys', 'show-16:inline:deps-mode:deps-size:deps-dir:deps-eq:deps-seed'],
+  ['keys', 'show-16:inline:deps-mode:deps-size:deps-dir:deps-eq:deps-rng'],
 ] as const
 
 // keysFrom goes before the `br`, as a hidden tag last on the line would leave a
-// space, but is drawn after the keys, which read the seed it held before
+// space, but is drawn after the keys, which read the rng it held before
 const drawOrder = _.sortBy(specs, ([name]) => name === 'keysFrom')
 
 // A 🔄 rolls every tag fresh; a rotation (`rotating`) keeps the current values
