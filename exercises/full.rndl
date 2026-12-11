@@ -293,6 +293,7 @@ VL-HVL-Scale-Harm: [allKeys()]
 VL-I-VIIb: VIIb has 6b
 VL-ChromaticNeighboursDelta1: [keyChoice()]
 VL-MovingFourthVoicings: [zipLongest(allKeysMinMaj(), ss(`1234567`), ss(`↑↓`)).map(x=>x.join(` `))]:show-1
+VL-DiatonicFourthsRM5: [zipLongest(allKeysMinMaj(), ss(`1234567`), ss(`↑↓`)).map(x=>x.join(` `))]:show-1
 VL-SubSub: VIb7 IIb7 [keyChoice()]
 VL-251-OSJ: iiadd4/5 V79b11s I675 [allKeys()] [`https://www.youtube.com/shorts/BN-SoqkQSDI`]instagram:link:covered:stable find inversion in doc
 VL-Problem-TwoFifths: [keyChoice()] minor second apart [`https://www.instagram.com/p/DfsUcBDtXrH/`]instagram:link:covered
@@ -371,7 +372,7 @@ SB-HowHighTheMoon
 # GluckBar1
 AmyBeach1, Bach1, Kayser1, FSRS-Test20261019
 Problem-AllOpen: [zipLongestShuf(shuffle(allKeysMinMaj()), `:`, ss(`5, 6, 64`))]:show-4
-Problem-SecondPDimResolutions: [keyChoice()]
+Problem-SecondPDimResolutions: [keyChoice()] [`cue: check thumb contact`]
 Problem-ReverseDegreeSearch2ndPos: [keyChoice()] [ss(`1b 1 2b 2 3b 3 4 4# 5 6b 6 7b 7`)]
 Problem-TriadWaves: [zipLongestShuf(allKeys(), `:`, allKeys(), `:`, ss(`open closed`))]
 Problem-MixTonInterval: for [allKeys()]:show-1:inline [s(`↑↓, no dir`)]dir:show-1:inline:nonrotated #br name interval against [fields.dir.at(0) == `↑↓` ? zipLongest(allKeys(), ss(`↑↓`)) : allKeys()]:stable:computed:maxlen-200
@@ -385,7 +386,7 @@ AmyBeach
 BachSonateAllegro
 WhistlerDoubleStops
 Kayser
-HowHighTheMoon
+HowHighTheMoon < HHTM:jazz-piece, HHTM-Writing-VoiceLeading, HHTM-SwungMotor
 -=- focus2
 JMB
 # Maple, 
