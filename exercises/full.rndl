@@ -374,7 +374,7 @@ AmyBeach1, Bach1, Kayser1, FSRS-Test20261019
 Problem-AllOpen: [zipLongestShuf(shuffle(allKeysMinMaj()), `:`, ss(`5, 6, 64`))]:show-4
 Problem-SecondPDimResolutions: [keyChoice()] [`cue: check thumb contact`]
 Problem-ReverseDegreeSearch2ndPos: [keyChoice()] [ss(`1b 1 2b 2 3b 3 4 4# 5 6b 6 7b 7`)]
-Problem-TriadWaves: [zipLongestShuf(allKeys(), `:`, allKeys(), `:`, ss(`open closed`))]
+Problem-TriadWaves2: [zipLongestShuf(allKeys(), `:`, allKeys(), `:`, ss(`outwards inwards upwards downwards`), `:`, ss(`↑↓`))]
 Problem-MixTonInterval: for [allKeys()]:show-1:inline [s(`↑↓, no dir`)]dir:show-1:inline:nonrotated #br name interval against [fields.dir.at(0) == `↑↓` ? zipLongest(allKeys(), ss(`↑↓`)) : allKeys()]:stable:computed:maxlen-200
 # Problem-Enclosures: how to program
 # RootMotions: #buttons #br [rootMotions()]
