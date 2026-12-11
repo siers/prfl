@@ -110,6 +110,16 @@ describe('RootMotions', () => {
     expect(seeds.some(s => rotations('C Eb F# A').indexOf(keys(s)) !== rotations('C A F# Eb').indexOf(keys(s, 'eq1', 'dirDown')))).toBe(true)
   })
 
+  test('keysOf: dirChaos is the class\'s keys in a random order, from the current key', () => {
+    const keys = (current?: string) =>
+      keysOf({ mode: ['maj'], size: ['rm3m'], dir: ['dirChaos'], eq: ['eq1'], rng: [seeds[0]], ...(current ? { keys: [current] } : {}) })
+    const orders = new Set(_.range(50).map(() => keys().join(' ')))
+    expect([...orders].every(o => _.isEqual(o.split(' ').sort(), ['A', 'C', 'Eb', 'F#']))).toBe(true)
+    // more than the 4 rotations of a chain up or down
+    expect(orders.size).toBeGreaterThan(4)
+    expect(_.range(20).every(() => keys('F#')[0] === 'F#')).toBe(true)
+  })
+
   test('the rng picks the class and dirRand per size, each for half or a class\'s share of the seeds', () => {
     for (const [size] of sizes) {
       const count = { rm2m: 1, rm2M: 2, rm3m: 3, rm3M: 4, rm4: 1, 'rm4#': 6 }[size]!
@@ -124,7 +134,7 @@ describe('RootMotions', () => {
 
   test('a fresh card starts on maj, dirRand and eqRand; clicks cycle on from there', () => {
     const t = Object.fromEntries(tags({}, false).map(g => [g.tag, g.contents]))
-    expect([t.mode, t.dir, t.eqOrder]).toStrictEqual([['maj', 'min'], ['dirRand', 'dirUp', 'dirDown'], ['eqRand', 'eqFw', 'eqBw']])
+    expect([t.mode, t.dir, t.eqOrder]).toStrictEqual([['maj', 'min'], ['dirRand', 'dirUp', 'dirDown', 'dirChaos'], ['eqRand', 'eqFw', 'eqBw']])
   })
 
   test('rootMotions() reads the line\'s fields and rotating; ExRootMotions.tags takes them explicitly', () => {

@@ -11,8 +11,9 @@ import { arrayRotate, pickRotation, range, s, shuffle, shuffleX } from './Random
 // The rng, covered, is one of seed1 … seed20, held still by ⏩; clicking it moves to the
 // next. It stands for the random choices: what dirRand means and the class, both
 // per size, and the key the chain starts on, per size, class and direction.
-// The direction is dirRand (the default), dirUp or dirDown; dirRand is up or
-// down, as the rng and the size say.
+// The direction is dirRand (the default), dirUp, dirDown or dirChaos; dirRand is up or
+// down, as the rng and the size say; dirChaos is no direction, the class's keys
+// in a random order.
 // The size splits the twelve roots into equivalence classes, one chain each,
 // named by opaque ids eq1 … eqN, fixed per class: eq1 is the one holding C.
 // `eq` offers the ids as options, in `eqOrder` — eqRand shuffled (the default),
@@ -73,7 +74,8 @@ export function eqOptions(size: string, eqOrder: string, current?: string): stri
 // the chain of class `eq` (its roots' semitones above C, modulo the class
 // count, plus one), from the key on the same piano key as the current `keys`
 // when it has one, else from the key the rng picks for the size, class and direction:
-// rm3m dirUp eq2 = Db E G Bb, E G Bb Db or …; with keys E… = E G Bb Db
+// rm3m dirUp eq2 = Db E G Bb, E G Bb Db or …; with keys E… = E G Bb Db.
+// dirChaos shuffles the chain, the current key first when it has it.
 export function keysOf({ mode, size, dir, rng, eq, keys: current }: Fields): string[] {
   const count = classCount(size[0])
   const id = (Number(eq[0].slice('eq'.length)) - 1) % count
@@ -82,6 +84,7 @@ export function keysOf({ mode, size, dir, rng, eq, keys: current }: Fields): str
   const keys = chain(renderModalKey(modulateModalKeySemi(c, id)[0]), (direction === 'dirDown' ? -1 : 1) * semisOf(size[0]))
   const on = current?.[0] && parseModalKey(current[0])
   const at = on ? keys.findIndex(k => pitchClass(parseModalKey(k)!.root) === pitchClass(on.root)) : -1
+  if (direction === 'dirChaos') return at === -1 ? shuffle(keys) : [keys[at], ...shuffle(keys.filter((_k, i) => i !== at))]
   return arrayRotate(keys, at === -1 ? seeded(rng[0], `start ${size[0]} ${eq[0]} ${direction}`, keys.length) : at)
 }
 
@@ -91,7 +94,7 @@ const gens = {
   mode: () => s(`maj min`),
   // five shuffles in a row, so a click can't tell the next size, yet each is a few clicks off
   size: () => shuffleX(sizes.map(([size]) => size), 5),
-  dir: () => s(`dirRand dirUp dirDown`),
+  dir: () => s(`dirRand dirUp dirDown dirChaos`),
   rng: () => shuffle(seeds),
   eqOrder: () => s(`eqRand eqFw eqBw`),
   // kept as rotated while the rng, size and eqOrder it was drawn for stand
