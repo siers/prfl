@@ -77,8 +77,9 @@ is re-entered as-is; an exhausted or 🧹-cleaned one is instantiated fresh. Ite
 inside a subdeck can open their own block subdecks the same way. `name*` puts the
 block's lines inline instead, ordered exactly as entering its subdeck would —
 including the order. It's a key, so
-it fits a key list (`Scales, warmup*`) and takes a multiplier and `name::`. A block whose
-lines need a `prefix:` keeps a wrapper: `-=- Standards` → `{scheduleBlocks('St:StandardsT')}`.
+it fits a key list (`Scales, warmup*`) and takes a multiplier and `name::`.
+`prefix:name*` puts them in prefixed, as `scheduleBlocks('prefix:name')` would:
+`St:StandardsT*`.
 
 <a id="block-order"></a>**`#scheduled` / `#shuffled` / `#unscheduled` / `#unscheduleNew` / `#byReviews` / `#typingSchedule` set a block's order.** They're
 mutually exclusive, and on a header they override the marker:
@@ -115,6 +116,14 @@ Without a written block, the lines make a `-=- name` block of their own, placed
 before everything else so any block can call it: `-=- block` holding
 `another::thing` gives `{scheduleBlocks('another')}` a block to schedule. A multiplier goes
 in front: `2x warmup::Thing`.
+
+**`Item < rest` gives an item its block in one line.** It lists `Item` where
+it stands, and moves `rest` into the block `Item`, as `Item::rest` would, so
+the item's 📂 opens it. With a key list for `rest`, a piece gets a shared block,
+prefixed, and lines of its own:
+`HowHighTheMoon < HHTM:jazz-piece*, HHTM-Writing-VoiceLeading`. `Item` takes a
+multiplier and tags, as in a key list, and they stay on it:
+``Item [`1h/week`]quota < A, B``.
 
 **`::` with no name defines a card.** `::Scales: [key] three octaves` goes to
 no block at all: it's evaluated into the card store under its key, with nothing
