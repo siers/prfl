@@ -189,7 +189,7 @@ BowBreath: in, out+[ss(`up down`)]
 BowShiftVibrato: [zipT(zipT(...divide(frets(10), 4).map(shuffle)).map(shuffle).flat(), shuffleX(ss(`↑↓↑↓`), 4), shuffleX(`detache slur detache slur`, 4), shuffleX(`+1 -1 +2 -2`, 4)).map(x=>x.join(''))]:show-1 spitze narrow [metroS(42, 4)]metro:show-1:inline [`s 8f 8f 8f 8f 8f 8f`]next
 Bowing5: catch tip LH, look away (/add velocity)
 Problem-4stops: check function
-Problem-Bowing6plets: detache 6plets, while moving wrist(center) up/down
+Problem-Bowing6plets: [zipLongest(ss(`GDAE`), `:`, ss(`2345678`))]
 BowingTheatrics1: [`https://photos.app.goo.gl/aoYdHLdcWkwJWpF27`]photos:link:covered
 -=- BowingCues
 BowingCue6: isolate elbow oscillations
