@@ -393,6 +393,13 @@ function Randomize(controls: any): JSX.Element {
     recalc({ item: { reviewed: false, done: true, bury: false } })
   }
 
+  // Shift+Enter in the typer: a suspend that keeps a finished passage's speed
+  // on its unaccepted review.
+  function itemSuspendBurst(typing: Typing | null) {
+    burstEmojiNotif('📚')
+    recalc({ item: { reviewed: false, done: true, bury: false, ...(typing && { typing }) } })
+  }
+
   // On a banned card the same swipe unbans it, in place and not done.
   function itemBan() {
     if (findCardFromMemory(state.memory, items[currentIndex])?.banned) {
@@ -627,14 +634,14 @@ function Randomize(controls: any): JSX.Element {
   // Typer block, sibling of sheetPanel and sized like it: the first `type`-flagged field becomes
   // the passage. Keyed by the text and 🔄's round, so a re-roll always starts
   // the passage afresh. Typing starts the card's timer; Enter accepts the card
-  // like ✅.
+  // like ✅, Shift+Enter leaves it unaccepted like 📚.
   function typeDisplay(tags: Substitution[]) {
     const typed = tags.find(isTyped)
     if (!typed) return null
     const text = interpolateSubtToStringPlain(typed.contents)
     const onStart = () => { if (!localTimer?.running) modifyTimer('start') }
     return <div className="flex flex-col justify-center grow min-h-0">
-      <TypeField key={`${typerRound}:${text}`} text={text} onStart={onStart} onEnter={itemReviewBurst} />
+      <TypeField key={`${typerRound}:${text}`} text={text} onStart={onStart} onEnter={itemReviewBurst} onShiftEnter={itemSuspendBurst} />
     </div>
   }
 

@@ -239,6 +239,16 @@ describe('reduceRecalc — item actions', () => {
     })
   })
 
+  test('a Shift+Enter on a finished typing passage records it unaccepted however short its timer', () => {
+    const s = stateOf(['a', 'b'])
+    s.session!.items![DEFAULT_DECK][0].timer = { kind: 'stopped', length: 9000, running: false }
+    const after = reduceRecalc(s, { item: { reviewed: false, done: true, bury: false, typing: { wpm: 40, ms: 8000, accuracy: 80 } } }, deps({ now: 42 }))
+
+    expect(cardMemory(mapParse(after.memory!))['a']).toStrictEqual({
+      reviews: [{ time: 42, length: 9000, accepted: false, wpm: 40, typingMs: 8000, accuracy: 80 }],
+    })
+  })
+
   test('the far → swipe opts a card into FSRS once, and reviews it', () => {
     const cardAfter = (s: RState) => cardMemory(mapParse(s.memory!))['a']
     const fsrsReview: ItemActions = { reviewed: true, done: true, fsrs: true }

@@ -14,7 +14,7 @@ interface TyperProps {
   handlePulse: (stats: Pulse) => void;
   text: string;
   onStart?: () => void;
-  onEnter?: () => void;
+  onEnter?: (shift: boolean) => void;
 }
 
 function getDisplayData(
@@ -298,7 +298,7 @@ function Typer({ handlePulse, text, onStart, onEnter }: TyperProps) {
         // Escape hands the keyboard back to the card's next/prev keys.
         onKeyDown={(e) => {
           if (e.key === "Escape") e.currentTarget.blur();
-          if (e.key === "Enter") onEnter?.();
+          if (e.key === "Enter") onEnter?.(e.shiftKey);
         }}
         onCopy={(e) => e.preventDefault()}
         onPaste={(e) => e.preventDefault()}
@@ -316,8 +316,14 @@ export type Typing = { wpm: number; ms: number; accuracy: number };
 
 // `onStart` fires on the first keystroke, `onEnter` on Enter once the passage
 // is finished, with its speed, typing time and accuracy; Enter before that
-// does nothing.
-export default function TypeField({ text, onStart, onEnter }: { text: string; onStart?: () => void; onEnter?: (typing: Typing) => void }) {
+// does nothing. `onShiftEnter` fires on Shift+Enter at any point, with the
+// typing only once the passage is finished.
+export default function TypeField({ text, onStart, onEnter, onShiftEnter }: {
+  text: string;
+  onStart?: () => void;
+  onEnter?: (typing: Typing) => void;
+  onShiftEnter?: (typing: Typing | null) => void;
+}) {
   const typed = useMemo(() => text.trim().split(/\s+/).join(" "), [text]);
   const [stats, setStats] = useState<Pulse | null>(null);
 
@@ -327,7 +333,11 @@ export default function TypeField({ text, onStart, onEnter }: { text: string; on
         handlePulse={setStats}
         text={typed}
         onStart={onStart}
-        onEnter={() => stats?.progress == 1 && onEnter?.({ wpm: stats.wpm, ms: stats.ms, accuracy: stats.accuracy })}
+        onEnter={shift => {
+          const typing = stats?.progress == 1 ? { wpm: stats.wpm, ms: stats.ms, accuracy: stats.accuracy } : null
+          if (shift) onShiftEnter?.(typing)
+          else if (typing) onEnter?.(typing)
+        }}
       />
       {stats && stats.wpm > 0 && (
         <div className="typer-stats">

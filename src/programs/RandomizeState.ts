@@ -394,8 +394,8 @@ export function stickNew(memory: Map<string, any>, lines: RenderLine[], now: num
 }
 
 // How long a card must have been worked on for a review to be recorded: a ✅
-// as accepted, leaving it unreviewed as unaccepted. A ✅ on a finished typing
-// passage is always recorded, its speed with it.
+// as accepted, leaving it unreviewed as unaccepted. A ✅ or a Shift+Enter on a
+// finished typing passage is always recorded, its speed with it.
 const REVIEW_MIN_MS = 10 * 1000
 
 // Apply an item action to the deck-local flat list. `current` is the in-deck
@@ -440,8 +440,12 @@ export function modifyItemState(
       cardChange(memory, key, committedAt(at, { length, accepted: true, ...(metroOn && { bpm: currentMetro }) }))
 
     // Bury and suspend leave it unreviewed: a try that didn't land.
-    if (controls.reviewed === false && length >= REVIEW_MIN_MS)
-      cardChange(memory, key, unacceptedAt(at, { length, accepted: false, ...(metroOn && { bpm: currentMetro }) }))
+    if (controls.reviewed === false && (length >= REVIEW_MIN_MS || controls.typing))
+      cardChange(memory, key, unacceptedAt(at, {
+        length, accepted: false,
+        ...(metroOn && { bpm: currentMetro }),
+        ...(controls.typing && { wpm: controls.typing.wpm, typingMs: controls.typing.ms, accuracy: controls.typing.accuracy }),
+      }))
 
     if (controls.unreview === true)
       cardChange(memory, key, unreviewedAt(at))
