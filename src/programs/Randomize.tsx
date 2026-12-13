@@ -344,11 +344,14 @@ function Randomize(controls: any): JSX.Element {
 
   // Starts a microbreak: the Synth silences the click from `breakStart`, this
   // only fades 🅱️ back in alongside. A new break supersedes a running one.
+  // With the timer running, it also turns the metronome on, so the click fades
+  // back in at the break's end.
   function microBreakTransparencyControl(e: React.MouseEvent<HTMLAnchorElement>) {
     const elem = e.currentTarget
     const key = ++breakKey.current
     const start = Date.now()
     setBreakStart(start)
+    if (ticking && !metro.power) { unlockAudio(); metroState({ power: true }) }
 
     const frame = () => {
       if (breakKey.current !== key) return
