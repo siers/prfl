@@ -93,10 +93,10 @@ S-3ocSuper: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scal
 S-3ocNear: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia,', inventories: invs, modulations: '-1, +1, +6, sub' })]
 S-4ocFingered: [allKeysMinMaj()]key:show-1:inline:nonrotated [ExFingered4oc.tags(fields, rotating, { scales: 'dia hm mm', inventories: invs })]
 -=- S-StringB
-::S-String: [keyz]key:freeze [ss(`G D A E`)]string:show-1:inline [ss(`(3214)(), (231)(), (111234)()`)]inventory:show-1:nonrotated:inline [stringShiftsFingered(fields.key.at(0), fields.string.at(0), fields.inventory.at(0))]:computed:show-1
+S-String: [keyz]key:freeze [ss(`G D A E`)]string:show-1:inline [ss(`(3214)(), (231)(), (111234)()`)]inventory:show-1:nonrotated:inline [stringShiftsFingered(fields.key.at(0), fields.string.at(0), fields.inventory.at(0))]:computed:show-1
 # , -4321, -421, -321, 1233-4, -1, -1-2
 -=- ViolinScales
-S-Oc, S-Direction, S-Cues, S-StringB*, S-ChromArp
+S-Oc, S-Direction, S-Cues, S-StringB*, S-ChromArp, S-Positions
 # S-CuePositions: all chromatic mediants
 S-DimDbl: [keyz] [zipLongestShuf(ss(`3rd:13 3rd:24 6th:12 6th:23 6th:34`), `:`, ss(`GD DA AE`))]:show-3
 S-ChromaticSlide: [ExChromaticSlide.slides(shuffleX(`GDAE`, 4))]:show-4
