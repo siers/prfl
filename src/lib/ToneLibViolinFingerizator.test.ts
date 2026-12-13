@@ -2,9 +2,9 @@ import { describe, expect, test } from 'vitest'
 import _ from 'lodash'
 import { shiftsDistributed } from './Combinatorics.ts'
 import { findMajor, parseNote, renderN } from './ToneLib.ts'
-import { modeShiftGen, modeShiftsGen } from './ToneLibViolin.ts'
+import { lowestModeShiftGen, modeShiftGen, modeShiftsGen } from './ToneLibViolin.ts'
 import { expectPlays } from './ToneLibViolinFingerizator.expect.ts'
-import { Fingering, firstFingerPlaced, modeFingeringGen, startPlaced, parseShiftPlan, renderShiftPlan, sketchesFingeringGen, sketchFingeringGen } from './ToneLibViolinFingerizator.ts'
+import { Fingering, firstFingerPlaced, modeFingeringGen, startPlaced, parseShiftPlan, renderShiftPlan, sketchesFingeringGen, sketchFingeringGen, stringFingeringGen } from './ToneLibViolinFingerizator.ts'
 
 describe('ToneLibViolinFingerizator', () => {
   describe('the trace plays the three-octave scale up', () => {
@@ -72,6 +72,38 @@ describe('ToneLibViolinFingerizator', () => {
       const { plan, stats } = modeFingeringGen(gIon(), '-1-2-3', 'GDAE')!
       const bySize = _.groupBy(parseShiftPlan(plan), sh => sh.size)
       expect(Object.fromEntries(stats)).toStrictEqual(_.mapValues(bySize, shs => shs.map(sh => sh.finger)))
+    })
+  })
+
+  describe('stringFingeringGen', () => {
+    const inv = '[2A3A][2E3E][2E3E][2E3E][2E3E][2E3E]'
+    const fourOc = (k: string) => lowestModeShiftGen(findMajor(parseNote(k)!)!, 'dia', 28)
+    const unlettered = (plan: string) => plan.replace(/[xywz]/g, '')
+
+    test('each shift is taken on its item\'s string, the bags in order', () => {
+      const ms = fourOc('c')
+      const fingering = stringFingeringGen(ms, inv)!
+      expectPlays(ms, fingering)
+      expect(unlettered(fingering.plan)).toBe('2A-3A-2E-3E-2E')
+    })
+
+    // G# on 1 leaves 1 no place on the D string without a shift on G or D first
+    test('none when the strings the items name cannot take the shifts', () => {
+      expect(stringFingeringGen(fourOc('a'), inv)).toBeNull()
+    })
+
+    test('an item without a string goes on any string', () => {
+      const ms = fourOc('a')
+      const fingering = stringFingeringGen(ms, `[1]${inv}`)!
+      expectPlays(ms, fingering)
+      expect(unlettered(fingering.plan)).toBe('1G-2A-3A-2E-3E-2E')
+    })
+
+    test('items with and without a string share a bag', () => {
+      const ms = fourOc('c')
+      const fingering = stringFingeringGen(ms, '[2A2][3A][2E3E][2E3E]')!
+      expectPlays(ms, fingering)
+      expect(unlettered(fingering.plan)).toBe('2G-2A-3A-2E-3E')
     })
   })
 

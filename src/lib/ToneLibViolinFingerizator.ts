@@ -1,6 +1,6 @@
 import _ from 'lodash'
 import { directRange } from './Array'
-import { bagDraws, bagSeq, bagSeqFromString, BagState, bagStart } from './CombinatoricsBag'
+import { bagDraws, bagSeq, bagSeqFromString, BagState, bagStart, Labelled, labelledBagSeqFromString } from './CombinatoricsBag'
 import { balanceOrder, ChoiceStats, recordChoice } from './Random'
 import { equalLetterOctave, Key, Note, rename, semi, stepN } from './ToneLib'
 import { columnOfLetter, ModeShiftGen, positionOf, StringName, stringIndex, stringNames, strings3 } from './ToneLibViolin'
@@ -76,7 +76,7 @@ export function startPlaced(ms: ModeShiftGen): boolean {
 // take, and whether one is due there (so the walk may not move on without it).
 type ShiftSource = {
   sizes: (string: StringName, left: number) => number[],
-  take: (size: number) => ShiftSource,
+  take: (size: number, string: StringName) => ShiftSource,
   due: (string: StringName) => boolean,
   stuck: (string: StringName) => boolean, // a due shift was left behind on a lower string
   done: boolean,
@@ -88,6 +88,28 @@ function bagSource(state: BagState, strings: StringName[]): ShiftSource {
   return {
     sizes: (string, left) => strings.includes(string) ? _.uniq(draws.map(([size]) => size).filter(size => size <= left)) : [],
     take: size => bagSource(draws.find(([drawn]) => drawn == size)![1], strings),
+    due: () => false,
+    stuck: () => false,
+    done: true,
+  }
+}
+
+// A shift size, labelled with the string it is taken on when it names one.
+type StringShift = Labelled<StringName>
+
+const fitsString = (sh: StringShift, string: StringName) => !sh.label || sh.label == string
+
+// Sizes drawn from bags whose items may name their string: the next shift on
+// a string may take the items on it and those on no string. Of two that fit,
+// it takes the one on the string: the other fits wherever it does.
+function stringBagSource(state: BagState<StringShift>): ShiftSource {
+  const draws = bagDraws(state)
+  return {
+    sizes: (string, left) => _.uniq(draws.filter(([sh]) => fitsString(sh, string) && sh.value <= left).map(([sh]) => sh.value)),
+    take: (size, string) => {
+      const fits = draws.filter(([sh]) => sh.value == size && fitsString(sh, string))
+      return stringBagSource((fits.find(([sh]) => sh.label) ?? fits[0])[1])
+    },
     due: () => false,
     stuck: () => false,
     done: true,
@@ -161,7 +183,7 @@ function searchFingering(ms: ModeShiftGen, source: ShiftSource, stats: ChoiceSta
       balanceOrder(state.stats, size, directRange(Math.max(size, prev.finger), 4)).map(finger => ({ size, finger }))
     )
     for (const choice of choices) {
-      const found = go({ ...state, source: state.source.take(choice.size), stats: recordChoice(state.stats, choice.size, choice.finger), target: choice })
+      const found = go({ ...state, source: state.source.take(choice.size, prev.string), stats: recordChoice(state.stats, choice.size, choice.finger), target: choice })
       if (found) return found
     }
     if (state.source.due(prev.string)) return null
@@ -188,6 +210,13 @@ export function modeFingeringGen(
   const seq = typeof inventory === 'string' ? bagSeqFromString(inventory) : bagSeq([inventory])
   const strings = distrib.split('').map(st => stringNames['0123'.includes(st) ? Number(st) : 'GDAE'.indexOf(st)])
   return searchFingering(ms, bagSource(bagStart(seq), strings), stats)
+}
+
+// A fingering with shifts from an inventory whose items may name their string
+// ('[2A3A][2E3]', read by `labelledBagSeqFromString`): a 2A is a shift of 2 on
+// A only, a 3 one on any string.
+export function stringFingeringGen(ms: ModeShiftGen, inventory: string, stats: ChoiceStats<number, number> = new Map()): Fingering | null {
+  return searchFingering(ms, stringBagSource(bagStart(labelledBagSeqFromString(inventory, stringNames))), stats)
 }
 
 // A fingering taking exactly the shifts of a `shiftsDistributed` sketch

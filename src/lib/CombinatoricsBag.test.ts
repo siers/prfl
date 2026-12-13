@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { sumsTo } from './Combinatorics.ts'
-import { bagSeqFromString, sumsToBags } from './CombinatoricsBag.ts'
+import { bagSeqFromString, labelledBagSeqFromString, sumsToBags } from './CombinatoricsBag.ts'
 
 describe('bags', () => {
   test('bagSeqFromString: brackets list the bags in order', () => {
@@ -29,6 +29,20 @@ describe('bags', () => {
       bags: [[{ value: 1, count: 1 }, { value: 2, count: 2 }]],
       cycle: false,
     })
+  })
+
+  test('labelledBagSeqFromString: an item may carry a label, a - makes it inexhaustible', () => {
+    expect(labelledBagSeqFromString('[2A2A-3E2][-1G][]', ['G', 'D', 'A', 'E'])).toStrictEqual({
+      bags: [
+        [{ value: { value: 2, label: 'A' }, count: 2 }, { value: { value: 2 }, count: 1 }, { value: { value: 3, label: 'E' }, count: Infinity }],
+        [{ value: { value: 1, label: 'G' }, count: Infinity }],
+      ],
+      cycle: true,
+    })
+  })
+
+  test('labelledBagSeqFromString: a label not among the labels is refused', () => {
+    expect(() => labelledBagSeqFromString('2B', ['G', 'D', 'A', 'E'])).toThrow('labelledBagSeqFromString: B is none of GDAE in 2B')
   })
 
   test('sumsToBags: without brackets, the same as sumsTo', () => {
