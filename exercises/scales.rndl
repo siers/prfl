@@ -1,6 +1,10 @@
+-=- key-deck
+# {pickKeys().flat()}
+{[...pickKeys().flat(), ...pickKeys({ mode: 5 \}).flat()]}
 -=-
-Scales: [keyz=keys().slice(0, 1)]
-{key=keyz.at(0);}
-Scales3: [key]key:freeze:inline [ss(`2 2+1 3 3+1 3+2 4 4+1 4+2 4+3`)]:show-2:inline [metroS(42, 4)]metro:show-2:inline [shuffle(modeShifts(fields.key.at(0), `dia chr arp hm mm +1 -1 sub pos`))]mode:cut-semi:maxlen-80 [shiftsMD(fields.mode.at(0), '1233-4:1-2-34', '0112223333')]:computed:show-2 [desMS(fields.mode.at(0)).additional]:computed
-
-Scales3: [key]key:freeze:inline [ss(`1 2 2+1 3 3+1 3+2 4 4+1 4+2 4+3`)]div:show-1:inline [metroS(42, 4)]metro:show-1:inline [shuffle(modeShifts(fields.key.at(0), zipLongestShuf(ss(`dia chr arp hm mm +1 -1 sub pos`), `,R`.split(`,`)).map(x=>x.join('')).join(' ')))]mode:cut-semi:maxlen-80:show-4 [shiftsMD(fields.mode.at(0), '1233-4:1-2-34', '011222233333')]:computed:show-1 [desMS(fields.mode.at(0)).additional]:computed [fields.div.at(0).match(/\d+/).at(0) * fields.metro.at(0)]:computed
+# {keyz=[...shuffle(scheduleBlocks('key-deck').slice(0, 2)).slice(0, 1).map(k=>k.key), ``].filter(a=>a);}
+{keyz=remember('keyz', () => [...shuffle(scheduleBlocks('key-deck').slice(0, 2)).slice(0, 1).map(k=>k.key), ``].filter(a=>a));}
+#{invs=`[1234][], -421, -321, 1233-4, -1, -1-2]`;}
+{invs=`[2A3A][2E3E][2E3E][2E3E][2E3E], [123][]`;}
+-=-
+S-3oc: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia hm mm', inventories: invs })]
