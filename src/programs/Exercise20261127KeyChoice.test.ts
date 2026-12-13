@@ -88,6 +88,13 @@ describe('keyChoice', () => {
     ])
   })
 
+  test('a card stored with the old quals takes the new ones on a k click, keeping its qual', () => {
+    let line = rotateInterpolableLine(card(`'kRm'`), 'qual')
+    line = { ...line, source: { ...line.source!, substitutions: line.source!.substitutions!.map(s => s.tag === 'qual' ? { ...s, contents: ['add7', 'dom', 'id'] } : s) } }
+    line = rotateInterpolableLine(line, 'k')
+    expect(fields(line).qual).toStrictEqual(['add7', 'dom', 'pfx2', 'pfx5', 'pfx25', 'id'])
+  })
+
   test('qual shows under every choice, id by default, and keeps its choice across k clicks', () => {
     let line = rotateInterpolableLine(card(`'kMin'`), 'back')
     const seen: string[] = []

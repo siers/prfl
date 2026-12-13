@@ -74,7 +74,9 @@ export function tags(fields: Fields, rotating: boolean, choice: string = 'kMaj')
   const k = rotating && fields.k?.length ? fields.k : arrayRotate([...choices], Math.max(0, choices.indexOf(choice)))
   const back = rotating && fields.back?.length ? fields.back : s(`noBack back`)
   const rm = RootMotions.tags(fields, rotating && k[0] === 'kRm')
-  const qual = rotating && fields.qual?.length ? fields.qual : quals
+  // a card stored with other quals takes today's, from the one it shows
+  const qual = rotating && fields.qual?.length && _.isEqual(_.sortBy(fields.qual), _.sortBy(quals))
+    ? fields.qual : arrayRotate([...quals], Math.max(0, quals.indexOf(fields.qual?.[0] ?? '')))
   const list = keyLists[k[0]]
   // the list as it stands while `k` does, so a `back` click charts the keys shown
   const listKeys = !list ? [] : rotating && _.isEqual(_.sortBy(fields.keys || []), _.sortBy(list())) ? fields.keys : list()
