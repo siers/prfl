@@ -371,8 +371,8 @@ function itemsAndTimer(
 ): [Decks<ItemRef>, Lines, Timer | undefined, DeckCursor[], BlockHeaders | undefined, string[] | undefined, string | undefined] {
   if (!eval_) return [decks, lines, total, stack, headers, defined, m]
 
-  const [evaluated, evalMemory, newHeaders, definitions] = evalContentsMem(contents, memoryFromString(m), { images })
-  const memory = stickNew(evalMemory, [...evaluated, ...definitions], now)
+  const [evaluated, evalMemory, newHeaders, definitions, blockStickies] = evalContentsMem(contents, memoryFromString(m), { images })
+  const memory = stickNew(evalMemory, [...evaluated, ...definitions, ...blockStickies], now)
   const [pointedLines, refs] = storeLines({}, evaluated)
   const [newLines, newDefined] = storeDefinitions(pointedLines, definitions)
 
@@ -833,8 +833,8 @@ export function reduceRefresh(s: RState | undefined, contents: string, now: numb
   if (!s) return defaultState
 
   const ss = s.session || {}
-  const [evaluated, evalMemory, blockHeaders, definitions] = evalContentsMem(contents, memoryFromString(s.memory), { images: s.images })
-  const memory = stickNew(evalMemory, [...evaluated, ...definitions], now)
+  const [evaluated, evalMemory, blockHeaders, definitions, blockStickies] = evalContentsMem(contents, memoryFromString(s.memory), { images: s.images })
+  const memory = stickNew(evalMemory, [...evaluated, ...definitions, ...blockStickies], now)
   const [pointedLines, refs] = storeLines(ss.lines || {}, evaluated)
   const [fresh, defined] = storeDefinitions(pointedLines, definitions)
   const [carried, sources] = carryProgress(deckItems(ss.items || {}, DEFAULT_DECK), refs)

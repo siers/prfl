@@ -327,6 +327,13 @@ describe('reduceRecalc — sticky', () => {
     expect(shown(reduceRecalc(s, { eval: true }, deps()))?.map(([key]) => key)).toStrictEqual(['Lib', 'bravo'])
   })
 
+  test('a #sticky card in a block no main block reaches is stickied too', () => {
+    const text = "-=-\n{stickies()}\nbravo\n-=- Hidden #unscheduled\nDeep: etude #sticky\ncharlie"
+    let s = reduceRecalc({ version: 6 }, { eval: true, contents: text }, deps())
+    expect(shown(s)?.map(([key]) => key)).toStrictEqual(['bravo'])
+    expect(shown(reduceRecalc(s, { eval: true }, deps()))?.map(([key]) => key)).toStrictEqual(['Deep', 'bravo'])
+  })
+
   test('erasing it leaves stickies() empty', () => {
     let s = reduceRecalc({ version: 6 }, { eval: true, contents: TEXT }, deps())
     s = reduceRecalc(s, { advance: ['set', 1] }, deps())

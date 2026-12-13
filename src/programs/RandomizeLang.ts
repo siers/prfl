@@ -519,8 +519,9 @@ function initContext(memory: Memory, additionalContext: AdditionalContext = {}):
 // are used as-is, so the block names never change after the first evaluation.
 // `orderOf` can override a named block's order (see evalBlockDeck). With
 // `recall`, `remember(…)` reuses the values in memory rather than rolling them.
-function evalContentsContext(text: string, oldMemory: Memory, additionalContext: AdditionalContext, headers?: BlockHeaders, orderOf: (name: string) => BlockOrder | null = () => null, recall = false): [...EvaluationContext, Line[]] {
+function evalContentsContext(text: string, oldMemory: Memory, additionalContext: AdditionalContext, headers?: BlockHeaders, orderOf: (name: string) => BlockOrder | null = () => null, recall = false): [...EvaluationContext, Line[], Line[]] {
   const { blocks, definitions } = parseContents(text)
+  const blockStickies = blocks.filter(b => !isMainHeader(b.header)).flatMap(b => b.items.filter(isStickyLine))
   const memory: Memory = mapCopy(oldMemory)
 
   const evaluationInit: EvaluationContext = [[], initContext(memory, additionalContext), []]
@@ -542,7 +543,11 @@ function evalContentsContext(text: string, oldMemory: Memory, additionalContext:
 
     return [mainBlocks, context, evaluatedHeaders] satisfies EvaluationContext
   }, evaluationInit)
-  return [...evaluated, definitions]
+  return [...evaluated, definitions, blockStickies]
+}
+
+function isStickyLine(item: Item): item is Line {
+  return item.kind == 'line' && item.evals.some(e => e.kind == 'interpolate' && e.tag == 'sticky')
 }
 
 // The deck an item keyed `name` instantiates from the block `name`. The
@@ -567,15 +572,19 @@ export function evalBlockDeck(text: string, name: string, headers: BlockHeaders,
 }
 
 // The definitions (`::Key: …`) are evaluated after every block, in written
-// order, so they see the globals as the blocks left them.
-export function evalContentsMem(text: string, oldMemory: Memory = new Map(), additionalContext: AdditionalContext = {}): [EvaluationResult, Memory, BlockHeaders, RenderLine[]] {
-  const [mainBlocks, context, headers, definitions] = evalContentsContext(text, oldMemory, additionalContext)
+// order, so they see the globals as the blocks left them. The `#sticky` lines
+// of the named blocks come last, the same way: lines no main block may reach,
+// evaluated only so that they can be stickied.
+export function evalContentsMem(text: string, oldMemory: Memory = new Map(), additionalContext: AdditionalContext = {}): [EvaluationResult, Memory, BlockHeaders, RenderLine[], RenderLine[]] {
+  const [mainBlocks, context, headers, definitions, blockStickies] = evalContentsContext(text, oldMemory, additionalContext)
+  const evaluatedDefinitions = definitions.flatMap(d => evalItem(d, context))
 
   return [
     intersperse(mainBlocks.filter(b => b.length > 0), [renderLineSep()]).flat(),
     context.get('memory') as Memory,
     headers,
-    definitions.flatMap(d => evalItem(d, context)),
+    evaluatedDefinitions,
+    blockStickies.flatMap(l => evalItem(l, context)),
   ]
 }
 
