@@ -32,6 +32,7 @@ WimpyKid: [`OK, let me get something straight: this is a journal, not a diary. I
 SeparatePeace: [`The old man told us to go back to other parts of the yard, but there was no more real work done that afternoon. Stranded in this mill town railroad yard while the whole world was converging elsewhere, we seemed to be nothing but children playing among heroic men.`]:type
 SpliceDNA: [`It's not that I never want kids, it's just that I've never looked at another human being and thought to myself, "Yeah, I want to splice our DNA, make 2 half carbon copies of ourselves, fuse them together, create a life and share a living breathing responsibility with them until I die."`]:type
 NothingForgiven: [`Even in this new country, memories don't really fade. My father was an illiterate Scot born on the boat into New York. He never saw his homeland, but to hear him talk about it, you'd imagine he only ever ate haggis and wore a kilt. And he hated the English for what they had done to his great-grandparents that he'd never met. People don't forget. Nothing gets forgiven.`]:type
+PumpkinExplosion: [`Only a minute after noon, the pumpkin on the hill went up in an explosion of pulp. Polly, in a pink nylon kimono, kept her opinion to herself, hummed a hymn, and looked up at the moon still hanging over the pool. In July, nobody minds a lumpy lawn.`]:type
 -=- jcuken
 Shuffled: [shuffleX(`йцукенгшщзхъфывапролджэёячсмитьбю`, 2).join(` `)]:type
 -=-
