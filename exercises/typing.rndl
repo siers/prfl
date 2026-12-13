@@ -33,6 +33,10 @@ SeparatePeace: [`The old man told us to go back to other parts of the yard, but 
 SpliceDNA: [`It's not that I never want kids, it's just that I've never looked at another human being and thought to myself, "Yeah, I want to splice our DNA, make 2 half carbon copies of ourselves, fuse them together, create a life and share a living breathing responsibility with them until I die."`]:type
 NothingForgiven: [`Even in this new country, memories don't really fade. My father was an illiterate Scot born on the boat into New York. He never saw his homeland, but to hear him talk about it, you'd imagine he only ever ate haggis and wore a kilt. And he hated the English for what they had done to his great-grandparents that he'd never met. People don't forget. Nothing gets forgiven.`]:type
 PumpkinExplosion: [`Only a minute after noon, the pumpkin on the hill went up in an explosion of pulp. Polly, in a pink nylon kimono, kept her opinion to herself, hummed a hymn, and looked up at the moon still hanging over the pool. In July, nobody minds a lumpy lawn.`]:type
+Monopoly: [`Every family has one game of Monopoly that ends in silence. In ours, Grandma bought Boardwalk early, put hotels on it, and spent the next hour quietly collecting rent while the rest of us sold our railroads to pay her.`]:type
+Lollipop: [`The dentist handed my nephew a lollipop on the way out, and he called it the best part of the visit. I asked whether that defeated the purpose. She shrugged and said it was sugar-free, and that kids who leave happy come back.`]:type
+Polonium: [`Marie and Pierre Curie named polonium after Poland, Marie's homeland, which at the time did not exist on any map. Naming a new element was a quiet way to remind the world that the country was still there.`]:type
+Honolulu: [`We landed in Honolulu at dusk, tired and overdressed. By morning the jackets were in the suitcase, the flip-flops were on, and nobody could remember why we had planned to spend the first day indoors.`]:type
 -=- jcuken
 Shuffled: [shuffleX(`йцукенгшщзхъфывапролджэёячсмитьбю`, 2).join(` `)]:type
 -=-
