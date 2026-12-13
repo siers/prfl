@@ -340,8 +340,9 @@ Altered [`30m/1w`]quota
 Whole [`30m/1w`]quota
 VL
 # Licks
-Problem-FindRecognition: [keyChoice]
+Problem-FindRecognition: [keyChoice()]
 Problem-OctaveFrameRestriction: key:[allKeys()] restrict:[allKeys()]
+Problem-DomFind: [ss(`6b 7b`)]:show-1 [keyChoice()] #sticky
 -=- Voice
 Wiegenlied: sing
 ToEdith: [ss(`memorize, text-phrases, metro-pronun, diphtongs`)]
