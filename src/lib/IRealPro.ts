@@ -129,3 +129,131 @@ ${items}
 </ul>
 `
 }
+
+// ---- Reading charts back ----
+//
+// iReal Pro shares charts as `irealb://` URLs, not the `irealbook://` ones written above.
+// Each song is ten `=`-separated fields, songs are joined by `===` and a playlist's name
+// comes last:
+//
+//   irealb://Title=Composer==Style=Key=?=Chart=CompStyle=Bpm=Repeats
+//
+// The chart field is scrambled: it starts with `1r34LbKcu7`, and each 50-character chunk
+// but the last has its first and last 5 characters swapped end for end, and characters
+// 10–23 swapped with 26–39. Some common runs are then abbreviated (`XyQ` for three spaces).
+
+export interface ReadSong {
+  title: string,
+  composer: string,
+  style: string,
+  key: string,
+  compStyle: string,  // the accompaniment style, Jazz-Gypsy Jazz
+  bpm: number | null,  // null for the style's default
+  repeats: number | null,
+  chart: string,  // the unscrambled chart, in the notation `renderProgression` writes
+}
+
+const scrambledPrefix = '1r34LbKcu7'
+
+function unscrambleChunk(chunk: string): string {
+  const cs = chunk.split('')
+  const swap = (i: number) => { [cs[i], cs[49 - i]] = [cs[49 - i], cs[i]] }
+  for (let i = 0; i < 5; i++) swap(i)
+  for (let i = 10; i < 24; i++) swap(i)
+  return cs.join('')
+}
+
+export function unscramble(chart: string): string {
+  if (!chart.startsWith(scrambledPrefix)) return chart
+  let rest = chart.slice(scrambledPrefix.length)
+  let out = ''
+  while (rest.length > 51) {
+    const chunk = rest.slice(0, 50)
+    rest = rest.slice(50)
+    out += rest.length < 2 ? chunk : unscrambleChunk(chunk)
+  }
+  return (out + rest).replace(/XyQ/g, '   ').replace(/LZ/g, ' |').replace(/Kcl/g, '| x')
+}
+
+const toNumber = (s: string | undefined) => s && /^\d+$/.test(s) ? Number(s) : null
+
+export function readIrealbUrl(url: string): ReadSong[] {
+  const body = decodeURIComponent(url.replace(/^irealb(ook)?:\/\//, ''))
+  const parts = body.split('===')
+  const songs = parts.length > 1 ? parts.slice(0, -1) : parts
+  return songs.map(part => {
+    const [title, composer, , style, key, , chart, compStyle, bpm, repeats] = part.split('=')
+    return { title, composer, style, key, compStyle: compStyle ?? '', bpm: toNumber(bpm), repeats: toNumber(repeats), chart: unscramble(chart ?? '') }
+  })
+}
+
+// A bar of a read chart. An `x` bar repeats the bar before it, as written, and keeps
+// `repeat` to say so; `(E7)` is an alternate chord, printed small above the bar.
+export interface ReadBar {
+  chords: Chord[],
+  alternates: Chord[],
+  repeat?: true,
+  section?: string,
+  ending?: number,     // N1, N2: the bar that starts that ending
+  repeatStart?: true,  // `{` opens the bar
+  repeatEnd?: true,    // `}` closes it
+  comment?: string,
+}
+
+// iReal's own tokens are skipped: T44 time signatures, s/l chord sizes, Q coda, S segno,
+// f fermata, Y vertical space, U end, and the W (invisible) and p (slash) chords.
+const chartToken = /T\d\d|\*[A-Za-z]|N\d|<[^>]*>|\([^)]*\)|[A-G][b#]?[^\s|[\]{}(),<]*|[[\]{}|Z]|./g
+
+export function readBars(chart: string): ReadBar[] {
+  const bars: ReadBar[] = []
+  let bar: ReadBar = { chords: [], alternates: [] }
+  const close = () => {
+    const empty = bar.chords.length === 0 && !bar.repeat && !bar.comment && !bar.ending
+    if (!empty) bars.push(bar)
+    else if (bar.repeatEnd && bars.length > 0) bars[bars.length - 1].repeatEnd = true
+    bar = { chords: [], alternates: [], ...(bar.section && empty ? { section: bar.section } : {}) }
+  }
+  for (const token of chart.match(chartToken) ?? []) {
+    if (token === '{') { close(); bar.repeatStart = true }
+    else if (token === '}') { bar.repeatEnd = true; close() }
+    else if (/^[[\]|Z]$/.test(token)) close()
+    else if (token.startsWith('*')) bar.section = token.slice(1)
+    else if (/^N\d$/.test(token)) bar.ending = Number(token[1])
+    else if (token.startsWith('<')) bar.comment = token.slice(1, -1).trim()
+    else if (token.startsWith('(')) bar.alternates.push(token.slice(1, -1))
+    else if (token === 'x') { bar.repeat = true; bar.chords = bars.at(-1)?.chords ?? [] }
+    else if (token === 'n') bar.chords = []
+    else if (/^[A-G]/.test(token)) bar.chords.push(token)
+  }
+  close()
+  return bars
+}
+
+// The bars in the order they are played: a `}` goes back to the last `{` (or the start)
+// once, and the second time round the first ending is skipped for the second.
+export function playOrder(bars: ReadBar[]): ReadBar[] {
+  const out: ReadBar[] = []
+  let start = 0
+  let second = false
+  let i = 0
+  while (i < bars.length) {
+    const b = bars[i]
+    if (b.repeatStart && i !== start) { start = i; second = false }
+    if (second && b.ending === 1) {
+      i = bars.findIndex((x, j) => j > i && x.ending === 2)
+      second = false
+      if (i < 0) break
+      continue
+    }
+    out.push(b)
+    if (b.repeatEnd && !second) { second = true; i = start; continue }
+    if (b.repeatEnd) second = false
+    i++
+  }
+  return out
+}
+
+// `| G | G | G-7 | C7 |`, the text a `chords` field takes; `n` for a bar of no chord
+export function progressionText(bars: ReadBar[]): string {
+  return '| ' + bars.map(b => b.chords.length > 0 ? b.chords.join(' ') : 'n').join(' | ') + ' |'
+}

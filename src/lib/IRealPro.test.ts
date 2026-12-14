@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { eleventh, fifth, flat, keyAccidentals, keyAddAccidental, keyCenters, ModalKey, modeScale, modulateModalKey, ninth, parseModalKey, parseNote, pitchClass, renderModalKey, fourth, seventh, third, thirteenth } from './ToneLib.ts'
-import { irealbookUrl, Line, renderChord, renderHtml, Song } from './IRealPro.ts'
+import { irealbookUrl, Line, playOrder, progressionText, readBars, readIrealbUrl, renderChord, renderHtml, Song } from './IRealPro.ts'
 
 // every test composes songs and reads the whole import URL back, decoded so it stays legible
 const song = (title: string, lines: Line[]): Song => ({ title, composer: 'perflab', style: 'Medium Swing', key: 'C', lines })
@@ -108,5 +108,41 @@ describe('IRealPro', () => {
       .toThrow(new Error('Tall has 13 lines, room for 12'))
     expect(() => url(song('a=b', [{ bars: [['C']] }])))
       .toThrow(new Error('"a=b": a field cannot hold "=", it separates fields'))
+  })
+})
+
+// shared from iReal Pro's Gypsy Jazz playlist
+const howHighTheMoon = 'irealb://How%20High%20The%20Moon%20%2FTGJC=Lewis%2FHamilton==Gypsy%20Swing=G=7=1r34LbKcu7QyX7bXyQKc7%2DFZL%20lcKQyXF%7CyQX7C%7CQyX7%2DGZL%20lXyQ%7CBG44T%5BD%7CQyXb7%29XyyX7E%7CQyXGZL%20lcQKyX%2DG1N%7CQyX7D%7CQQ%7CA%2D7E%28bE%7Cev%20%29CXyQXy4%2F74%2F5491%3CZL%20x7%29E%28%20%7CQyXG2NZL%20Q7%2F49%28%7DQyX77D%7CQys%20%28trX7D%7CQyX7%2DA%3E%29inoaiG%20nitraM%20yb%20%2EyQ%7CGXnoisrXyQ%5D%20=Jazz%2DGypsy%20Jazz=125=3'
+
+describe('IRealPro, reading irealb:// back', () => {
+  test('a shared song: its fields, the chart unscrambled', () => {
+    expect(readIrealbUrl(howHighTheMoon)).toStrictEqual([{
+      title: 'How High The Moon /TGJC', composer: 'Lewis/Hamilton', style: 'Gypsy Swing', key: 'G',
+      compStyle: 'Jazz-Gypsy Jazz', bpm: 125, repeats: 3,
+      chart: '[T44G   | x  |G-7   |C7   |F   | x  |F-7   |Bb7   |Eb(Eb7)   |D7   |N1G-   | x  |G   |E7   |A-7   |D7   }        |N2G   | (E7)x  |<1945/47/47/49(C) versions (tr. by Martin Gioani)>A-7   |D7   |G   |D7   ] ',
+    }])
+  })
+
+  test('its bars, played through the repeat and its two endings', () => {
+    const [song] = readIrealbUrl(howHighTheMoon)
+    expect(progressionText(playOrder(readBars(song.chart)))).toBe(
+      '| G | G | G-7 | C7 | F | F | F-7 | Bb7 | Eb | D7 | G- | G- | G | E7 | A-7 | D7 ' +
+      '| G | G | G-7 | C7 | F | F | F-7 | Bb7 | Eb | D7 | G | G | A-7 | D7 | G | D7 |')
+  })
+
+  test('alternates, repeats and comments stay on their bars', () => {
+    const [song] = readIrealbUrl(howHighTheMoon)
+    const bars = readBars(song.chart)
+    expect(bars.filter(b => b.alternates.length > 0 || b.repeat || b.comment || b.ending || b.repeatEnd)).toStrictEqual([
+      { chords: ['G'], alternates: [], repeat: true },
+      { chords: ['F'], alternates: [], repeat: true },
+      { chords: ['Eb'], alternates: ['Eb7'] },
+      { chords: ['G-'], alternates: [], ending: 1 },
+      { chords: ['G-'], alternates: [], repeat: true },
+      { chords: ['D7'], alternates: [], repeatEnd: true },
+      { chords: ['G'], alternates: [], ending: 2 },
+      { chords: ['G'], alternates: ['E7'], repeat: true },
+      { chords: ['A-7'], alternates: [], comment: '1945/47/47/49(C) versions (tr. by Martin Gioani)' },
+    ])
   })
 })
