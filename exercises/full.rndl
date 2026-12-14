@@ -83,7 +83,7 @@ S-Pos: [keyz]key:freeze:inline [s(`plain, -1, +1, +6, sub`)]modulation:show-1:in
 S-PosConnect: [keyz]key:freeze:inline [ss(`12 13 14 15 23 24 25 26 34 35 36 37`).map(maybeReverse)]
 S-TwoOc-P1P2: [zipLongestShuf(allKeys(), `:`, ss(`12`))]
 # TwoOcP1P2 is a removal candidate
-S-PosRand: [zipLongestShuf(allKeysMinMaj(), `:m`, ss(`1234567`), `:`, ss(`↑1 ↓3 ↑2 ↓4`))]
+S-PosRand: [zipLongestShuf(allKeysMinMaj(), s(`:m,`), ss(`1234567`), `:`, ss(`↑1 ↓3 ↑2 ↓4`))]
 S-PosTranspose: [zipLongest(ss(`d1, d2, d3, d4, d5, d6, d7, |`), ss(`↑↓`))]:nonrotated:stable [allKeysMinMaj()]
 S-PosNeighbors: [keyz] [ss(`p1, p2, p3, p4, p5, p6, p7`)]:stable [ss(`III7, VIb, IIIm, IIIo, VI7, VI#m, IIb(/Vor/VI), IIIb, VIIb, VII, VIm, II7, Vm, IVo`)]
 S-CueChromaSuperTask: find all chromatic finger shifts, do directions, full traverses
@@ -328,14 +328,14 @@ S-3oc-Whole: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { sca
 Problem-WholeResolve: [allKeys()]:nonrotated:show-1 [ss(`2b 3b 4 5 6 7`)]:show-1 [ss(`p1 p2 p3 p4 p5 p6 p7`)]
 # Problem-25-alt-2b: [allKeys()]
 S-Pos-Whole: [allKeys()]key:inline:show-4 [ss(`1234567`)]:computed [`s 28r`]next
--=- HalfDiminished
-# HalfDim-Free: piano, doms, chunk [ss(`2 3 4 5 6b 7b 7 1#`)]:show-1 [allKeys()]:show-1
-HalfDim-EC: play scales #br [ss(`hd-L hd-M hd-H hd-all`)]hd:show-1:nonrotated:inline [ToneLib.filterEquivalent(allKeys(), fields.hd.at(0))]:computed:deps-hd:show-1:inline [ss(`2 3 4 5 6b 7b 7 1#`)]:show-1:inline
+-=- Diminished
+# Diminished-Free: piano, doms, chunk [ss(`2 3 4 5 6b 7b 7 1#`)]:show-1 [allKeys()]:show-1
+Diminished-EC: play scales #br [ss(`hd-L hd-M hd-H hd-all`)]hd:show-1:nonrotated:inline [ToneLib.filterEquivalent(allKeys(), fields.hd.at(0))]:computed:deps-hd:show-1:inline [ss(`2 3 4 5 6b 7b 7 1#`)]:show-1:inline
 -=- Jazz #unscheduled
 YouNightMusic
 Jazz1*
 -=- Jazz1
-HalfDiminished
+Diminished
 Altered [`30m/1w`]quota
 Whole [`30m/1w`]quota
 VL
@@ -381,7 +381,6 @@ Problem-MixTonInterval: for [allKeys()]:show-1:inline [s(`↑↓, no dir`)]dir:s
 # RootMotions: #buttons #br [rootMotions()]
 # PositionSearch
 # SophieBatch
-Licks
 -=- focus1
 AmyBeach
 BachSonateAllegro
@@ -393,7 +392,8 @@ JMB
 # Maple, 
 Voice: find one with easiest accomp
 Leclair: Nr5
-Jazz
+Jazz: licks, problems, dim, alt, whole
+Licks
 PianoBatch202612
 Choir
 # VL: for violin
@@ -409,9 +409,9 @@ Cues*, warmup-key-tasks*
 RecognitionTasks [`30m/week`]quota
 BowingTasks [`15m/week`]quota
 ContactPoint [`15m/week`]quota
-FrameExercises [`15m/2weeks`]quota
-RhythmicalChains [`10m/2weeks`]quota
-PianoScales [`15m/2weeks`]quota
+FrameExercises [`15m/1month`]quota
+RhythmicalChains [`10m/1month`]quota
+PianoScales [`15m/1month`]quota
 MusicPhysio [`3m/1month`]quota
 ShiftingTasks [`30m/1month`]quota
 StartPlayingSmooth: [ss(`tenths-up, tenths-down`)]
