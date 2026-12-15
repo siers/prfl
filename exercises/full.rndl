@@ -245,7 +245,7 @@ SchumannSym3: [ss(`1 9 18 25 39 50 A B C D E F`)]
 SmSy: [s(`123`)]
 # Jazz Sections
 -=- JustYouJustMe
-{scheduleBlocks(`JYJM:jazz-piece`)}
+{scheduleBlocks(`JYJM@jazz-piece`)}
 FB-head
 -=- jazz-piece
 # also, Bass, Comp(rootless), Melody, Guides (37s), Shells (17, 13)
@@ -389,7 +389,7 @@ AmyBeach
 BachSonateAllegro
 WhistlerDoubleStops
 Kayser
-HowHighTheMoon < HHTM:jazz-piece*, HHTM-Chart, HHTM-Writing-VoiceLeading, HHTM-SwungMotor
+HowHighTheMoon < HHTM@jazz-piece, HHTM-Chart, HHTM-Writing-VoiceLeading, HHTM-SwungMotor
 ::HHTM-Chart: Gypsy Swing, G, 125 #br [`| G | % | G-7 | C7 | F | % | F-7 | Bb7 | Eb | D7 | G- | % | G | E7 | A-7 | D7 | G | % | G-7 | C7 | F | % | F-7 | Bb7 | Eb | D7 | G | % | A-7 | D7 | G | D7 |`]chords:hide [125]metro:show-1:inline
 -=- focus2
 JMB
