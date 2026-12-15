@@ -3,6 +3,42 @@ import { BackingRange, Chord, ChordAt, compareChordAt, Progression, Span, wholeR
 
 const barsPerRow = 4
 
+// The chart's font size, the text-[1.275rem] it is set in: the least `fill` grows from.
+const normalSize = '1.275rem'
+
+// Under `fill`, the chords' font size: as large as both the width and the height of the
+// chart's own box allow, but never under the normal size. Across, each chord needs its estimated width (chordEm) in the
+// share of its bar its beats give it, the four bars splitting the row evenly; down, each
+// row needs a line and its margins. The px are the fixed paddings and borders.
+export function fillFontSize(progression: Progression): string {
+  const rows = Math.max(Math.ceil(progression.bars.length / barsPerRow), 1)
+  const across = new Set(progression.bars.flatMap(bar =>
+    bar.length === 0
+      ? [widthBound(1, chordEm('N.C.'))]
+      : bar.map(c => widthBound(c.beats / progression.beatsPerBar, chordEm(c.name)))))
+  const down = `(100cqh - ${rows * rowPx}px) / ${rows * lineEm}`
+  return `max(${normalSize}, min(${[...across, down].join(', ')}))`
+}
+
+const rowPx = 8    // a row's margins and its bars' padding
+const lineEm = 1.5
+const barPx = 10   // a bar's left border and padding
+const cellPx = 8   // a chord cell's padding
+
+// The font size a chord of `em` width allows, in `share` of its bar.
+function widthBound(share: number, em: number): string {
+  return `(${share}*(100cqw - 2px)/${barsPerRow} - ${share * barPx + cellPx}px) / ${em}`
+}
+
+// A chord's width in ems, roughly: the root's letter and accidental at full size, the
+// stacked suffix as wide as its longer half at 0.6em, the bass and its slash.
+export function chordEm(name: string): number {
+  if (name === 'N.C.') return 1.7
+  const { root, quality, degrees, bass } = chordParts(name)
+  const em = 0.75 * root.length + 0.6 * 0.6 * Math.max([...quality].length, [...degrees].length) + (bass ? 0.4 + 0.75 * bass.length : 0)
+  return Math.round(em * 20) / 20
+}
+
 // Chart spelling: ^ Δ, h ø, o °, - −, and real accidentals. Chord names are written
 // with an uppercase root, so a lowercase b is always a flat.
 export function prettyChord(name: string): string {
@@ -77,18 +113,19 @@ export function dragSpan(progression: Progression, anchor: ChordAt, pressed: num
 // (`onFocus`) and a 1x / 2x that says, and toggles, whether every chord plays twice
 // as long (`doubled`, `onDouble`; the caller passes the stretched progression), and
 // 👁️ / 🙈, every chord shown or only the one sounding (`hidden`, `onHide`): a hidden
-// chord keeps its place, and can still be pressed and dragged over.
+// chord keeps its place, and can still be pressed and dragged over. `fill`, for the
+// slim view, grows the chords to the room the chart is given (see fillFontSize).
 // `at` is the chord sounding now, highlighted — or where a pause left it; null when
 // stopped. `range` is what the backing plays, a loop shaded purple.
 //
 // Pressing a chord and letting go plays from it, through the whole progression — the
 // chord shaded green while pressed. Dragging loops the chords it covers, at least 90%
 // of each (see dragSpan), shaded purple as it goes: `onPick` hears which.
-export function ChordChart({ progression, at, playing, onToggle, range = wholeRange, onPick = () => {}, onStop, onFocus, doubled = false, onDouble, hidden = false, onHide }:
+export function ChordChart({ progression, at, playing, onToggle, range = wholeRange, onPick = () => {}, onStop, onFocus, doubled = false, onDouble, hidden = false, onHide, fill = false }:
   {
     progression: Progression, at: ChordAt | null, playing: boolean, onToggle: () => void,
     range?: BackingRange, onPick?: (range: BackingRange) => void, onStop?: () => void,
-    onFocus?: () => void, doubled?: boolean, onDouble?: () => void, hidden?: boolean, onHide?: () => void
+    onFocus?: () => void, doubled?: boolean, onDouble?: () => void, hidden?: boolean, onHide?: () => void, fill?: boolean
   }): JSX.Element {
   const rows: Chord[][][] = []
   progression.bars.forEach((bar, i) => {
@@ -131,6 +168,25 @@ export function ChordChart({ progression, at, playing, onToggle, range = wholeRa
     </div>
   }
 
+  const grid =
+    <div className={fill ? 'w-full h-full flex flex-col justify-center-safe overflow-y-auto' : 'w-full max-w-xl mx-auto min-h-0 overflow-y-auto'}
+      style={fill ? { fontSize: fillFontSize(progression) } : undefined}>
+      {rows.map((row, r) =>
+        <div key={r} className="flex flex-row my-0.5">
+          {row.map((bar, b) => {
+            const index = r * barsPerRow + b
+            const last = b === row.length - 1
+            return <div key={b} className={`flex flex-row flex-1 basis-0 border-l-2 ${last ? 'border-r-2' : ''} border-current/50 px-1 py-0.5 min-w-0`}>
+              {bar.length === 0
+                ? cell('N.C.', 'N.C.', progression.beatsPerBar, { bar: index, chord: -1 }, 0)
+                : bar.map((c, j) => cell(prettyChord(c.name), <ChordSymbol name={c.name} />, c.beats, { bar: index, chord: j }, j))}
+            </div>
+          })}
+          {row.length < barsPerRow && <div style={{ flexGrow: barsPerRow - row.length, flexBasis: 0 }} />}
+        </div>
+      )}
+    </div>
+
   // The buttons stay put; only the chords scroll when there are too many to fit.
   return <div className="w-full flex flex-col justify-center grow min-h-0 px-3 text-[1.275rem]"
     onPointerMove={move} onPointerUp={up} onPointerCancel={() => setDrag(null)} onPointerLeave={up}>
@@ -141,21 +197,6 @@ export function ChordChart({ progression, at, playing, onToggle, range = wholeRa
       {onDouble && <a className="pl-3 select-none cursor-pointer" onClick={onDouble} title="every chord twice as long">{doubled ? '2x' : '1x'}</a>}
       {onHide && <a className="pl-3 select-none cursor-pointer" onClick={onHide} title={hidden ? 'show every chord' : 'show only the chord sounding'}>{hidden ? '🙈' : '👁️'}</a>}
     </div>
-    <div className="w-full max-w-xl mx-auto min-h-0 overflow-y-auto">
-    {rows.map((row, r) =>
-      <div key={r} className="flex flex-row my-0.5">
-        {row.map((bar, b) => {
-          const index = r * barsPerRow + b
-          const last = b === row.length - 1
-          return <div key={b} className={`flex flex-row flex-1 basis-0 border-l-2 ${last ? 'border-r-2' : ''} border-current/50 px-1 py-0.5 min-w-0`}>
-            {bar.length === 0
-              ? cell('N.C.', 'N.C.', progression.beatsPerBar, { bar: index, chord: -1 }, 0)
-              : bar.map((c, j) => cell(prettyChord(c.name), <ChordSymbol name={c.name} />, c.beats, { bar: index, chord: j }, j))}
-          </div>
-        })}
-        {row.length < barsPerRow && <div style={{ flexGrow: barsPerRow - row.length, flexBasis: 0 }} />}
-      </div>
-    )}
-    </div>
+    {fill ? <div className="w-full grow min-h-0 [container-type:size]">{grid}</div> : grid}
   </div>
 }

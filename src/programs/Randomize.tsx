@@ -605,7 +605,7 @@ function Randomize(controls: any): JSX.Element {
     return <ChordChart progression={metroChords} at={chordAt} playing={backingOn} onToggle={toggleBacking} onStop={stopBacking}
       range={backingRange} onPick={pickBacking}
       onFocus={() => setSheetFocus(f => !f)} doubled={chordsDoubled} onDouble={toggleDoubled}
-      hidden={chordsHidden} onHide={() => setChordsHidden(h => !h)} />
+      hidden={chordsHidden} onHide={() => setChordsHidden(h => !h)} fill={sheetFocus} />
   }
 
   // Image block, sibling of sheetPanel in the flex container. Every

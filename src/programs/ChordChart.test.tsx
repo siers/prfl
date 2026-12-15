@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'vitest'
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { chordParts, ChordChart, prettyChord } from './ChordChart'
+import { chordEm, chordParts, ChordChart, prettyChord } from './ChordChart'
 import { BackingRange, ChordAt, parseProgression } from '../lib/Backing'
 
 test('prettyChord spells for the chart', () => {
@@ -39,6 +39,19 @@ test('under 🙈 only the sounding chord shows; the others keep their place', ()
   const html = renderToStaticMarkup(<ChordChart progression={progression} at={{ bar: 0, chord: 1 }} playing={true} onToggle={() => {}} hidden={true} />)
   const cells = cellTexts(html).map(c => `${c.text}:${c.classes.includes('text-transparent') ? 'hidden' : 'shown'}`)
   expect(cells.join(' ')).toBe('D−7:hidden G7:shown CΔ7:hidden')
+})
+
+test('chordEm: the root full width, the stacked suffix by its longer half', () => {
+  expect(['C', 'G7', 'D♭7♯11', 'C-69', 'Eb7#9/G', 'N.C.'].map(n => `${n} ${chordEm(n.replace('♭', 'b').replace('♯', '#'))}`).join(', '))
+    .toBe('C 0.75, G7 1.1, D♭7♯11 2.95, C-69 1.45, Eb7#9/G 3.75, N.C. 1.7')
+})
+
+test('fill: the chords as large as the widest chord in its share and the rows allow', () => {
+  const { progression } = parseProgression('| C^7 | D-7 G7 | C^7 | F^7 | n |')
+  const grid = (fill: boolean) => /<div class="([^"]*)" style="font-size:([^"]*)">/.exec(renderToStaticMarkup(
+    <ChordChart progression={progression} at={null} playing={false} onToggle={() => {}} fill={fill} />))?.slice(1).join(' @ ') ?? 'unsized'
+  expect(`${grid(true)} / ${grid(false)}`).toBe('w-full h-full flex flex-col justify-center-safe overflow-y-auto @ max(1.275rem, min('
+    + '(1*(100cqw - 2px)/4 - 18px) / 1.1, (0.5*(100cqw - 2px)/4 - 13px) / 1.1, (1*(100cqw - 2px)/4 - 18px) / 1.7, (100cqh - 16px) / 3)) / unsized')
 })
 
 // jsdom has no layout: every cell is stubbed 100px wide from x 0, so a pointer's x is
