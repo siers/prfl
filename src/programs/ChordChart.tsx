@@ -92,19 +92,19 @@ function chordList(progression: Progression): ChordAt[] {
 }
 
 // What a drag picks: the loop from the chord pressed to the chord under the pointer, or
-// null, to play from the pressed chord. A chord joins the loop once the pointer has
-// covered 90% of it — past 0.9 across it going right, before 0.1 going left — so a
-// loop ends where the pointer is only once it has nearly crossed that chord, and a
-// drag across the pressed chord alone loops just that chord.
-export function dragSpan(progression: Progression, anchor: ChordAt, pressed: number, over: ChordAt, at: number): Span | null {
+// null, to play from the pressed chord. Over another chord, the loop takes it in at
+// once. Over the pressed chord, a press could mean either, so it loops alone once the
+// pointer has covered 90% of it — past 0.9 across it going right, before 0.1 going
+// left — or once the drag has `left` it for another chord and come back.
+export function dragSpan(progression: Progression, anchor: ChordAt, pressed: number, over: ChordAt, at: number, left: boolean): Span | null {
   const chords = chordList(progression)
   const index = (c: ChordAt) => chords.findIndex(d => compareChordAt(c, d) === 0)
   const a = index(anchor)
   const o = index(over)
   if (a < 0 || o < 0) return null
-  if (o > a) return { from: anchor, to: chords[at >= 0.9 ? o : o - 1] }
-  if (o < a) return { from: chords[at <= 0.1 ? o : o + 1], to: anchor }
-  const covered = (at >= 0.9 && pressed < 0.9) || (at <= 0.1 && pressed > 0.1)
+  if (o > a) return { from: anchor, to: chords[o] }
+  if (o < a) return { from: chords[o], to: anchor }
+  const covered = left || (at >= 0.9 && pressed < 0.9) || (at <= 0.1 && pressed > 0.1)
   return covered ? { from: anchor, to: anchor } : null
 }
 
@@ -119,8 +119,8 @@ export function dragSpan(progression: Progression, anchor: ChordAt, pressed: num
 // stopped. `range` is what the backing plays, a loop shaded purple.
 //
 // Pressing a chord and letting go plays from it, through the whole progression — the
-// chord shaded green while pressed. Dragging loops the chords it covers, at least 90%
-// of each (see dragSpan), shaded purple as it goes: `onPick` hears which.
+// chord shaded green while pressed. Dragging loops the chords from it to the one under the
+// pointer (see dragSpan), shaded purple as it goes: `onPick` hears which.
 export function ChordChart({ progression, at, playing, onToggle, range = wholeRange, onPick = () => {}, onStop, onFocus, doubled = false, onDouble, hidden = false, onHide, fill = false }:
   {
     progression: Progression, at: ChordAt | null, playing: boolean, onToggle: () => void,
@@ -133,8 +133,9 @@ export function ChordChart({ progression, at, playing, onToggle, range = wholeRa
     rows[rows.length - 1].push(bar)
   })
 
-  // The drag under way: the chord pressed, how far across it, and what it picks so far.
-  const [drag, setDrag] = useState<{ anchor: ChordAt, pressed: number, picked: Span | null } | null>(null)
+  // The drag under way: the chord pressed, how far across it, whether it has left it
+  // for another chord, and what it picks so far.
+  const [drag, setDrag] = useState<{ anchor: ChordAt, pressed: number, left: boolean, picked: Span | null } | null>(null)
   const shaded = drag ? drag.picked : range.kind === 'loop' ? range.span : null
   const inShaded = (c: ChordAt) =>
     shaded !== null && compareChordAt(shaded.from, c) <= 0 && compareChordAt(c, shaded.to) <= 0
@@ -144,12 +145,14 @@ export function ChordChart({ progression, at, playing, onToggle, range = wholeRa
     // A touch captures the pointer to the cell it began on; release it so the move
     // finds the chord under the finger.
     (e.target as Element).releasePointerCapture?.(e.pointerId)
-    setDrag({ anchor: c, pressed: across(e.currentTarget, e.clientX), picked: null })
+    setDrag({ anchor: c, pressed: across(e.currentTarget, e.clientX), left: false, picked: null })
   }
   const move = (e: PointerEvent) => {
     if (!drag) return
     const point = chordAtPoint(e.clientX, e.clientY)
-    if (point) setDrag({ ...drag, picked: dragSpan(progression, drag.anchor, drag.pressed, point.at, point.across) })
+    if (!point) return
+    const left = drag.left || compareChordAt(point.at, drag.anchor) !== 0
+    setDrag({ ...drag, left, picked: dragSpan(progression, drag.anchor, drag.pressed, point.at, point.across, left) })
   }
   const up = () => {
     if (!drag) return

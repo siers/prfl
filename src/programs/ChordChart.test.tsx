@@ -89,32 +89,41 @@ describe('picking on the chart', () => {
     expect(steps.join(' | ')).toBe('green G7; purple  | → from 0.1')
   })
 
-  test('a drag right takes a chord into the loop once 90% across it', () => {
+  test('a drag right takes a chord into the loop as soon as it is over it', () => {
     const { steps, down, move, up } = setup()
     down('D−7', 50)
-    move('G7', 50)
-    move('CΔ7', 89)
-    move('CΔ7', 90)
-    up('CΔ7', 90)
+    move('G7', 5)
+    move('CΔ7', 5)
+    up('CΔ7', 5)
     expect(steps.join(' | ')).toBe(
       'green D−7; purple  | ' +
-      'green ; purple D−7 | ' +
       'green ; purple D−7 G7 | ' +
       'green ; purple D−7 G7 CΔ7 | ' +
       '→ loop 0.0-1.0')
   })
 
-  test('a drag left takes a chord in once 90% across it from its right', () => {
+  test('a drag left takes a chord in as soon as it is over it', () => {
     const { steps, down, move, up } = setup()
     down('FΔ7', 50)
-    move('CΔ7', 50)
-    move('CΔ7', 10)
-    up('CΔ7', 10)
+    move('CΔ7', 95)
+    up('CΔ7', 95)
     expect(steps.join(' | ')).toBe(
       'green FΔ7; purple  | ' +
-      'green ; purple FΔ7 | ' +
       'green ; purple CΔ7 FΔ7 | ' +
       '→ loop 1.0-2.0')
+  })
+
+  test('a drag that left the pressed chord and came back loops it alone', () => {
+    const { steps, down, move, up } = setup()
+    down('G7', 50)
+    move('CΔ7', 50)
+    move('G7', 50)
+    up('G7', 50)
+    expect(steps.join(' | ')).toBe(
+      'green G7; purple  | ' +
+      'green ; purple G7 CΔ7 | ' +
+      'green ; purple G7 | ' +
+      '→ loop 0.1-0.1')
   })
 
   test('a drag across the pressed chord alone loops it; back off its edge, it plays from it', () => {
