@@ -473,12 +473,22 @@ function evalItem(item: Item, context: Context): RenderLine[] {
         return substituteExplode(l, e.marker, subst)
       }), lines),
       // The fallback key hashes the line before its `[]` are rolled, so a
-      // re-roll keeps it. Lines a block explode yields keep their own.
-      lines => lines.map(line => {
-        if (line.source) return line
+      // re-roll keeps it. Its text holds only markers for the `[]`, so their
+      // expressions go in too (not their tags). Lines a block explode yields keep their own.
+      // Copies of one text (`3x`, an explode repeating a value) are separate
+      // items, so each copy after the first hashes its copy number in too.
+      lines => {
+        const written = (contents: string) => [contents, ...is.map(i => i.command)].join('\n')
+        const copies = new Map<string, number>()
+        return lines.map(line => {
+          if (line.source) return line
 
-        return { ...evalInterpolates(line, is, context), key: hashKey(line.contents) }
-      }),
+          const text = is.length ? written(line.contents) : line.contents
+          const copy = copies.get(text) ?? 0
+          copies.set(text, copy + 1)
+          return { ...evalInterpolates(line, is, context), key: hashKey(copy ? `${text}\n${copy}` : text) }
+        })
+      },
       // A spawned card keeps its key: its text starts with its parent's.
       lines => lines.map(line => {
         if (line.generated) return line

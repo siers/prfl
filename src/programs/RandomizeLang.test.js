@@ -1003,6 +1003,19 @@ describe('keys', () => {
     const exploded = evalContents("play {s('ab')} now").map(l => l.key)
     expect(new Set(exploded).size).toStrictEqual(2)
   })
+
+  test('each copy of a line without a key is its own item', () => {
+    // The first copy keeps the key a single line gets.
+    expect(evalContents("-=-\nplay [s('abcdef')] now").map(l => l.key)).toStrictEqual(['Nra6a1cc'])
+    expect(evalContents("-=-\n3x play [s('abcdef')] now").map(l => l.key).sort())
+      .toStrictEqual(['Nr25c9b8', 'Nra6a1cc', 'Nrcc32ca'])
+    expect(new Set(evalContents("play {s('aab')} now").map(l => l.key)).size).toStrictEqual(3)
+  })
+
+  test('lines that differ only inside their [] get their own keys', () => {
+    expect(evalContents("-=-\n[s('ab')]:show-1\n[s('cd')]:show-1\nplay [s('ab')] now\nplay [s('cd')] now").map(l => l.key).sort())
+      .toStrictEqual(['Nr7550ce', 'Nr9fac00', 'Nrd94a2f', 'Nrf1b991'])
+  })
 })
 
 describe('extractTagFunctions', () => {

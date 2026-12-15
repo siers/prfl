@@ -235,9 +235,10 @@ Scales3: [key] ...      ->  key = Scales3
 Every item has a key, and items with the same key are one card: a re-roll
 shows on each, and a [definition](#headers-and-blocks) can stand in for all of
 them. A line without one gets `Nr` and 6 hex digits of a hash
-of the line as written — after `{}` explodes, before `[]` rolls — so a re-roll
-keeps the key and each exploded line gets its own. Identical lines (`2x`
-included) share it. Headers don't take a hash key: their first word names the
+of the line as written, its `[]` expressions included (their tags not) — after
+`{}` explodes, before `[]` rolls — so a re-roll
+keeps the key and each exploded line gets its own, as does each copy a `2x`
+makes. Identical lines written apart share it. Headers don't take a hash key: their first word names the
 block.
 
 The key is the identity used for review memory, scheduler ordering, and subdeck
