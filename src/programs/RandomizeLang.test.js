@@ -261,7 +261,7 @@ describe('scheduleBlocks', () => {
       -shared: shared one [s('12')]
       t1: task one
       -=-
-      {scheduleBlocks('pre:tasks%0')}
+      {scheduleBlocks('pre@tasks%0')}
     `.replaceAll(/^ */mg, '')
 
     const lines = evalContents(text)
@@ -278,7 +278,7 @@ describe('scheduleBlocks', () => {
       -=- other
       o1: other one [s('34')]tagB
       -=-
-      {scheduleBlocks('pre:tasks-1 other-1')}
+      {scheduleBlocks('pre@tasks-1 other-1')}
     `.replaceAll(/^ */mg, '')
 
     expect(evalContents(text)).toStrictEqual([
@@ -658,12 +658,20 @@ describe('block subdecks', () => {
     expect(evalContentsS("-=- sub: #unscheduled\nA\n-=- w\n-=-\nw::sub*\n{block('w')}")).toStrictEqual(['A'])
   })
 
-  test('`prefix:name*` expands to the block prefixed, like scheduleBlocks', () => {
-    expect(evalContentsS("-=- sub: #unscheduled\nA\n-shared\n-=-\nX, P:sub*")).toStrictEqual(['X', 'P-A', 'shared'])
+  test('`prefix@name*` expands to the block prefixed, like scheduleBlocks', () => {
+    expect(evalContentsS("-=- sub: #unscheduled\nA\n-shared\n-=-\nX, P@sub*")).toStrictEqual(['X', 'P-A', 'shared'])
+  })
+
+  test('`prefix@name` without `*` is one item keyed `prefix@name`, its deck the block prefixed', () => {
+    const text = "-=- sub: #unscheduled\nA\n-shared\n-=-\nX, P@sub\nItem < Q@sub, Item-head"
+
+    expect(evalContents(text).map(l => [l.key, l.contents])).toStrictEqual([['X', 'X'], ['P@sub', 'P@sub'], ['Item', 'Item']])
+    expect(deckS(text, 'Item').sort()).toStrictEqual(['Item-head', 'Q@sub'])
+    expect(evalBlockDeck(text, 'P@sub', evalContentsMem(text)[2]).map(l => [l.key, l.contents])).toStrictEqual([['P-A', 'P-A'], ['shared', 'shared']])
   })
 
   test('`Item < rest` shows Item and makes rest its block', () => {
-    const text = "-=- sub: #unscheduled\nA\nB\n-=-\nX\nItem < P:sub*, Item-head\nY"
+    const text = "-=- sub: #unscheduled\nA\nB\n-=-\nX\nItem < P@sub*, Item-head\nY"
 
     expect(evalContentsS(text)).toStrictEqual(['X', 'Item', 'Y'])
     expect(deckS(text, 'Item').sort()).toStrictEqual(['Item-head', 'P-A', 'P-B'])

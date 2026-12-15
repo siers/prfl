@@ -172,12 +172,13 @@ function parseLine(lineRaw: string): Item[] {
 // `A, B:, C` — a line of nothing but keys is one line per key, each pointing at
 // its card. A `name::` prefix and a multiplier apply to every key. `name*`
 // stands for the block `name`'s lines, ordered as its subdeck would be, and
-// `prefix:name*` for them prefixed, as `scheduleBlocks('prefix:name')` would. A key
-// without a `:` can carry tags — `Scales3 [`1h/3days`]quota, Arps3` — which
+// `prefix@name*` for them prefixed, as `scheduleBlocks('prefix@name')` would.
+// `prefix@name`, without the `*`, is one item whose subdeck is that prefixed
+// block (see blockRef). A key without a `:` can carry tags — `Scales3 [`1h/3days`]quota, Arps3` — which
 // ride on its pointer and leave the key alone. Anything else after a key
 // (`Scales: slow, legato`) keeps the line whole.
 const KeyTag = String.raw`(?:\[(?:[^\]\\]|\\.)+\][^\], ]*|#[^\s\[\]{},]+)`
-const KeyName = String.raw`[a-zA-Z0-9\-#]+(?::[a-zA-Z0-9\-#]+\*|[:*])?`
+const KeyName = String.raw`(?:[a-zA-Z0-9\-#]+@[a-zA-Z0-9\-#]+\*?|[a-zA-Z0-9\-#]+[:*]?)`
 const KeyEntry = String.raw`${KeyName}(?: +${KeyTag})*`
 // Each entry: its key, then its tags.
 const KeyEntryPattern = new RegExp(String.raw`(?:^|, *)(${KeyName})((?: +${KeyTag})*)`, 'g')
@@ -185,12 +186,12 @@ const KeyListPattern = new RegExp(String.raw`^([a-zA-Z0-9\-#]*::)?(${KeyEntry}(?
 
 // `Item < rest` is an item with its block inline: the line `Item`, and `rest`
 // moved into the block `Item` as `Item::rest` would be — so
-// `Piece < P:piece*, P-head` lists Piece and makes its subdeck in one line.
+// `Piece < P@piece*, P-head` lists Piece and makes its subdeck in one line.
 // Item takes a multiplier and tags, as in a key list: `Item [`1h/week`]quota < …`.
 const InlineBlockPattern = new RegExp(String.raw`^((?:\d+x )?([a-zA-Z0-9\-#]+)(?: +${KeyTag})*) +< +(.*)$`)
 
 function keyLine(relocation: string, key: string, tags: string, times: number): Line {
-  const deck = key.match(/^(?:(.*):)?(.*)\*$/)
+  const deck = key.match(/^(?:(.*)@)?(.*)\*$/)
   if (deck) return line(...extractEvals(`${relocation}{blockDeck('${deck[2]}'${deck[1] ? `, '${deck[1]}'` : ''})}`), times)
   if (tags === '') return line(`${relocation}${key}`, [], times)
   return { ...line(...extractEvals(`${relocation}${key} ${tags}`), times), key }
@@ -252,6 +253,14 @@ function relocateLines(blocks: Block[]): Parsed {
     blocks: [...created, ...blocks.map((b, i) => block(b.header, kept[i].concat(moved[i])))],
     definitions,
   }
+}
+
+// An item key `prefix@name` points at the block `name`, its lines prefixed
+// `prefix-` as `scheduleBlocks('prefix@name')` prefixes them; any other key
+// points at the block it names, unprefixed. Returns [name, prefix].
+export function blockRef(key: string): [string, string | null] {
+  const m = key.match(/^([^@]+)@(.+)$/)
+  return m ? [m[2], m[1]] : [key, null]
 }
 
 // The names of the named blocks — the keys an item can instantiate a subdeck
@@ -550,25 +559,27 @@ function isStickyLine(item: Item): item is Line {
   return item.kind == 'line' && item.evals.some(e => e.kind == 'interpolate' && e.tag == 'sticky')
 }
 
-// The deck an item keyed `name` instantiates from the block `name`. The
+// The deck an item keyed `name` instantiates from the block it points at
+// (see blockRef). The
 // trailing separator mirrors the `Key/zip` shape spawned decks use, so it's
 // found through the same prefix match (see liveSubdeckName).
 export function blockDeckName(name: string): string {
   return `${name}/`
 }
 
-// The items of the subdeck instantiated from block `name`, ordered as
-// `scheduleBlocks(name)` would, unless its order says otherwise. The whole text is
+// The items of the subdeck instantiated for the item keyed `key` from the
+// block it points at (see blockRef), ordered as `scheduleBlocks(key)` would, unless its order says otherwise. The whole text is
 // re-evaluated first so the block sees every block and global a call from the text would — which means
 // globals assigned randomly are re-rolled, not the ones the root deck saw,
 // unless they're `remember(…)`ed: those are read back from `oldMemory`. The
 // headers are not: `headers` are the ones evaluated with the root deck.
 // `order`, from the pointing item's `order` field, overrides the block's own.
-export function evalBlockDeck(text: string, name: string, headers: BlockHeaders, oldMemory: Memory = new Map(), additionalContext: AdditionalContext = {}, order: BlockOrder | null = null): RenderLine[] {
+export function evalBlockDeck(text: string, key: string, headers: BlockHeaders, oldMemory: Memory = new Map(), additionalContext: AdditionalContext = {}, order: BlockOrder | null = null): RenderLine[] {
+  const [name, prefix] = blockRef(key)
   const [_mainBlocks, context] = evalContentsContext(text, oldMemory, additionalContext, headers, n => n === name ? order : null, true)
   if (!blockNames(headers).has(name) || typeof context.get(name) !== 'function') return []
 
-  return randomizeLangUtils(context, context.get('memory') as Memory).blockDeck(name)
+  return randomizeLangUtils(context, context.get('memory') as Memory).blockDeck(name, prefix)
 }
 
 // The definitions (`::Key: …`) are evaluated after every block, in written

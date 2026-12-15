@@ -114,7 +114,7 @@ type Assert<T extends true> = T
 export type _assertOut = Assert<Equals<RenderLine, RenderLineDerived>>
 
 // pattern for rendered lines that denotes their flashcard identificator
-export const LineKeyPattern = /^ *([a-zA-Z0-9\-#\[\]]+)(: .*|:|)$/
+export const LineKeyPattern = /^ *([a-zA-Z0-9\-#@\[\]]+)(: .*|:|)$/
 
 // The text after the marker is an item line, parsed and evaluated like one; its
 // key names the block. A bare marker leaves it null.

@@ -1,6 +1,6 @@
 // Pure state reducers for Randomize.
 
-import { appendInterpolations, blockDeckName, blockNames, evalBlockDeck, evalContentsMem, evalRenderLine, hashKey, interpolateSubtToStringPlain, rerollSubstitution, rotateInterpolableLine, scheduleItems, setSubstitutionContents, setSubstitutionHead } from './RandomizeLang.js'
+import { appendInterpolations, blockDeckName, blockNames, blockRef, evalBlockDeck, evalContentsMem, evalRenderLine, hashKey, interpolateSubtToStringPlain, rerollSubstitution, rotateInterpolableLine, scheduleItems, setSubstitutionContents, setSubstitutionHead } from './RandomizeLang.js'
 import { BlockHeaders, RenderLine, isSounded, makeEmptyMemory, orderField } from './RandomizeLangTypes.js'
 import { CardData, ItemRef, Lines, UserItem, cardChange, cardStamp, findCard, markStartsDone, resolveItem, syncedCards } from './RandomizeTypes.js'
 import { bannedAt, bpmAt, committedAt, fromCardsData, fsrsAt, reviewedAt, stickyAt, unacceptedAt, unreviewedAt } from './CardLattice.ts'
@@ -767,10 +767,10 @@ export function liveSubdeckName(s: RState | undefined, item: UserItem): string |
   return found ? found[0] : null
 }
 
-// The block an item can instantiate a subdeck from: the named block sharing
-// the item's key.
+// The key of an item that can instantiate a subdeck from a block: one naming
+// a named block, `prefix@` or not (see blockRef).
 function subdeckBlock(s: RState | undefined, item: UserItem): string | null {
-  return item.key !== null && blockNames(s?.session?.blockHeaders || []).has(item.key) ? item.key : null
+  return item.key !== null && blockNames(s?.session?.blockHeaders || []).has(blockRef(item.key)[0]) ? item.key : null
 }
 
 // Is there anything for the "enter subdeck" button to descend into — a live
@@ -780,7 +780,7 @@ export function hasSubdeck(s: RState | undefined, item: UserItem): boolean {
 }
 
 // Descend into the item's subdeck. A live deck is entered as-is; otherwise the
-// block sharing the item's key is evaluated into a fresh deck, which replaces
+// block the item's key points at is evaluated into a fresh deck, which replaces
 // an exhausted one the same way re-spawning does.
 export function reduceEnterSubdeck(s: RState | undefined, item: UserItem, now: number): RState {
   if (!s) return defaultState
@@ -788,14 +788,14 @@ export function reduceEnterSubdeck(s: RState | undefined, item: UserItem, now: n
   const live = liveSubdeckName(s, item)
   if (live) return reduceEnterDeck(s, live, now)
 
-  const name = subdeckBlock(s, item)
-  if (name === null) return s
+  const key = subdeckBlock(s, item)
+  if (key === null) return s
 
   const ss = s.session || {}
-  const lines = evalBlockDeck(ss.text || '', name, ss.blockHeaders || [], memoryFromString(s.memory), { images: s.images }, orderField(item))
+  const lines = evalBlockDeck(ss.text || '', key, ss.blockHeaders || [], memoryFromString(s.memory), { images: s.images }, orderField(item))
   if (lines.length === 0) return s
 
-  const deckName = blockDeckName(name)
+  const deckName = blockDeckName(key)
   const [stored, refs] = storeLines(ss.lines || {}, lines)
   const memory = stickNew(memoryFromString(s.memory), lines, now)
   const items: Decks<ItemRef> = { ...(ss.items || {}), [deckName]: markStartsDone(memory, refs, now, lines) }

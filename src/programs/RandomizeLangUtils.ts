@@ -945,8 +945,8 @@ export function randomizeLangUtils(context: Map<string, any>, memory: Map<string
   }
 
   // The block's lines ordered as its subdeck is: schedule-sorted, unless the
-  // block's order says otherwise. What `name*` expands to; `prefix:name*`
-  // prefixes the lines first, as `scheduleBlocks('prefix:name')` does.
+  // block's order says otherwise. What `name*` expands to; `prefix@name*`
+  // prefixes the lines first, as `scheduleBlocks('prefix@name')` does.
   function blockDeck(name: string, prefix: string | null = null): RenderLine[] {
     const lines = prefix === null ? blockLines(name) : blockLines(name).map(rl => prefixRenderLine(prefix, rl))
     const order: BlockOrder | null = context.get(`order-${name}`)?.() ?? null
@@ -977,8 +977,8 @@ export function randomizeLangUtils(context: Map<string, any>, memory: Map<string
     return zipInterleave(...s(sentence).map(x => scheduleBlocks(x)))
   }
 
-  // A token is `[prefix:]name[-count][%shuffleFactor]`. The optional `prefix:`
-  // applies to that token only, so `scheduleBlocks('pre:tasks-2 other-1')`
+  // A token is `[prefix@]name[-count][%shuffleFactor]`. The optional `prefix@`
+  // applies to that token only, so `scheduleBlocks('pre@tasks-2 other-1')`
   // prefixes the tasks items and leaves `other`'s alone. `%shuffleFactor` is
   // the jitter, as a percentage of the least-recently-reviewed list's length,
   // an item may be moved by (see jitter): `%0` is strict oldest-first.
@@ -986,7 +986,7 @@ export function randomizeLangUtils(context: Map<string, any>, memory: Map<string
     let err
 
     const parsed = [...sentence.matchAll(/[^ ]+/g)].map(x => x[0]).map(s => {
-      const match = s.match(/^(?:([a-z0-9-]+):)?([a-z0-9-]+?)(?:-(\d+|\*))?(?:%(\d+(?:\.\d+)?))?$/i)
+      const match = s.match(/^(?:([a-z0-9-]+)@)?([a-z0-9-]+?)(?:-(\d+|\*))?(?:%(\d+(?:\.\d+)?))?$/i)
 
       if (!match) err = "block name not found"
       if (!match![2]) err = "cannot parse block name"

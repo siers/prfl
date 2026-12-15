@@ -478,6 +478,19 @@ describe('block subdecks — an item keyed like a named block', () => {
     expect(resolveAt(s, s.session!.current!)!.contents).toBe('X')
   })
 
+  test('a `prefix@name` item enters the block prefixed, in a deck of its own', () => {
+    let s = reduceRecalc({ version: 5 }, { eval: true, contents: '-=-\nP@scales\nscales\n-=- scales: #unscheduled\nMAJ\nMIN' }, deps())
+    const [prefixed, plain] = resolveDecks(s)[DEFAULT_DECK]
+    expect([prefixed.key, hasSubdeck(s, prefixed)]).toStrictEqual(['P@scales', true])
+
+    s = reduceEnterSubdeck(s, prefixed, NOW)
+    expect(s.session?.current).toStrictEqual(['P@scales/', 0])
+    expect(resolveDecks(s)['P@scales/'].map(i => i.contents)).toStrictEqual(['P-MAJ', 'P-MIN'])
+
+    s = reducePopOne(s, NOW)
+    expect([liveSubdeckName(s, prefixed), liveSubdeckName(s, plain)]).toStrictEqual(['P@scales/', null])
+  })
+
   test('re-eval drops instantiated decks and clears the stack', () => {
     let s = onScales()
     s = reduceEnterSubdeck(s, scalesItem(s), NOW)
