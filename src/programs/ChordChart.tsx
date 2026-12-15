@@ -15,6 +15,28 @@ export function prettyChord(name: string): string {
     .replace(/#/g, '♯')
 }
 
+// A chord's name in the parts the chart sets apart, spelled for it: the root; its
+// quality marks (− ø ° Δ +), set low; its degrees and alterations (7♭9, 69, sus), set
+// high; and the bass after the slash. Either of the middle two may be empty.
+export function chordParts(name: string): { root: string, quality: string, degrees: string, bass: string } {
+  const [, root, quality, degrees, bass = ''] = /^([A-G][b#]?)([-^ho+]*)([^/]*)(?:\/(.*))?$/.exec(name) ?? [, name, '', '', '']
+  return { root: prettyChord(root), quality: prettyChord(quality), degrees: prettyChord(degrees), bass: prettyChord(bass) }
+}
+
+// The degrees stacked over the quality in one small column, so a long suffix takes the
+// width of its longer half; each half keeps its height when empty.
+function ChordSymbol({ name }: { name: string }): JSX.Element {
+  const { root, quality, degrees, bass } = chordParts(name)
+  return <>
+    {root}
+    {(quality || degrees) && <span className="inline-flex flex-col align-middle text-[0.6em] leading-none">
+      <span className="h-[1em]">{degrees}</span>
+      <span className="h-[1em]">{quality}</span>
+    </span>}
+    {bass && `/${bass}`}
+  </>
+}
+
 // The chord under a point, and how far across it the point is, 0 at its left edge and
 // 1 at its right: cells carry their place as data-bar and data-chord.
 function chordAtPoint(x: number, y: number): { at: ChordAt, across: number } | null {
@@ -98,10 +120,11 @@ export function ChordChart({ progression, at, playing, onToggle, range = wholeRa
     onPick(drag.picked ? { kind: 'loop', span: drag.picked } : { kind: 'from', start: drag.anchor })
   }
 
-  const cell = (content: string, beats: number, c: ChordAt, key: number) => {
+  // `label` names the chord whole, as it reads: the stacked suffix is marked up degrees first.
+  const cell = (label: string, content: JSX.Element | string, beats: number, c: ChordAt, key: number) => {
     const current = at !== null && compareChordAt(at, c) === 0
     return <div key={key} style={{ flexGrow: beats, flexBasis: 0, touchAction: 'none' }}
-      data-bar={c.bar} data-chord={c.chord}
+      data-bar={c.bar} data-chord={c.chord} aria-label={label}
       onPointerDown={e => down(e, c)}
       className={`px-1 rounded whitespace-nowrap cursor-pointer select-none ${current ? 'bg-[#646cff] text-white' : isStart(c) ? 'bg-[#22c55e]/30' : inShaded(c) ? 'bg-[#646cff]/20' : ''} ${hidden && !current ? 'text-transparent' : ''}`}>
       {content}
@@ -126,8 +149,8 @@ export function ChordChart({ progression, at, playing, onToggle, range = wholeRa
           const last = b === row.length - 1
           return <div key={b} className={`flex flex-row flex-1 basis-0 border-l-2 ${last ? 'border-r-2' : ''} border-current/50 px-1 py-0.5 min-w-0`}>
             {bar.length === 0
-              ? cell('N.C.', progression.beatsPerBar, { bar: index, chord: -1 }, 0)
-              : bar.map((c, j) => cell(prettyChord(c.name), c.beats, { bar: index, chord: j }, j))}
+              ? cell('N.C.', 'N.C.', progression.beatsPerBar, { bar: index, chord: -1 }, 0)
+              : bar.map((c, j) => cell(prettyChord(c.name), <ChordSymbol name={c.name} />, c.beats, { bar: index, chord: j }, j))}
           </div>
         })}
         {row.length < barsPerRow && <div style={{ flexGrow: barsPerRow - row.length, flexBasis: 0 }} />}

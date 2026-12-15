@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'vitest'
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { ChordChart, prettyChord } from './ChordChart'
+import { chordParts, ChordChart, prettyChord } from './ChordChart'
 import { BackingRange, ChordAt, parseProgression } from '../lib/Backing'
 
 test('prettyChord spells for the chart', () => {
@@ -9,10 +9,20 @@ test('prettyChord spells for the chart', () => {
     .toBe('CΔ7 D−7♭5 Bø7 F♯°7 E♭7♯9/G A−Δ7')
 })
 
+test('chordParts: the quality marks set low, the degrees high, the bass apart', () => {
+  const parts = (name: string) => { const { root, quality, degrees, bass } = chordParts(name); return `${root}[${quality}|${degrees}]${bass}` }
+  expect(['C', 'C^7', 'C-69', 'Dh7', 'D-7b5', 'Db7#11', 'F#o7', 'Eb7#9/G', 'A-^7', 'G7sus', 'C+', 'C/E'].map(parts).join(' '))
+    .toBe('C[|] C[Δ|7] C[−|69] D[ø|7] D[−|7♭5] D♭[|7♯11] F♯[°|7] E♭[|7♯9]G A[−Δ|7] G[|7sus] C[+|] C[|]E')
+})
+
+// Each chord cell's label, the chord as it reads, and its classes.
+const cellTexts = (html: string) =>
+  [...html.matchAll(/data-chord="[^"]*" aria-label="([^"]*)" class="([^"]*)">/g)].map(m => ({ text: m[1], classes: m[2] }))
+
 test('the sounding chord is highlighted', () => {
   const { progression } = parseProgression('| D-7 G7 | C^7 |')
   const html = renderToStaticMarkup(<ChordChart progression={progression} at={{ bar: 0, chord: 1 }} playing={true} onToggle={() => {}} />)
-  const highlighted = [...html.matchAll(/bg-\[#646cff\][^>]*>([^<]*)</g)].map(m => m[1])
+  const highlighted = cellTexts(html).filter(c => c.classes.includes('bg-[#646cff] ')).map(c => c.text)
   expect(highlighted.join(',')).toBe('G7')
 })
 
@@ -27,7 +37,7 @@ test('the button row: play, stop, slim view, 1x / 2x, and the eye', () => {
 test('under 🙈 only the sounding chord shows; the others keep their place', () => {
   const { progression } = parseProgression('| D-7 G7 | C^7 |')
   const html = renderToStaticMarkup(<ChordChart progression={progression} at={{ bar: 0, chord: 1 }} playing={true} onToggle={() => {}} hidden={true} />)
-  const cells = [...html.matchAll(/data-chord="[^"]*" class="([^"]*)">([^<]*)</g)].map(m => `${m[2]}:${m[1].includes('text-transparent') ? 'hidden' : 'shown'}`)
+  const cells = cellTexts(html).map(c => `${c.text}:${c.classes.includes('text-transparent') ? 'hidden' : 'shown'}`)
   expect(cells.join(' ')).toBe('D−7:hidden G7:shown CΔ7:hidden')
 })
 
@@ -42,14 +52,14 @@ describe('picking on the chart', () => {
     const onPick = (range: BackingRange) => picks.push(
       range.kind === 'loop' ? `loop ${show(range.span.from)}-${show(range.span.to)}` :
       range.kind === 'from' ? `from ${show(range.start)}` : 'whole')
-    const { getByText } = render(<ChordChart progression={progression} at={null} playing={false} onToggle={() => {}} onPick={onPick} />)
+    const { getByLabelText } = render(<ChordChart progression={progression} at={null} playing={false} onToggle={() => {}} onPick={onPick} />)
     const point = (name: string, percent: number): [HTMLElement, { clientX: number }] => {
-      const el = getByText(name)
+      const el = getByLabelText(name)
       el.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: 0, width: 100, height: 10 })
       document.elementFromPoint = () => el
       return [el, { clientX: percent }]
     }
-    const shades = (cls: string) => [...document.querySelectorAll(cls)].map(e => e.textContent).join(' ')
+    const shades = (cls: string) => [...document.querySelectorAll(cls)].map(e => e.getAttribute('aria-label')).join(' ')
     // What is shaded now: green, the chord to play from; purple, the loop.
     const shaded = () => `green ${shades('.bg-\\[\\#22c55e\\]\\/30')}; purple ${shades('.bg-\\[\\#646cff\\]\\/20')}`
     const steps: string[] = []
