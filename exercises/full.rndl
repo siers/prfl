@@ -389,8 +389,8 @@ AmyBeach
 BachSonateAllegro
 WhistlerDoubleStops
 Kayser
-HowHighTheMoon < HHTM:jazz-piece, HHTM-Chart, HHTM-Writing-VoiceLeading, HHTM-SwungMotor
-::HHTM-Chart: Gypsy Swing, G, 125 #br G | % | G-7 | C7 #br F | % | F-7 | Bb7 #br Eb (Eb7) | D7 | 1. G- | % #br G | E7 | A-7 | D7 (repeat) #br 2. G | % (E7) | A-7 | D7 #br G | D7 [`| G | % | G-7 | C7 | F | % | F-7 | Bb7 | Eb | D7 | G- | % | G | E7 | A-7 | D7 | G | % | G-7 | C7 | F | % | F-7 | Bb7 | Eb | D7 | G | % | A-7 | D7 | G | D7 |`]chords:hide [125]metro:show-1:inline
+HowHighTheMoon < HHTM:jazz-piece*, HHTM-Chart, HHTM-Writing-VoiceLeading, HHTM-SwungMotor
+::HHTM-Chart: Gypsy Swing, G, 125 #br [`| G | % | G-7 | C7 | F | % | F-7 | Bb7 | Eb | D7 | G- | % | G | E7 | A-7 | D7 | G | % | G-7 | C7 | F | % | F-7 | Bb7 | Eb | D7 | G | % | A-7 | D7 | G | D7 |`]chords:hide [125]metro:show-1:inline
 -=- focus2
 JMB
 # Maple, 
