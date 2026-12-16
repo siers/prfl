@@ -1050,5 +1050,8 @@ export function randomizeLangUtils(context: Map<string, any>, memory: Map<string
     remember,
     stickies: (): RenderLine[] => stickyLines(syncedCards(memory), context.get('session') ?? ''),
     glob: (pattern: string) => glob(pattern, context.get('images') || []),
+    // Scales the WPM the typing field shows: a number, or a function read each
+    // time it is shown. Does nothing where no UI supplies the setter (the CLI).
+    shownWpm: (factor: number | (() => number)): void => context.get('setShownWpm')?.(factor),
   }
 }

@@ -13,6 +13,7 @@ import type { ImageEntry } from '../lib/PrflAssets.ts'
 import type { DriveFile } from '../lib/GoogleDrive.ts'
 import { clamp, sortBy, union } from 'lodash'
 import { Direction } from './LinearSeek.ts'
+import { setShownWpm } from './Typer.tsx'
 import { ListState, dropThreePlus, toTop, toBottom, Exclude } from './GenericList.ts'
 import { Decks, DeckCursor, DEFAULT_DECK, decksOf, deckItems, deckGet, deckMapAt, deckSeek, deckSetCurrent } from './Decks.ts'
 import { SpawnMode, spawnChildren, spawnDeckName } from './RandomizeDecks.ts'
@@ -402,7 +403,7 @@ export const sessionName = (s: RState | undefined): string => s?.session?.name ?
 
 type EvalContext = AdditionalContext & { session: string }
 
-const evalContextOf = (s: RState | undefined): EvalContext => ({ images: s?.images, session: sessionName(s) })
+const evalContextOf = (s: RState | undefined): EvalContext => ({ images: s?.images, session: sessionName(s), setShownWpm })
 
 // How long a card must have been worked on for a review to be recorded: a ✅
 // as accepted, leaving it unreviewed as unaccepted. A ✅ or a Shift+Enter on a

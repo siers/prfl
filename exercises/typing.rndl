@@ -40,6 +40,7 @@ Honolulu: [`We landed in Honolulu at dusk, tired and overdressed. By morning the
 -=- jcuken
 Shuffled: [shuffleX(`йцукенгшщзхъфывапролджэёячсмитьбю`, 2).join(` `)]:type
 -=-
+{shownWpm(() => 1 + 0.05 * Math.sin(new Date().getHours()) + 0.1 * Math.sin(new Date().getMinutes()));}
 texts*
 texts
 jcuken

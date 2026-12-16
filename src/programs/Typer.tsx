@@ -310,6 +310,15 @@ function Typer({ handlePulse, text, onStart, onEnter }: TyperProps) {
   );
 }
 
+// A multiplier on the WPM the field shows, read each time it is shown; the
+// speed stored with a review stays the real one. Set from a doc with
+// `shownWpm(…)`, to keep from getting used to one number.
+let shownWpmFactor: () => number = () => 1;
+
+export function setShownWpm(factor: number | (() => number)): void {
+  shownWpmFactor = typeof factor === "number" ? () => factor : factor;
+}
+
 // The text arrives as one string; Typer splits words on single spaces, so a
 // newline or a double space would be a word it can never match.
 export type Typing = { wpm: number; ms: number; accuracy: number };
@@ -341,7 +350,7 @@ export default function TypeField({ text, onStart, onEnter, onShiftEnter }: {
       />
       {stats && stats.wpm > 0 && (
         <div className="typer-stats">
-          {stats.wpm} WPM
+          {Math.round(stats.wpm * shownWpmFactor())} WPM
           {stats.progress == 1 && ` · ${stats.accuracy}% · ${stats.time}`}
         </div>
       )}

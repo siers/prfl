@@ -14,6 +14,7 @@ import type { ImageEntry } from '../lib/PrflAssets'
 export type AdditionalContext = {
   images?: ImageEntry[],
   session?: string, // the session's name: `stickies()` shows the cards stickied in it
+  setShownWpm?: (factor: number | (() => number)) => void, // `shownWpm()` scales the typing field's shown WPM
 }
 
 // lib
