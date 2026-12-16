@@ -19,7 +19,11 @@ behaviour live". [`Randomize.md`](Randomize.md) (the language) and
   and `exercises/full.rndl` mirrors it as plain text, without formatting. The doc is the
   source of truth: when the two differ, update `full.rndl` from the doc. When you change
   one, make the same change in the other. In the doc, insert plain text only and leave
-  its formatting alone.
+  its formatting alone. The other `exercises/*.rndl` work the same way when a Google Doc
+  holds them: `typing.rndl` mirrors the Typing doc
+  https://docs.google.com/document/d/14_tElk5pfknV-ytH9jQDMUeG9iIPavkTNU0V_6ChXb0/edit.
+  For any other `.rndl`, search Drive for a doc with its text before treating the local
+  file as the only copy.
 - What a card shows the user depends on both the doc and the deployed app version: many
   cards only name a task (`ExFingered4oc.tags(...)`) whose behaviour lives in the code.
   When the user reports how a card renders, the deployed build may still lack local
