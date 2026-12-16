@@ -2,7 +2,7 @@ import React, { JSX } from 'react'
 
 import { interpolateSubtToString, interpolateSubtToStringPlain, renderLineContentWithTags } from './RandomizeLang.js'
 import { ContentOrTag, coverLabel, hasButtons, hasFold, isButtons, isCutSemi, isHidden, isInline, isLineBreak, isLink, isSmall, isUnfolded, linkHref, makeEmptyMemory, maxLen, monospace, RenderLine, Substitution } from './RandomizeLangTypes.js'
-import { CardData, UserItem, findCard } from './RandomizeTypes.js'
+import { CardData, UserItem, findCard, isStickyIn } from './RandomizeTypes.js'
 import { timerLength, hoursBetweenNow } from './Timers.ts'
 import { mapParse } from '../lib/Map.js'
 import { linearSeekPast } from './LinearSeek.ts'
@@ -114,7 +114,7 @@ export type CurrentSubdeck = { live: string | null, enterable: boolean }
 
 // The current item between its neighbours, done ones skipped when hidden;
 // with `currentOnly`, the current item alone.
-export function ItemList({ items, currentIndex, memory, subdeck, hideDone, currentOnly, on }: { items: UserItem[], currentIndex: number, memory: string | undefined, subdeck: CurrentSubdeck, hideDone: boolean, currentOnly: boolean, on: ItemHandlers }): JSX.Element {
+export function ItemList({ items, currentIndex, memory, session, subdeck, hideDone, currentOnly, on }: { items: UserItem[], currentIndex: number, memory: string | undefined, session: string, subdeck: CurrentSubdeck, hideDone: boolean, currentOnly: boolean, on: ItemHandlers }): JSX.Element {
   function itemSeekExcluded(item: UserItem): boolean {
     return hideDone && itemSkipped(item)
   }
@@ -159,7 +159,7 @@ export function ItemList({ items, currentIndex, memory, subdeck, hideDone, curre
       const showEnter = isCurrent && subdeck.enterable
       const showSpawn = isCurrent && visibleTags && isSpawnable(item) && !deckName
       const showCheckmark = isCurrent && itemSeekExcluded(item)
-      const sticky = isCurrent && !!findCardFromMemory(memory, item)?.sticky
+      const sticky = isCurrent && isStickyIn(findCardFromMemory(memory, item), session)
       const foldable = isCurrent && hasFold(item)
       const folded = foldable && !!item.folded
 

@@ -1,9 +1,9 @@
 // Pure state reducers for Randomize.
 
-import { appendInterpolations, blockDeckName, blockNames, blockRef, evalBlockDeck, evalContentsMem, evalRenderLine, hashKey, interpolateSubtToStringPlain, rerollSubstitution, rotateInterpolableLine, scheduleItems, setSubstitutionContents, setSubstitutionHead } from './RandomizeLang.js'
+import { type AdditionalContext, appendInterpolations, blockDeckName, blockNames, blockRef, evalBlockDeck, evalContentsMem, evalRenderLine, hashKey, interpolateSubtToStringPlain, rerollSubstitution, rotateInterpolableLine, scheduleItems, setSubstitutionContents, setSubstitutionHead } from './RandomizeLang.js'
 import { BlockHeaders, RenderLine, isSounded, makeEmptyMemory, orderField } from './RandomizeLangTypes.js'
 import { CardData, ItemRef, Lines, UserItem, cardChange, cardStamp, findCard, markStartsDone, resolveItem, syncedCards } from './RandomizeTypes.js'
-import { bannedAt, bpmAt, committedAt, fromCardsData, fsrsAt, reviewedAt, stickyAt, unacceptedAt, unreviewedAt } from './CardLattice.ts'
+import { type CardState, bannedAt, bpmAt, committedAt, fromCardsData, fsrsAt, reviewedAt, stickyAt, unacceptedAt, unreviewedAt } from './CardLattice.ts'
 import type { Stamp } from './Clock.ts'
 import { Timer, timerLength, logicalTimerLength, freshTimer, freshTimerOrRestart, toStartedTimer, toStoppedTimer, timerSubtract, zeroedStoppedTimer } from './Timers.ts'
 import { mapParse, mapSerialize } from '../lib/Map.js'
@@ -364,34 +364,45 @@ function itemsAndTimer(
   contents: string,
   total: Timer | undefined,
   stack: DeckCursor[],
-  images: ImageEntry[] | undefined,
+  evalContext: EvalContext,
   headers: BlockHeaders | undefined,
   defined: string[] | undefined,
   now: number,
 ): [Decks<ItemRef>, Lines, Timer | undefined, DeckCursor[], BlockHeaders | undefined, string[] | undefined, string | undefined] {
   if (!eval_) return [decks, lines, total, stack, headers, defined, m]
 
-  const [evaluated, evalMemory, newHeaders, definitions, blockStickies] = evalContentsMem(contents, memoryFromString(m), { images })
-  const memory = stickNew(evalMemory, [...evaluated, ...definitions, ...blockStickies], now)
+  const [evaluated, evalMemory, newHeaders, definitions, blockStickies] = evalContentsMem(contents, memoryFromString(m), evalContext)
+  const memory = stickNew(evalMemory, [...evaluated, ...definitions, ...blockStickies], evalContext.session, now)
   const [pointedLines, refs] = storeLines({}, evaluated)
   const [newLines, newDefined] = storeDefinitions(pointedLines, definitions)
 
   return [decksOf(markStartsDone(memory, refs, Date.now(), evaluated)), newLines, total ? toStoppedTimer(total, now) : zeroedStoppedTimer(), [], newHeaders, newDefined, mapSerialize(memory)]
 }
 
-// A `#sticky` card is stickied the first time an evaluation makes it: when its
-// key has no memory entry at all. Once it has one, an erased sticky stays
-// erased. Changes `memory` in place and returns it.
-export function stickNew(memory: Map<string, any>, lines: RenderLine[], now: number): Map<string, any> {
+// A `#sticky` card is stickied in `session` the first time an evaluation there
+// makes it: when it has never been sticky in that session, nor everywhere.
+// Once it has been, an erased sticky stays erased. Changes `memory` in place
+// and returns it.
+export function stickNew(memory: Map<string, any>, lines: RenderLine[], session: string, now: number): Map<string, any> {
   const cards = syncedCards(memory)
   const fresh = lines
     .map(line => ({ ...line, key: line.key ?? hashKey(line.contents) }))
-    .filter(line => line.source?.substitutions?.some(s => s.tag === 'sticky') && !(line.key in cards))
+    .filter(line => line.source?.substitutions?.some(s => s.tag === 'sticky') && !stickiedBefore(cards[line.key], session))
   if (fresh.length === 0) return memory
   const at = cardStamp(memory, now)
-  for (const line of fresh) cardChange(memory, line.key, stickyAt(at, line))
+  for (const line of fresh) cardChange(memory, line.key, stickyAt(at, session, line))
   return memory
 }
+
+const stickiedBefore = (card: CardState | undefined, session: string): boolean =>
+  !!card && (!!card.sticky || !!card.stickyIn?.[session])
+
+// A session is named after its Drive file; the unnamed ones share ''.
+export const sessionName = (s: RState | undefined): string => s?.session?.name ?? ''
+
+type EvalContext = AdditionalContext & { session: string }
+
+const evalContextOf = (s: RState | undefined): EvalContext => ({ images: s?.images, session: sessionName(s) })
 
 // How long a card must have been worked on for a review to be recorded: a ✅
 // as accepted, leaving it unreviewed as unaccepted. A ✅ or a Shift+Enter on a
@@ -411,7 +422,7 @@ export function modifyItemState(
   controls: ItemActions,
   exclude: Exclude<ItemRef>,
   now: number,
-  images?: ImageEntry[],
+  evalContext: EvalContext = { session: '' },
 ): [ItemRef[], Lines, string, number | null] {
   const items = inItems || []
 
@@ -454,14 +465,14 @@ export function modifyItemState(
       cardChange(memory, key, bannedAt(at, controls.ban))
 
     if (controls.sticky !== undefined)
-      cardChange(memory, key, stickyAt(at, controls.sticky ? lines[key] ?? null : null))
+      cardChange(memory, key, stickyAt(at, evalContext.session, controls.sticky ? lines[key] ?? null : null))
   })
 
   // A re-roll refreshes the line itself, so every pointer to it shows it.
   const line = items[current] && lines[items[current].key]
   const regenerated =
     !line?.source ? null
-      : controls.regenerate === 'new' ? evalRenderLine(line, memoryFromString(m), { images })
+      : controls.regenerate === 'new' ? evalRenderLine(line, memoryFromString(m), evalContext)
         : controls.regenerate === 'next' ? rotateInterpolableLine(line, controls.regenerateKey, memoryFromString(m))
           : controls.regenerate === 'field' && controls.regenerateKey ? rerollSubstitution(line, controls.regenerateKey, memoryFromString(m))
             : null
@@ -644,13 +655,13 @@ export function reduceRecalc(s: RState | undefined, a: Args, deps: RecalcDeps): 
   const prevCursor: DeckCursor = ss.current || [DEFAULT_DECK, 0]
   const deck = a.eval ? DEFAULT_DECK : prevCursor[0]
 
-  const [initDecks, initLines, totalTimer, cursorStack, blockHeaders, defined, evalMemory] = itemsAndTimer(ss.items || decksOf<ItemRef>([]), ss.lines || {}, s?.memory, !!a?.eval, contentsOr, ss.totalTimer, ss.cursorStack || [], s?.images, ss.blockHeaders, ss.defined, deps.now)
+  const [initDecks, initLines, totalTimer, cursorStack, blockHeaders, defined, evalMemory] = itemsAndTimer(ss.items || decksOf<ItemRef>([]), ss.lines || {}, s?.memory, !!a?.eval, contentsOr, ss.totalTimer, ss.cursorStack || [], evalContextOf(s), ss.blockHeaders, ss.defined, deps.now)
   const initItems = deckItems(initDecks, deck)
 
   // Exclusion is built from the locally-resolved hideDone (which a.hideDone may
   // be flipping in this very update), not a stale closure.
   const excludeSeek = excludeFor(hideDone !== false, initLines)
-  const [deckList, lines, memory, reorderedCurrent] = modifyItemState(initItems, initLines, evalMemory, prevCursor[1], deps.bpm, !!s?.metro?.power, a.item || {}, excludeSeek, deps.now, s?.images)
+  const [deckList, lines, memory, reorderedCurrent] = modifyItemState(initItems, initLines, evalMemory, prevCursor[1], deps.bpm, !!s?.metro?.power, a.item || {}, excludeSeek, deps.now, evalContextOf(s))
   const memoryMap = mapParse(memory)
 
   // The cursor is resolved by GenericList: a bury/unreview reorder already set
@@ -792,12 +803,12 @@ export function reduceEnterSubdeck(s: RState | undefined, item: UserItem, now: n
   if (key === null) return s
 
   const ss = s.session || {}
-  const lines = evalBlockDeck(ss.text || '', key, ss.blockHeaders || [], memoryFromString(s.memory), { images: s.images }, orderField(item))
+  const lines = evalBlockDeck(ss.text || '', key, ss.blockHeaders || [], memoryFromString(s.memory), evalContextOf(s), orderField(item))
   if (lines.length === 0) return s
 
   const deckName = blockDeckName(key)
   const [stored, refs] = storeLines(ss.lines || {}, lines)
-  const memory = stickNew(memoryFromString(s.memory), lines, now)
+  const memory = stickNew(memoryFromString(s.memory), lines, sessionName(s), now)
   const items: Decks<ItemRef> = { ...(ss.items || {}), [deckName]: markStartsDone(memory, refs, now, lines) }
   return reduceEnterDeck(withSession({ ...s, memory: mapSerialize(memory) }, { items, lines: stored }), deckName, now)
 }
@@ -833,8 +844,8 @@ export function reduceRefresh(s: RState | undefined, contents: string, now: numb
   if (!s) return defaultState
 
   const ss = s.session || {}
-  const [evaluated, evalMemory, blockHeaders, definitions, blockStickies] = evalContentsMem(contents, memoryFromString(s.memory), { images: s.images })
-  const memory = stickNew(evalMemory, [...evaluated, ...definitions, ...blockStickies], now)
+  const [evaluated, evalMemory, blockHeaders, definitions, blockStickies] = evalContentsMem(contents, memoryFromString(s.memory), evalContextOf(s))
+  const memory = stickNew(evalMemory, [...evaluated, ...definitions, ...blockStickies], sessionName(s), now)
   const [pointedLines, refs] = storeLines(ss.lines || {}, evaluated)
   const [fresh, defined] = storeDefinitions(pointedLines, definitions)
   const [carried, sources] = carryProgress(deckItems(ss.items || {}, DEFAULT_DECK), refs)
@@ -876,12 +887,12 @@ export function reduceInsertItem(s: RState | undefined, dsl: string, now: number
   if (!s) return defaultState
 
   // A definition updates its card everywhere, inserted or not.
-  const [evaluated, , , definitions] = evalContentsMem(dsl, new Map(), { images: s.images })
+  const [evaluated, , , definitions] = evalContentsMem(dsl, new Map(), evalContextOf(s))
   const ss = s.session || {}
   const [pointedLines, inserted] = storeLines(ss.lines || {}, evaluated)
   const [lines, newlyDefined] = storeDefinitions(pointedLines, definitions)
   const defined = union(ss.defined || [], newlyDefined)
-  const memory = stickNew(memoryFromString(s.memory), [...evaluated, ...definitions], now)
+  const memory = stickNew(memoryFromString(s.memory), [...evaluated, ...definitions], sessionName(s), now)
   const withStickies = { ...s, memory: mapSerialize(memory) }
   if (inserted.length === 0) return newlyDefined.length === 0 ? withStickies : withSession(withStickies, { lines, defined })
 

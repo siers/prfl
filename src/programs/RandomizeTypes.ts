@@ -54,8 +54,12 @@ export type CardData = {
   banned?: boolean, // starts out done wherever it shows up again
   reviews?: Review[], // oldest first
   fsrs?: number, // Date.now() of the opt-in: scheduled by FSRS from then on
-  sticky?: boolean, // shown by `stickies()` until erased
+  sticky?: boolean, // shown by `stickies()` in every session until erased
+  stickyIn?: string[], // the sessions whose `stickies()` show it until erased there
 }
+
+export const isStickyIn = (card: CardData | null, session: string): boolean =>
+  !!card && (!!card.sticky || !!card.stickyIn?.includes(session))
 
 // Memory keeps the cards in their synced form (see CardLattice.ts); the rest
 // of the app reads them as `CardData`.

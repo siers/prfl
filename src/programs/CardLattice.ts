@@ -21,7 +21,11 @@ export type CardState = {
   banned?: Toggle,
   bpm?: Lww<number>,
   fsrs?: number, // the earliest opt-in wins
+  // Sticky everywhere: stickies from before they were kept per session. Only
+  // an erase still changes it.
   sticky?: Toggle,
+  // Sticky in each session, by the session's name.
+  stickyIn?: Record<string, Toggle>,
   // The card as it was stickied: `stickies()` shows it from here, so a card
   // no evaluation produces, such as a spawned one, comes back too.
   stickyLine?: Lww<RenderLine>,
@@ -40,6 +44,7 @@ export const card: Lattice<CardState> = struct<CardState>({
   bpm: latest<Lww<number>>((a, b) => compareStamps(a.at, b.at)),
   fsrs: optional(min),
   sticky: optional(toggle),
+  stickyIn: optional(record(toggle)),
   stickyLine: latest<Lww<RenderLine>>((a, b) => compareStamps(a.at, b.at)),
 })
 
@@ -57,14 +62,21 @@ export function cardData(s: CardState): CardData {
     ...(s.reviews && { reviews: s.reviews.map(({ replica: _, ...review }) => review) }),
     ...(s.fsrs !== undefined && { fsrs: s.fsrs }),
     ...(isOn(s.sticky) && { sticky: true }),
+    ...(stuckIn(s).length > 0 && { stickyIn: stuckIn(s) }),
   }
 }
 
-// The stickied cards' lines, the earliest stickied first.
-export function stickyLines(cs: Record<string, CardState>): RenderLine[] {
+const stuckIn = (s: CardState): string[] =>
+  Object.entries(s.stickyIn ?? {}).filter(([, toggle]) => isOn(toggle)).map(([session]) => session)
+
+// When the card was stickied in `session`, if it is sticky there.
+const stickyOn = (c: CardState, session: string): Stamp | undefined => isOn(c.stickyIn?.[session]) ?? isOn(c.sticky)
+
+// The lines of the cards stickied in `session`, the earliest stickied first.
+export function stickyLines(cs: Record<string, CardState>, session: string): RenderLine[] {
   return Object.values(cs)
     .flatMap(c => {
-      const on = isOn(c.sticky)
+      const on = stickyOn(c, session)
       return on && c.stickyLine ? [[on, c.stickyLine.value] satisfies [Stamp, RenderLine]] : []
     })
     .sort(([a], [b]) => compareStamps(a, b))
@@ -110,9 +122,12 @@ export const bpmAt = (at: Stamp, bpm: number): CardState => ({ bpm: { at, value:
 
 export const fsrsAt = (at: Stamp): CardState => ({ fsrs: at.t })
 
-// Stickying keeps the line to show; unstickying leaves the last one be.
-export const stickyAt = (at: Stamp, line: RenderLine | null): CardState =>
-  line ? { sticky: { on: at }, stickyLine: { at, value: line } } : { sticky: { off: at } }
+// Stickying in `session` keeps the line to show; unstickying leaves the last
+// one be, and erases a sticky from before sessions kept their own.
+export const stickyAt = (at: Stamp, session: string, line: RenderLine | null): CardState =>
+  line
+    ? { stickyIn: { [session]: { on: at } }, stickyLine: { at, value: line } }
+    : { stickyIn: { [session]: { off: at } }, sticky: { off: at } }
 
 // A card from before syncing. Its `reviewed` time stands in for its stamp;
 // what has no time of its own is stamped `at`.
@@ -136,7 +151,7 @@ export function cardsClock(cs: Record<string, CardState>, replica: string): Cloc
   const toggleT = (toggle?: Toggle) => Math.max(toggle?.on?.t ?? 0, toggle?.off?.t ?? 0)
   const last = Object.values(cs).reduce((t, c) => (c.reviews || []).reduce(
     (t, r) => Math.max(t, r.time),
-    Math.max(t, toggleT(c.reviewed), toggleT(c.banned), toggleT(c.sticky), c.bpm?.at.t ?? 0, c.stickyLine?.at.t ?? 0, c.fsrs ?? 0),
+    Math.max(t, toggleT(c.reviewed), toggleT(c.banned), toggleT(c.sticky), ...Object.values(c.stickyIn ?? {}).map(toggleT), c.bpm?.at.t ?? 0, c.stickyLine?.at.t ?? 0, c.fsrs ?? 0),
   ), 0)
   return { replica, last }
 }

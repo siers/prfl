@@ -13,6 +13,7 @@ import type { ImageEntry } from '../lib/PrflAssets'
 // map under its key, so utilities in RandomizeLangUtils can read them.
 export type AdditionalContext = {
   images?: ImageEntry[],
+  session?: string, // the session's name: `stickies()` shows the cards stickied in it
 }
 
 // lib

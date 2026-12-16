@@ -314,7 +314,7 @@ describe('reduceRecalc — sticky', () => {
     expect(shown(reduceRecalc(s, { eval: true }, deps()))?.map(([key]) => key)).toStrictEqual(['New', 'New', 'bravo'])
   })
 
-  test('a #sticky card that has a memory entry is not stickied, so an erased one stays erased', () => {
+  test('a #sticky card stickied in the session before is not stickied again, so an erased one stays erased', () => {
     const text = "-=-\n{stickies()}\nNew: etude #sticky\nbravo"
     let s = reduceRecalc({ version: 6 }, { eval: true, contents: text }, deps())
     s = reduceRecalc(s, { item: { sticky: false } }, deps({ now: NOW + 1 }))
@@ -342,6 +342,26 @@ describe('reduceRecalc — sticky', () => {
 
     s = reduceRecalc(s, { item: { sticky: false } }, deps({ now: NOW + 1 }))
     expect(shown(reduceRecalc(s, { eval: true }, deps()))?.map(([key]) => key)).toStrictEqual(['Scale', 'bravo'])
+  })
+
+  test('a card stickied in one session is not in the stickies() of another', () => {
+    const named = (s: RState, name: string) => withSession(s, { name })
+    let a = reduceRecalc(named({ version: 6 }, 'A'), { eval: true, contents: TEXT }, deps())
+    a = reduceRecalc(a, { advance: ['set', 1] }, deps())
+    a = reduceRecalc(a, { item: { sticky: true } }, deps())
+    expect(shown(reduceRecalc(a, { eval: true }, deps()))?.map(([key]) => key)).toStrictEqual(['bravo', 'Scale', 'bravo'])
+
+    const b = reduceRecalc(named({ version: 6, memory: a.memory }, 'B'), { eval: true, contents: TEXT }, deps())
+    expect(shown(b)?.map(([key]) => key)).toStrictEqual(['Scale', 'bravo'])
+  })
+
+  test('a #sticky card is stickied in each session that evaluates it', () => {
+    const text = "-=-\n{stickies()}\nNew: etude #sticky\nbravo"
+    const named = (s: RState, name: string) => withSession(s, { name })
+    const a = reduceRecalc(named({ version: 6 }, 'A'), { eval: true, contents: text }, deps())
+    let b = reduceRecalc(named({ version: 6, memory: a.memory }, 'B'), { eval: true, contents: text }, deps({ now: NOW + 1 }))
+    b = reduceRecalc(b, { eval: true }, deps({ now: NOW + 2 }))
+    expect(shown(b)?.map(([key]) => key)).toStrictEqual(['New', 'New', 'bravo'])
   })
 })
 

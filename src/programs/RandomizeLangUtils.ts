@@ -1048,7 +1048,7 @@ export function randomizeLangUtils(context: Map<string, any>, memory: Map<string
     zipScheduleBlocks,
     pickTasksStateless,
     remember,
-    stickies: (): RenderLine[] => stickyLines(syncedCards(memory)),
+    stickies: (): RenderLine[] => stickyLines(syncedCards(memory), context.get('session') ?? ''),
     glob: (pattern: string) => glob(pattern, context.get('images') || []),
   }
 }

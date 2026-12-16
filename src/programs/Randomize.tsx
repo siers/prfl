@@ -18,7 +18,7 @@ import { ErrorBoundary } from 'react-error-boundary'
 import {
   Args, Metro, RState, RStateV6, RStateV7, RecalcDeps, TimerCommand,
   defaultBpm, defaultState,
-  deckPath, hasSubdeck, liveSubdeckName, migrateV5, migrateV6, migrateV7, migrateV8, migrateV9, reduceLoadDrive, reduceOpenPicker, reduceLoadSession, reduceDeleteSession, resolveDecks, reduceRefresh, reduceNewText, itemMetroAccents, itemMetroChords, itemMetroTones, itemSkipped, reduceMetro, reduceMetroClick, reducePopOne, reducePopTo, reduceRecalc, reduceSpawn, reduceCleanSubdeck, reduceEnterSubdeck, reduceAppendToCurrent, reduceTimer,
+  deckPath, hasSubdeck, liveSubdeckName, migrateV5, migrateV6, migrateV7, migrateV8, migrateV9, reduceLoadDrive, reduceOpenPicker, reduceLoadSession, reduceDeleteSession, resolveDecks, reduceRefresh, reduceNewText, itemMetroAccents, itemMetroChords, itemMetroTones, itemSkipped, reduceMetro, reduceMetroClick, reducePopOne, reducePopTo, reduceRecalc, reduceSpawn, reduceCleanSubdeck, reduceEnterSubdeck, reduceAppendToCurrent, reduceTimer, sessionName,
 } from './RandomizeState.ts'
 import { SpawnMode } from './RandomizeDecks.ts'
 import { findNextSubstitution, nextAction, parseNextSteps } from './RandomizeNext.ts'
@@ -711,7 +711,7 @@ function Randomize(controls: any): JSX.Element {
           <ErrorBoundary fallback={<>item render crash</>}>
             <div className={`relative w-full flex flex-col flex-grow min-h-0 select-none ${tableOpen ? 'overflow-y-auto' : ''}`}>
               <div className={currentOnly ? 'shrink-0' : 'flex-1 content-center'}>
-                <ItemList items={items} currentIndex={currentIndex} memory={state.memory} subdeck={currentSubdeck} hideDone={hideDone} currentOnly={currentOnly} on={itemHandlers} />
+                <ItemList items={items} currentIndex={currentIndex} memory={state.memory} session={sessionName(state)} subdeck={currentSubdeck} hideDone={hideDone} currentOnly={currentOnly} on={itemHandlers} />
               </div>
 
               {tableOpen && <ReviewTable
