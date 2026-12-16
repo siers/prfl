@@ -6,6 +6,7 @@
   background: rgba(255,255,255,0.4);
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 0.6em; padding: 16px;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 .card-menu button {
   background: white; border: none; border-radius: 8px;
