@@ -4,6 +4,10 @@ import { burstEmojiNotif } from "./Burst.tsx"
 const MAX_DIST = 350
 const MIN_DIST = 30
 const HOLD_MS = 500
+// How far a mouse may move before a press stops counting as a hold. A mouse
+// stays still, so a drag that starts slowly is still a drag; a finger wobbles,
+// so touch keeps `minDist`.
+const MOUSE_HOLD_SLOP = 4
 
 export type SwipeDirection = "N" | "S" | "E" | "W"
 
@@ -69,22 +73,24 @@ export function useWipe(
     const pointerId = e.pointerId
     const pressed = e.target
     const from: Point = { x: e.clientX, y: e.clientY }
+    const holdSlop = e.pointerType === "mouse" ? MOUSE_HOLD_SLOP : minDist
     let captured = false
     let pending: WipeStep | undefined // step whose icon last burst
     let unburst: (() => void) | undefined
     let held = false
     const holdTimer = onHold && setTimeout(() => {
       held = true
-      el.removeEventListener("pointermove", onMove)
+      window.removeEventListener("pointermove", onMove)
       onHold(pressed)
     }, holdMs)
 
     function onMove(ev: PointerEvent) {
+      if (ev.pointerId !== pointerId) return
       const dx = ev.clientX - from.x
       const dy = ev.clientY - from.y
       const dist = Math.hypot(dx, dy)
+      if (dist >= holdSlop) clearTimeout(holdTimer)
       if (dist < minDist) return
-      clearTimeout(holdTimer)
       if (!captured) {
         // Real drag now: capture (suppresses the synthetic click) and own it.
         captured = true
@@ -103,6 +109,7 @@ export function useWipe(
     }
 
     function onUp(ev: PointerEvent) {
+      if (ev.pointerId !== pointerId) return
       cleanup()
       // A hold's release would click the item: swallow that click. It
       // follows the pointerup before any timeout, so the swallower can't
@@ -118,16 +125,23 @@ export function useWipe(
       if (stepAt(ev.clientX - from.x, ev.clientY - from.y)?.run(ev) === false) unburst?.()
     }
 
-    function cleanup(_ev?: PointerEvent) {
-      clearTimeout(holdTimer)
-      el.removeEventListener("pointermove", onMove)
-      el.removeEventListener("pointerup", onUp)
-      el.removeEventListener("pointercancel", cleanup)
+    function onCancel(ev: PointerEvent) {
+      if (ev.pointerId === pointerId) cleanup()
     }
 
-    el.addEventListener("pointermove", onMove)
-    el.addEventListener("pointerup", onUp)
-    el.addEventListener("pointercancel", cleanup)
+    function cleanup() {
+      clearTimeout(holdTimer)
+      window.removeEventListener("pointermove", onMove)
+      window.removeEventListener("pointerup", onUp)
+      window.removeEventListener("pointercancel", onCancel)
+    }
+
+    // On the window, not the element: a mouse, unlike a finger, isn't captured
+    // to where it was pressed, so a vertical drag would leave a short row
+    // before `minDist` and the element would stop hearing it, release included.
+    window.addEventListener("pointermove", onMove)
+    window.addEventListener("pointerup", onUp)
+    window.addEventListener("pointercancel", onCancel)
   }
 
   return {
