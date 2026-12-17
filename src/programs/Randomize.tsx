@@ -342,7 +342,7 @@ function Randomize(controls: any): JSX.Element {
     holdTag: tag => recalc({ item: { regenerate: 'field', regenerateKey: tag } }),
   }
 
-  // Starts a microbreak: the Synth silences the click from `breakStart`, this
+  // Starts a microbreak: the Synth silences all its sound from `breakStart`, this
   // only fades 🅱️ back in alongside. A new break supersedes a running one.
   // With the timer running, it also turns the metronome on, so the click fades
   // back in at the break's end.

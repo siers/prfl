@@ -17,7 +17,7 @@ export function unlockAudio() {
   Tone.start().catch(e => console.error(e))
 }
 
-// A microbreak silences the click for BREAK_SILENT ms, then fades it back in
+// A microbreak silences the whole Synth — click, pitches, backing — for BREAK_SILENT ms, then fades it back in
 // over BREAK_FADE ms. Progress runs from 0 (silent) to 1 (back to full); no
 // break is 1.
 export const BREAK_SILENT = 10000
@@ -82,8 +82,9 @@ export function toneEvents(notes: SheetNote[]): [ToneEvent[], number] {
 // `accents` multiply the click's volume beat by beat, cycling — a bar's worth of
 // strong and weak beats. Empty means every click at full volume.
 //
-// `breakStart` is when a microbreak began. Each click takes its volume from it
-// as it is scheduled, so the silence holds without any update reaching the player.
+// `breakStart` is when a microbreak began. Everything sounds through one master
+// volume, and a new `breakStart` lays the whole silence and fade onto it as audio-clock
+// automation, so it plays out without further updates reaching the Synth.
 //
 // `onClick` fires on every beat the Transport runs, so the beat can drive things
 // besides sound (the `next` tag counts its steps off it). It runs outside the
@@ -104,9 +105,7 @@ export function Synth(
     }
 ): JSX.Element {
   const bandRef = useRef<Band | null>(null)
-  // Read per click and when a count-in starts, so a break doesn't reschedule anything.
-  const breakStartRef = useRef(breakStart)
-  breakStartRef.current = breakStart
+  const masterRef = useRef<Tone.Volume | null>(null)
   const onChordRef = useRef(onChord)
   onChordRef.current = onChord
   const synthRef = useRef<Tone.PolySynth | null>(null)
@@ -126,14 +125,13 @@ export function Synth(
   }
 
   useEffect(() => {
-    // The accent gain sits after the player, so it multiplies whatever volume
-    // the player is at — the break sets `player.volume` independently.
-    const accent = new Tone.Gain(1).toDestination()
+    // Every sound goes through the master, which the break turns down.
+    const master = new Tone.Volume(0).toDestination()
+    masterRef.current = master
+    const accent = new Tone.Gain(1).connect(master)
     const player = new Tone.Player(metroWav).connect(accent)
 
-    // The pitches live on their own output, so the break's silence and fade
-    // don't drag them along.
-    const synth = new Tone.PolySynth(Tone.Synth).toDestination()
+    const synth = new Tone.PolySynth(Tone.Synth).connect(master)
     synth.volume.value = -6
     synthRef.current = synth
 
@@ -141,7 +139,6 @@ export function Synth(
       const pattern = accentsRef.current
       const level = pattern.length > 0 ? pattern[beatRef.current++ % pattern.length] : 1
       accent.gain.setValueAtTime(level, time)
-      player.volume.setValueAtTime(breakVolume(breakStartRef.current, Date.now()), time)
       if (clickRef.current) player.start(time)
       // The click is silenceable, the beat is not: `onClick` counts beats even
       // when the click itself is muted.
@@ -163,8 +160,27 @@ export function Synth(
       try { synth.dispose() } catch (e) { console.error(e) }
       try { bandRef.current?.dispose() } catch (e) { console.error(e) }
       bandRef.current = null
+      masterRef.current = null
+      try { master.dispose() } catch (e) { console.error(e) }
     }
   }, [])
+
+  // The break as automation on the master: hold at the current point of the curve,
+  // stay silent until BREAK_SILENT is up, then ramp to full by the end of BREAK_FADE.
+  // A new break replaces whatever is left of the old one.
+  useEffect(() => {
+    const master = masterRef.current
+    if (!master) return
+    const now = Tone.now()
+    const elapsed = breakStart === null ? Infinity : Date.now() - breakStart
+    const param = master.volume
+    param.cancelScheduledValues(now)
+    param.setValueAtTime(breakVolume(breakStart, Date.now()), now)
+    if (elapsed >= BREAK_SILENT + BREAK_FADE) return
+    const silentEnd = now + (BREAK_SILENT - elapsed) / 1000
+    if (silentEnd > now) param.setValueAtTime(-100, silentEnd)
+    param.linearRampToValueAtTime(0, silentEnd + BREAK_FADE / 1000)
+  }, [breakStart])
 
   useEffect(() => {
     Tone.getTransport().bpm.value = bpm
@@ -211,7 +227,9 @@ export function Synth(
     const comp = styles[style]
     if (!chords || chords.bars.length === 0 || !comp) return
     // Built on first use and kept for the component's life: samples load once.
-    const instruments = bandRef.current ?? (bandRef.current = band())
+    const master = masterRef.current
+    if (!master) return
+    const instruments = bandRef.current ?? (bandRef.current = band(master))
 
     const loop = range.kind === 'loop' ? range.span : wholeSpan(chords)
     const start = range.kind === 'whole' ? undefined : range.start
@@ -242,9 +260,8 @@ export function Synth(
     // Nothing is scheduled until every buffer has loaded — the click, and on the first
     // start the samples — so the count-in and the first notes aren't lost to loading.
     const transport = Tone.getTransport()
-    const filter = new Tone.Filter({ frequency: 1200, type: 'lowpass', Q: 6 }).toDestination()
+    const filter = new Tone.Filter({ frequency: 1200, type: 'lowpass', Q: 6 }).connect(master)
     const counter = new Tone.Player(metroWav).connect(filter)
-    counter.volume.value = breakVolume(breakStartRef.current, Date.now())
     const scheduled: number[] = []
     let cancelled = false
     Tone.loaded().then(() => {
@@ -275,25 +292,25 @@ export function Synth(
 // numbers, as the style's grooves use them.
 type Band = { play: (e: BackingEvent, time: number) => void, dispose: () => void }
 
-function band(): Band {
+function band(out: Tone.ToneAudioNode): Band {
   const piano = new Tone.Sampler({
     urls: Object.fromEntries([2, 3, 4, 5].flatMap(o =>
       [['C', 'C'], ['D#', 'Ds'], ['F#', 'Fs'], ['A', 'A']].map(([n, f]) => [`${n}${o}`, `${f}${o}.mp3`]))),
     baseUrl: 'samples/piano/',
     release: 0.6,
     volume: -10,
-  }).toDestination()
+  }).connect(out)
   const bass = new Tone.Sampler({
     urls: Object.fromEntries(['E1', 'G1', 'Bb1', 'Db2', 'E2', 'G2', 'Bb2', 'Db3', 'E3', 'G3'].map(n => [n, `${n}.mp3`])),
     baseUrl: 'samples/bass/',
     release: 0.2,
     volume: -2,
-  }).toDestination()
-  const kick = new Tone.MembraneSynth({ pitchDecay: 0.03, octaves: 4, envelope: { attack: 0.001, decay: 0.25, sustain: 0 }, volume: -16 }).toDestination()
-  const tom = new Tone.MembraneSynth({ pitchDecay: 0.02, octaves: 2, envelope: { attack: 0.001, decay: 0.3, sustain: 0 }, volume: -20 }).toDestination()
-  const snare = new Tone.NoiseSynth({ noise: { type: 'pink' }, envelope: { attack: 0.01, decay: 0.15, sustain: 0 }, volume: -30 }).toDestination()
-  const ride = new Tone.MetalSynth({ envelope: { attack: 0.001, decay: 1.2, release: 0.3 }, harmonicity: 5.1, modulationIndex: 16, resonance: 6000, octaves: 1.2, volume: -34 }).toDestination()
-  const hat = new Tone.MetalSynth({ envelope: { attack: 0.001, decay: 0.06, release: 0.02 }, harmonicity: 5.1, modulationIndex: 32, resonance: 8000, octaves: 1.5, volume: -36 }).toDestination()
+  }).connect(out)
+  const kick = new Tone.MembraneSynth({ pitchDecay: 0.03, octaves: 4, envelope: { attack: 0.001, decay: 0.25, sustain: 0 }, volume: -16 }).connect(out)
+  const tom = new Tone.MembraneSynth({ pitchDecay: 0.02, octaves: 2, envelope: { attack: 0.001, decay: 0.3, sustain: 0 }, volume: -20 }).connect(out)
+  const snare = new Tone.NoiseSynth({ noise: { type: 'pink' }, envelope: { attack: 0.01, decay: 0.15, sustain: 0 }, volume: -30 }).connect(out)
+  const ride = new Tone.MetalSynth({ envelope: { attack: 0.001, decay: 1.2, release: 0.3 }, harmonicity: 5.1, modulationIndex: 16, resonance: 6000, octaves: 1.2, volume: -34 }).connect(out)
+  const hat = new Tone.MetalSynth({ envelope: { attack: 0.001, decay: 0.06, release: 0.02 }, harmonicity: 5.1, modulationIndex: 32, resonance: 8000, octaves: 1.5, volume: -36 }).connect(out)
 
   // Monophonic voices refuse a start at or before their last one: such a hit is dropped.
   const lastHit = new Map<object, number>()

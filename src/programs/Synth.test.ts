@@ -112,7 +112,7 @@ describe('toneEvents — slurs do not change the sound', () => {
   })
 })
 
-describe('breakVolume — the click through a microbreak', () => {
+describe('breakVolume — the Synth through a microbreak', () => {
   test('silent for 10 s, back to full over the next 5 s, full without a break', () => {
     const at = [0, 9999, 10000, 12500, 15000, 20000].map(ms => breakVolume(1000, 1000 + ms))
     expect(at).toEqual([-100, -100, -100, -50, -0, -0])
