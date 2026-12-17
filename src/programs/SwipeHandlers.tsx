@@ -18,6 +18,12 @@ function directionOf(dx: number, dy: number): SwipeDirection {
 
 type Point = { x: number; y: number }
 
+// The unfinished gesture of each pointer, ended by that pointer's next press.
+// A mouse released outside the browser before the drag reaches `minDist` sends
+// no pointerup, and its window listeners would otherwise take the next drag
+// anywhere on the page for their own, with their own card's steps.
+const ongoing = new Map<number, () => void>()
+
 // `run` returning false means it was declined (e.g. a confirm) — its icon is withdrawn.
 export type WipeStep = { icon?: string; run: (e: PointerEvent) => void | false }
 export type WipeSteps = WipeStep | [near: WipeStep, far: WipeStep]
@@ -74,6 +80,7 @@ export function useWipe(
     const pressed = e.target
     const from: Point = { x: e.clientX, y: e.clientY }
     const holdSlop = e.pointerType === "mouse" ? MOUSE_HOLD_SLOP : minDist
+    ongoing.get(pointerId)?.()
     let captured = false
     let pending: WipeStep | undefined // step whose icon last burst
     let unburst: (() => void) | undefined
@@ -130,6 +137,7 @@ export function useWipe(
     }
 
     function cleanup() {
+      if (ongoing.get(pointerId) === cleanup) ongoing.delete(pointerId)
       clearTimeout(holdTimer)
       window.removeEventListener("pointermove", onMove)
       window.removeEventListener("pointerup", onUp)
@@ -139,6 +147,7 @@ export function useWipe(
     // On the window, not the element: a mouse, unlike a finger, isn't captured
     // to where it was pressed, so a vertical drag would leave a short row
     // before `minDist` and the element would stop hearing it, release included.
+    ongoing.set(pointerId, cleanup)
     window.addEventListener("pointermove", onMove)
     window.addEventListener("pointerup", onUp)
     window.addEventListener("pointercancel", onCancel)
