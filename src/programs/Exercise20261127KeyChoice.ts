@@ -19,7 +19,8 @@ import { allKeys, allKeysMin, allKeysMinMaj, arrayRotate, s } from './RandomizeL
 // kept across `k` clicks: id (the default), the tonic triad (C, A-); add7, with the
 // seventh the key has (C^7, A-7); dom, the key's V7 (G7, E7); pfx2, pfx5 and pfx25,
 // the add7 chord led into by the key's ii, its V7, or both, a bar each, the add7
-// held for two bars after both: | D-7 | C^7 |, | E7 | A-7 |, | Bh7 | E7 | A-7 | A-7 |. `chords` follows `keys`,
+// held for two bars after both: | D-7 | C^7 |, | E7 | A-7 |, | Bh7 | E7 | A-7 | A-7 |;
+// pfxAlt, as pfx5 with the V7 altered: | G7alt | C^7 |. `chords` follows `keys`,
 // except that a rotation of them — ⏩, or a click on `keys` — leaves it alone, so the
 // backing plays on; a click that redraws the keys, or holding `keys`, rebuilds it.
 // A `fold` tag gives the card its 🔼, to hide all of this. The params are `small`,
@@ -44,18 +45,20 @@ export function isRotation(a: string, b: string): boolean {
   return x.length === y.length && x.some((_bar, i) => _.isEqual([...x.slice(i), ...x.slice(0, i)], y))
 }
 
-export const quals = s(`id add7 dom pfx2 pfx5 pfx25`)
+export const quals = s(`id add7 dom pfx2 pfx5 pfx25 pfxAlt`)
 
 // the key's chord, from its scale: C id = C, Am add7 = A-7; dom is the V7, on
 // the scale's fifth degree, spelled as the key spells it, a minor key's with
 // its third raised (harmonic minor): C dom = G7, Am dom = E7, F# dom = C#7;
-// ii is the seventh chord on the second degree: C ii = D-7, Am ii = Bh7
+// ii is the seventh chord on the second degree: C ii = D-7, Am ii = Bh7; alt is
+// dom altered: C alt = G7alt
 export function keyChord(key: string, qual: string): string {
   const mk = parseModalKey(key)
   if (!mk) throw new Error(`keyChoice: invalid key ${key}`)
   const scale = modeScale(mk)
   if (qual === 'id') return renderChord(scale, [third, fifth])
   if (qual === 'add7') return renderChord(scale, [third, fifth, seventh])
+  if (qual === 'alt') return `${keyChord(key, 'dom')}alt`
   if (qual === 'ii') return renderChord(modeScale(rotateModalKey(mk, 2)), [third, fifth, seventh])
   const five = modeScale(rotateModalKey(mk, 5))
   return renderChord(mk.mode === majorMode ? five : keyAddAccidental(five, third, sharp), [third, fifth, seventh])
@@ -63,7 +66,7 @@ export function keyChord(key: string, qual: string): string {
 
 // the bars a key gets under each qual, as keyChord's quals
 const qualBars: Record<string, string[]> = {
-  pfx2: ['ii', 'add7'], pfx5: ['dom', 'add7'], pfx25: ['ii', 'dom', 'add7', 'add7'],
+  pfx2: ['ii', 'add7'], pfx5: ['dom', 'add7'], pfx25: ['ii', 'dom', 'add7', 'add7'], pfxAlt: ['alt', 'add7'],
 }
 
 // the key's bars: C Am id → | C | A- |, add7 → | C^7 | A-7 |, pfx25 → | D-7 | G7 | C^7 | C^7 | Bh7 | E7 | A-7 | A-7 |
