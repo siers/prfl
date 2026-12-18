@@ -648,22 +648,16 @@ function Randomize(controls: any): JSX.Element {
     </div>
   }
 
-  // `scale` picks a built-in generator, `sheet` carries serialized notation.
+  // A `sheet` tag carries serialized notation; nothing else is engraved.
   function sheetPanel(tags: Substitution[]) {
-    const tagged = tags.filter(t => t.tag)
-    if (!tagged.some(t => t.tag == 'sheet' || t.tag == 'scale')) return null
-
-    // A `scale` param is a single word; `sheet` notation is the whole value.
-    // `tones` is the metro's, not the engraver's — it must not land in params.
-    const params = Object.fromEntries(tagged.filter(t => t.tag != 'tones').map(t => {
-      const plain = interpolateSubtToStringPlain(t.contents)
-      return [t.tag, t.tag == 'sheet' ? plain : plain.split(' ')[0]]
-    }))
+    const tag = tags.find(t => t.tag == 'sheet')
+    if (!tag) return null
+    const sheet = interpolateSubtToStringPlain(tag.contents)
 
     return <div className="flex flex-col font-mono items-center grow min-h-0 overflow-y-auto cursor-pointer" onClick={_ => setSheetFocus(f => !f)}>
       <div className="w-full">
         <ErrorBoundary fallback={<>sheet rendering crash</>}>
-          <SheetOSMD params={params} />
+          <SheetOSMD sheet={sheet} />
         </ErrorBoundary>
       </div>
     </div>
