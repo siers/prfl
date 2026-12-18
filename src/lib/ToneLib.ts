@@ -481,6 +481,19 @@ export function alteredScale(root: Note): Key {
   return _.minBy(candidates, k => keyAccidentals(k) * 2 + (equalNote(k[0], root) ? 0 : 1))!
 }
 
+// every concrete interval that a major key and the altered scale on its dominant have and
+// no major scale has, with the major keys it comes from, flattest first:
+// C-C# — F C G D A E B F# C#
+export function dominantAlteredIrregulars(): { interval: ConcreteInterval, keys: Note[] }[] {
+  const keys = _.sortBy(keysMajor(), k => _.sumBy(k, n => n.alter))
+  const found = keys.flatMap(k => irregularConcreteIntervals([...k, ...alteredScale(k[4])]).map(interval => ({ interval, key: k[0] })))
+  const intervals = uniqueConcreteIntervals(found.map(f => f.interval))
+  return intervals.map(interval => ({
+    interval,
+    keys: found.filter(f => renderConcreteInterval(f.interval) == renderConcreteInterval(interval)).map(f => f.key),
+  }))
+}
+
 export function major(): Key {
   return 'cdefgab'.split('').map(n => parseNote(n)!)
 }
