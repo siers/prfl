@@ -287,6 +287,165 @@ export function pointwiseInterval(a: Note, b: Note, ...cs: Note[]): Note[] {
   return [a, ...pointwiseInterval(next, b, ...cs)]
 }
 
+// A spelled interval, octave-free: `steps` letters up (0 unison .. 6 seventh) and
+// `semis` semitones, so the spelling tells A4 (3, 6) from d5 (4, 6). C→Cb is (0, -1).
+export interface Interval {
+  steps: number,
+  semis: number,
+}
+
+// semitones of the major/perfect interval at each step count
+const intervalReference = [0, 2, 4, 5, 7, 9, 11]
+const perfectSteps = [0, 3, 4]
+
+// from `a` up to `b`, octaves ignored: b sits at or above a by letter
+export function intervalOf(a: Note, b: Note): Interval {
+  const ia = names.indexOf(a.name)
+  const ib = names.indexOf(b.name)
+  const wrap = ib < ia ? 12 : 0
+  return {
+    steps: (ib - ia + 7) % 7,
+    semis: namesSemiMap[b.name] + b.alter - namesSemiMap[a.name] - a.alter + wrap,
+  }
+}
+
+// the interval from b up to a when `i` is from a up to b: M3 ↔ m6, A4 ↔ d5, A1 ↔ d1
+export function invertInterval(i: Interval): Interval {
+  if (i.steps == 0) return { steps: 0, semis: -i.semis }
+  return { steps: 7 - i.steps, semis: 12 - i.semis }
+}
+
+// § Orderless: an interval and its inversion are one unordered interval, named by
+// the member of at most a fourth (and for unisons, the one that doesn't go down)
+
+export function unorderedInterval(i: Interval): Interval {
+  const inv = invertInterval(i)
+  if (i.steps < inv.steps) return i
+  if (inv.steps < i.steps) return inv
+  return i.semis >= inv.semis ? i : inv
+}
+
+// the interval between two notes, whichever comes first
+export function intervalBetween(a: Note, b: Note): Interval {
+  return unorderedInterval(intervalOf(a, b))
+}
+
+export function equalInterval(i: Interval, j: Interval): boolean {
+  return i.steps == j.steps && i.semis == j.semis
+}
+
+export function equalIntervalUnordered(i: Interval, j: Interval): boolean {
+  return equalInterval(unorderedInterval(i), unorderedInterval(j))
+}
+
+// P M m, A AA…, d dd…: how far the interval is from its major/perfect size
+export function intervalQuality(i: Interval): string {
+  const d = i.semis - intervalReference[i.steps]
+  if (perfectSteps.includes(i.steps)) {
+    if (d == 0) return 'P'
+    return d > 0 ? 'A'.repeat(d) : 'd'.repeat(-d)
+  }
+  if (d == 0) return 'M'
+  if (d == -1) return 'm'
+  return d > 0 ? 'A'.repeat(d) : 'd'.repeat(-d - 1)
+}
+
+// M3, A4, P1, dd7
+export function renderInterval(i: Interval): string {
+  return `${intervalQuality(i)}${i.steps + 1}`
+}
+
+// the unordered interval with its inversion: M3/m6, A4/d5, P1/P8, A1/d8 — a unison
+// inverts to an octave
+export function renderIntervalUnordered(i: Interval): string {
+  const u = unorderedInterval(i)
+  const inv = invertInterval(u)
+  const invName = inv.steps == 0 ? `${intervalQuality(inv)}8` : renderInterval(inv)
+  return `${renderInterval(u)}/${invName}`
+}
+
+export function parseInterval(s: string): Interval | undefined {
+  const match = s.match(/^(P|M|m|A+|d+)([1-7])$/)
+  if (!match) return undefined
+  const [, quality, num] = match
+  const steps = parseInt(num, 10) - 1
+  const perfect = perfectSteps.includes(steps)
+  if (perfect ? quality == 'M' || quality == 'm' : quality == 'P') return undefined
+  const offset = quality == 'P' || quality == 'M' ? 0
+    : quality == 'm' ? -1
+      : quality[0] == 'A' ? quality.length
+        : -quality.length - (perfect ? 0 : 1)
+  return { steps, semis: intervalReference[steps] + offset }
+}
+
+function uniqueIntervals(is: Interval[]): Interval[] {
+  return _.sortBy(_.uniqBy(is, renderInterval), i => i.steps, i => i.semis)
+}
+
+// the distinct unordered intervals between every two notes of `notes`, sorted by
+// steps then semis
+export function intervalsUnordered(notes: Note[]): Interval[] {
+  return uniqueIntervals(notes.flatMap((a, i) => notes.slice(i + 1).map(b => intervalBetween(a, b))))
+}
+
+// every unordered interval inside a major scale (and so a natural minor), over all
+// keys; the spelling keeps them apart, so A4 is here and d4 is not
+let regularIntervalsCached: Interval[] | undefined
+
+export function regularIntervals(): Interval[] {
+  regularIntervalsCached ??= deepFreeze(uniqueIntervals(keysMajor().flatMap(intervalsUnordered)))
+  return regularIntervalsCached
+}
+
+// § Concrete intervals: two spelled notes, octaves ignored, unordered. CD isn't DE,
+// though both are M2: the Interval is the concrete interval's class. `from` is the
+// note the unordered interval starts on, so E-C and C-E are both C-E (M3).
+export interface ConcreteInterval {
+  from: Note,
+  to: Note,
+}
+
+export function concreteInterval(a: Note, b: Note): ConcreteInterval {
+  return equalInterval(intervalOf(a, b), intervalBetween(a, b)) ? { from: a, to: b } : { from: b, to: a }
+}
+
+export function concreteIntervalClass(ci: ConcreteInterval): Interval {
+  return intervalOf(ci.from, ci.to)
+}
+
+// C-E, Ab-D#
+export function renderConcreteInterval(ci: ConcreteInterval): string {
+  return `${renderN(ci.from)}-${renderN(ci.to)}`
+}
+
+function uniqueConcreteIntervals(cis: ConcreteInterval[]): ConcreteInterval[] {
+  return _.sortBy(_.uniqBy(cis, renderConcreteInterval),
+    ci => concreteIntervalClass(ci).steps, ci => concreteIntervalClass(ci).semis,
+    ci => names.indexOf(ci.from.name), ci => ci.from.alter)
+}
+
+// the distinct concrete intervals between every two differently spelled notes of
+// `notes`, sorted by class, then by the letter and accidental they start on
+export function concreteIntervalsUnordered(notes: Note[]): ConcreteInterval[] {
+  return uniqueConcreteIntervals(notes.flatMap((a, i) => notes.slice(i + 1)
+    .filter(b => !equalNote(a, b))
+    .map(b => concreteInterval(a, b))))
+}
+
+// every concrete interval inside a major scale (and so a natural minor), over all keys
+let regularConcreteIntervalsCached: ConcreteInterval[] | undefined
+
+export function regularConcreteIntervals(): ConcreteInterval[] {
+  regularConcreteIntervalsCached ??= deepFreeze(uniqueConcreteIntervals(keysMajor().flatMap(concreteIntervalsUnordered)))
+  return regularConcreteIntervalsCached
+}
+
+// the concrete intervals of `notes` that no major scale has
+export function irregularConcreteIntervals(notes: Note[]): ConcreteInterval[] {
+  const regular = new globalThis.Set(regularConcreteIntervals().map(renderConcreteInterval))
+  return concreteIntervalsUnordered(notes).filter(ci => !regular.has(renderConcreteInterval(ci)))
+}
+
 // === § Keys
 
 export function keyAddAccidental(key_: Key, n: number, sign: number): Key {
@@ -297,6 +456,27 @@ export function keyAddAccidental(key_: Key, n: number, sign: number): Key {
 
 function keyRebase(key: Key, base: Note): Key {
   return key.map(n => rebase(n, base))
+}
+
+// the major key with its third lowered: E → E F# G A B C# D#
+export function melodicMinor(k: Key): Key {
+  return keyAddAccidental(k, third, flat)
+}
+
+// the ascending melodic minor of each of the 15 minor keys (A … D#, A#, Ab), from the
+// tonic: the natural minor with its sixth and seventh raised
+export function melodicMinors(): Key[] {
+  return keyCenters(minorMode).map(mk =>
+    keyAddAccidental(keyAddAccidental(modeScale(mk), 5, sharp), 6, sharp))
+}
+
+// the altered scales on `root` (7th mode of the melodic minor a semitone up), fewest
+// accidentals first: E → E F G Ab Bb C D
+export function alteredScales(root: Note): Key[] {
+  const found = [...keysMajor().map(melodicMinor), ...melodicMinors()]
+    .map(k => arrayShift([...k], 6))
+    .filter(k => equalNote(k[0], root))
+  return _.sortBy(_.uniqBy(found, k => k.map(renderN).join(' ')), keyAccidentals)
 }
 
 export function major(): Key {

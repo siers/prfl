@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import _ from 'lodash'
-import { parseNote, render, renderSheet, rebase, rebaseSemiByLetter, rebaseSemiByPitch, Note, major, keysMajor, majorKey, semi, enharmonics, pointwiseInterval, rename, findMajor, equalNote, addInterval, majorKeyCentersPerLetter, majorKeyCentersWeighted, majorKeyCentersWeights, chromaticScale, chromaticScaleZipMin, normalize, renderN, allNotes, pitchClass, keyHasSemi, keyCenter, Key, addAccidental, noteToHertz, herzToSemi, semiToHertz, enharmonicFewestAccidentals, hertzCanonical, keyCenters, modulateModalKeySemi, renderModalKey, parseModalKey, modulateModalKeyString, modeScale, scaleSemis, minorMode, lydianMode, equivalenceIndex, filterEquivalent } from './ToneLib.ts'
+import { parseNote, render, renderSheet, rebase, rebaseSemiByLetter, rebaseSemiByPitch, Note, major, keysMajor, majorKey, semi, enharmonics, pointwiseInterval, rename, findMajor, equalNote, addInterval, majorKeyCentersPerLetter, majorKeyCentersWeighted, majorKeyCentersWeights, chromaticScale, chromaticScaleZipMin, normalize, renderN, allNotes, pitchClass, keyHasSemi, keyCenter, Key, addAccidental, noteToHertz, herzToSemi, semiToHertz, enharmonicFewestAccidentals, hertzCanonical, keyCenters, modulateModalKeySemi, renderModalKey, parseModalKey, modulateModalKeyString, modeScale, scaleSemis, minorMode, lydianMode, equivalenceIndex, filterEquivalent, intervalOf, intervalBetween, invertInterval, unorderedInterval, equalIntervalUnordered, renderInterval, renderIntervalUnordered, parseInterval, intervalsUnordered, regularIntervals, melodicMinor, melodicMinors, alteredScales, concreteInterval, concreteIntervalClass, renderConcreteInterval, concreteIntervalsUnordered, irregularConcreteIntervals } from './ToneLib.ts'
 import { directRange, zipT } from './Array.ts'
 import { parseSheet, resolveColor } from './SheetNotation.ts'
 
@@ -653,6 +653,91 @@ describe('ToneLib', () => {
     expect(rel('D', 0, 12)).toStrictEqual(['D'])
     expect(rel('A', 5, -1)).toStrictEqual(['G#', 'Ab'])
     expect(modulateModalKeySemi(keyCenters(1)[0], 3).every(k => k.mode === 1)).toBe(true)
+  })
+
+  test('intervalOf — from the first note up to the second, octaves ignored, spelled', () => {
+    const show = (pairs: string) => pairs.split(', ').map(p => {
+      const [a, b] = p.split(' ').map(n => parseNote(n)!)
+      return renderInterval(intervalOf(a, b))
+    }).join(' ')
+
+    expect(show('c e, e c, c f#, f# c, c cb, c# c, e fb, b f, c c, c5 e3')).toBe('M3 m6 A4 d5 d1 d1 d2 d5 P1 M3')
+  })
+
+  test('orderless — the interval and its inversion are one', () => {
+    const between = (a: string, b: string) => renderInterval(intervalBetween(parseNote(a)!, parseNote(b)!))
+    const iv = (s: string) => parseInterval(s)!
+
+    expect([between('c', 'e'), between('e', 'c'), between('f#', 'c'), between('c#', 'c'), between('e', 'fb')].join(' ')).toBe('M3 M3 A4 A1 d2')
+    expect(['M3', 'A4', 'd5', 'A1', 'd1', 'P1', 'dd7'].map(s => renderInterval(invertInterval(iv(s)))).join(' ')).toBe('m6 d5 A4 d1 A1 P1 AA2')
+    expect(['m6', 'P5', 'd5', 'A7', 'd1'].map(s => renderInterval(unorderedInterval(iv(s)))).join(' ')).toBe('M3 P4 A4 d2 A1')
+    expect(['M3 m6', 'M3 M6', 'A4 d5', 'A4 A4', 'd4 A5', 'd4 d5'].map(p => {
+      const [a, b] = p.split(' ').map(iv)
+      return equalIntervalUnordered(a, b)
+    }).join(' ')).toBe('true false true true true false')
+    expect(['M3', 'd5', 'P1', 'A1'].map(s => renderIntervalUnordered(iv(s))).join(' ')).toBe('M3/m6 A4/d5 P1/P8 A1/d8')
+  })
+
+  test('parseInterval — rejects qualities a step cannot have', () => {
+    expect(['P1', 'A1', 'd1', 'm2', 'M3', 'd3', 'A4', 'd5', 'P5', 'dd7', 'A6', 'M4', 'P3', 'm9', 'x2'].map(s => {
+      const i = parseInterval(s)
+      return i ? renderInterval(i) : '-'
+    }).join(' ')).toBe('P1 A1 d1 m2 M3 d3 A4 d5 P5 dd7 A6 - - - -')
+  })
+
+  test('intervalsUnordered / regularIntervals — majors (and so natural minors)', () => {
+    const e = majorKey(parseNote('e')!)!
+
+    expect(melodicMinor(e).map(renderN).join(' ')).toBe('E F# G A B C# D#')
+    expect(intervalsUnordered(e).map(renderIntervalUnordered).join(' ')).toBe('m2/M7 M2/m7 m3/M6 M3/m6 P4/P5 A4/d5')
+    expect(intervalsUnordered(melodicMinor(e)).map(renderIntervalUnordered).join(' ')).toBe('m2/M7 M2/m7 m3/M6 M3/m6 d4/A5 P4/P5 A4/d5')
+    expect(regularIntervals().map(renderIntervalUnordered).join(' ')).toBe('m2/M7 M2/m7 m3/M6 M3/m6 P4/P5 A4/d5')
+  })
+
+  test('melodicMinors — the 15 minor keys, from the tonic', () => {
+    expect(melodicMinors().map(k => k.map(renderN).join(' '))).toStrictEqual([
+      'Ab Bb Cb Db Eb F G',
+      'A B C D E F# G#',
+      'Bb C Db Eb F G A',
+      'A# B# C# D# E# F## G##',
+      'B C# D E F# G# A#',
+      'C D Eb F G A B',
+      'C# D# E F# G# A# B#',
+      'D E F G A B C#',
+      'D# E# F# G# A# B# C##',
+      'Eb F Gb Ab Bb C D',
+      'E F# G A B C# D#',
+      'F G Ab Bb C D E',
+      'F# G# A B C# D# E#',
+      'G A Bb C D E F#',
+      'G# A# B C# D# E# F##',
+    ])
+    expect(alteredScales(parseNote('e')!).map(k => k.map(renderN).join(' ')).join(' | ')).toBe('E F G Ab Bb C D')
+  })
+
+  test('concrete intervals — spelled pairs, unordered: C-D isn\'t D-E', () => {
+    const ci = (a: string, b: string) => concreteInterval(parseNote(a)!, parseNote(b)!)
+
+    expect([ci('c', 'e'), ci('e', 'c'), ci('c', 'f#'), ci('f#', 'c'), ci('c#', 'c')].map(renderConcreteInterval).join(', ')).toBe('C-E, C-E, C-F#, C-F#, C-C#')
+    expect([ci('c', 'd'), ci('d', 'e')].map(c => renderInterval(concreteIntervalClass(c))).join(' ')).toBe('M2 M2')
+    expect(concreteIntervalsUnordered(['c', 'd', 'e', 'c'].map(n => parseNote(n)!)).map(renderConcreteInterval).join(', ')).toBe('C-D, D-E, C-E')
+  })
+
+  test('irregularConcreteIntervals — E major with B altered, against every major', () => {
+    const e = majorKey(parseNote('e')!)!
+    const bAlt = alteredScales(parseNote('b')!)[0]
+
+    expect(bAlt.map(renderN).join(' ')).toBe('B C D Eb F G A')
+    expect(irregularConcreteIntervals(e).length).toBe(0)
+    expect(irregularConcreteIntervals(bAlt).map(renderConcreteInterval)).toStrictEqual(['B-Eb'])
+    expect(irregularConcreteIntervals([...e, ...bAlt]).map(c => `${renderConcreteInterval(c)} ${renderIntervalUnordered(concreteIntervalClass(c))}`)).toStrictEqual([
+      'C-C# A1/d8', 'D-D# A1/d8', 'Eb-E A1/d8', 'F-F# A1/d8', 'G-G# A1/d8',
+      'D#-Eb d2/A7',
+      'C-D# A2/d7', 'Eb-F# A2/d7', 'F-G# A2/d7',
+      'C#-Eb d3/A6', 'D#-F d3/A6',
+      'Eb-G# A3/d6',
+      'C#-F d4/A5', 'D#-G d4/A5', 'G#-C d4/A5', 'B-Eb d4/A5',
+    ])
   })
 
   test('modeScale / scaleSemis — the key read from the mode root, and its semitones above it', () => {

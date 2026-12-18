@@ -67,9 +67,57 @@ type Key = Note[]   // seven notes, one per letter name, in scale order
   (letter-by-letter) path from `a` to `b` (and on through any further notes in `cs`),
   inclusive of endpoints. E.g. useful for spelling out a scalar run between two notes.
 
+### Spelled intervals
+
+```ts
+interface Interval { steps: number, semis: number }  // octave-free: steps 0..6, so A4 (3, 6) ≠ d5 (4, 6)
+```
+
+- **`intervalOf(a, b)`** — from `a` up to `b`, octaves ignored: `C E` = M3, `E C` = m6, `C Cb` = d1.
+- **`invertInterval(i)`** — M3 ↔ m6, A4 ↔ d5, A1 ↔ d1.
+- **`renderInterval(i)`** / **`parseInterval(s)`** — `P M m A… d…` + `1`–`7`; `parseInterval`
+  rejects `M4`, `P3`.
+- **`intervalQuality(i)`** — the quality letter(s) alone.
+
+Orderless: an interval and its inversion are one unordered interval, named by the member
+of at most a fourth (A1 over d1 for unisons).
+
+- **`unorderedInterval(i)`**, **`intervalBetween(a, b)`** — the unordered interval
+  (`F# C` = A4, `C# C` = A1).
+- **`equalInterval(i, j)`**, **`equalIntervalUnordered(i, j)`** — `M3 ~ m6`, `A4 ~ d5`.
+- **`renderIntervalUnordered(i)`** — `M3/m6`, `A4/d5`, `P1/P8`, `A1/d8`: a unison inverts
+  to an octave.
+- **`intervalsUnordered(notes)`** — the distinct unordered intervals between every two
+  notes, sorted by steps then semitones.
+- **`regularIntervals()`** — the unordered intervals of every major scale (and so every natural
+  minor): `m2 M2 m3 M3 P4 A4`. The spelling keeps d4 (G#-C, in no major scale) apart from M3.
+
+### Concrete intervals
+
+```ts
+interface ConcreteInterval { from: Note, to: Note }  // two spelled notes, octave-free, unordered
+```
+
+C-D isn't D-E, though both are M2: the `Interval` is a concrete interval's class.
+
+- **`concreteInterval(a, b)`** — the pair, with `from` the note the unordered interval
+  starts on: `E-C` and `C-E` are both `C-E`.
+- **`concreteIntervalClass(ci)`**, **`renderConcreteInterval(ci)`** — `M3`; `C-E`.
+- **`concreteIntervalsUnordered(notes)`** — the distinct pairs of differently spelled
+  notes, sorted by class, then by starting letter and accidental.
+- **`regularConcreteIntervals()`** — every pair inside a major scale, and so a natural minor (105).
+- **`irregularConcreteIntervals(notes)`** — the pairs of `notes` that no such scale has.
+  E major with B altered (`B C D Eb F G A`) gives 16, from `C-C#` to `B-Eb` (d4).
+
 ## Keys
 
 - **`major(): Key`** — the key of C major: `[C, D, E, F, G, A, B]`.
+- **`melodicMinor(k: Key): Key`** — the major key with its third lowered (ascending melodic
+  minor): E → `E F# G A B C# D#`.
+- **`melodicMinors(): Key[]`** — the ascending melodic minors of the 15 minor keys (Ab … D#,
+  A#), each from its tonic.
+- **`alteredScales(root: Note): Key[]`** — the altered scales on `root` (7th mode of the
+  melodic minor a semitone up), fewest accidentals first: E → `E F G Ab Bb C D`.
 - **`keysMajor(): Key[]`** — all 15 major keys reachable within 7 steps around the
   circle of fifths (7 sharp keys, 7 flat keys, plus C), each rebased to a consistent
   octave.
