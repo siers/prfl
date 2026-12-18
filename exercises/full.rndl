@@ -95,7 +95,7 @@ S-CueChromaSuperTask: find all chromatic finger shifts, do directions, full trav
 S-3oc: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia hm mm', inventories: invs })]
 S-3ocRnd: [keyChoice('kMinmaj')]
 S-3ocSuper: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'holes skips chrom', inventories: invs })]
-S-3ocNear: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia,', inventories: invs, modulations: '-1, +1, +6, sub' })]
+# S-3ocNear: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia,', inventories: invs, modulations: '-1, +1, +6, sub' })]
 S-4ocFingered: [allKeysMinMaj()]key:show-1:inline:nonrotated [ExFingered4oc.tags(fields, rotating, { scales: 'dia hm mm', inventories: invs })]
 -=- S-StringB
 S-String: [keyz]key:freeze [ss(`G D A E`)]string:show-1:inline [ss(`(3214)(), (231)(), (111234)()`)]inventory:show-1:nonrotated:inline [stringShiftsFingered(fields.key.at(0), fields.string.at(0), fields.inventory.at(0))]:computed:show-1
@@ -109,7 +109,6 @@ Problem-SecondPositionAllKeys: [keyChoice()]
 # A-Dims: changing keys, same dims, seed card
 A-3oc: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia,', inventories: invs })]
 A-3ocSuper: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia pent sus2 sus4 pentMm fifths', inventories: invs })]
-A-3ocTritones: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: '2m 2M 3m 3M 4', inventories: invs, degrees: 'd1' })]
 A-3ocDims: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dim- dim dim+', inventories: invs })]
 DblStops: [keyz]:freeze [ss(`thirds fourths sixths octaves tenths harm unisons`)] [zipLongest(ss(`DAE`), ':', ss(`0+H-W+H, 0+W-H`), ss(`1234`))]
 Whole
@@ -377,12 +376,15 @@ SB-HowInsensitive
 SB-HowHighTheMoon
 -=- fresh-drills
 Problem-AllOpen: [zipLongestShuf(shuffle(allKeysMinMaj()), `:`, ss(`5, 6, 64`))]:show-4
-Problem-SecondPosition: JMM [keyChoice()]
 Problem-SecondPDimResolutions: [keyChoice()] [`cue: check thumb contact`]
 Problem-ReverseDegreeSearch2ndPos: [keyChoice()] [ss(`1b 1 2b 2 3b 3 4 4# 5 6b 6 7b 7`)]
 Problem-TriadWaves2: [zipLongestShuf(allKeys(), `:`, ss(`maj min dim aug`), `:`, allKeys(), `:`, ss(`maj min dim aug`), `:`, ss(`outwards inwards upwards downwards`), `:`, ss(`↑↓`))]
 Problem-MixTonInterval: for [allKeys()]:show-1:inline [s(`↑↓, no dir`)]dir:show-1:inline:nonrotated #br name interval against [fields.dir.at(0) == `↑↓` ? zipLongest(allKeys(), ss(`↑↓`)) : allKeys()]:stable:computed:maxlen-200
 Problem-BowingPressureCalibration < BowingTasks, HowHighTheMoon
+Eval-DimScaleRootPattern: major triads over the pattern
+drills-untested
+-=- drills-untested
+A-3ocTritones: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: '2m 2M 3m 3M 4', inventories: invs, degrees: 'd1' })]
 -=- violin-morning-recall
 AmyBeach1, Bach1, Kayser1, FSRS-Test20261019
 # GluckBar1
@@ -398,7 +400,6 @@ HowHighTheMoon < HHTM@jazz-piece, HHTM-Chart, HHTM-Writing-VoiceLeading, HHTM-Sw
 YouAndTheNight < YATN@jazz-piece, YATN-Chart
 ::YATN-Chart: Medium Swing, C-, 140 #br [`| C-69 | Dh7 G7 | Gh7 C7b9 | F-6 | Dh7 | G7b9 | C^7 | Dh7 G7 | C-69 | Dh7 G7 | Gh7 C7b9 | F-6 | Dh7 | G7b9 | C^7 | C7 | Ab7 | Ah7 D7b9 | G7 | G7 | Ab7 | Ah7 D7b9 | G7 Ab7 | G7 Db7#11 | C-69 | Dh7 G7 | Gh7 C7b9 | F-6 | Dh7 G7b9 | C-7 Ah7 | Ab7 G7 | C-69 |`]chords:hide [140]metro:show-1:inline
 -=- focus0
-YouAndTheNight
 fresh-drills
 -=- focus1
 Voice: new song
