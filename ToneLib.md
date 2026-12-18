@@ -116,8 +116,10 @@ C-D isn't D-E, though both are M2: the `Interval` is a concrete interval's class
   minor): E → `E F# G A B C# D#`.
 - **`melodicMinors(): Key[]`** — the ascending melodic minors of the 15 minor keys (Ab … D#,
   A#), each from its tonic.
-- **`alteredScales(root: Note): Key[]`** — the altered scales on `root` (7th mode of the
-  melodic minor a semitone up), fewest accidentals first: E → `E F G Ab Bb C D`.
+- **`alteredScale(root: Note): Key`** — a melodic minor a semitone above `root`'s pitch,
+  read from its 7th degree; of the melodic minors on major and minor key tonics, the one with
+  the fewest signs, then the one starting on `root` as spelled: F → `E# F# G# A B C# D#`
+  (F# minor, 5 signs, over Gb's 7); C → `C Db Eb Fb Gb Ab Bb` (Db and C# tie at 6).
 - **`keysMajor(): Key[]`** — all 15 major keys reachable within 7 steps around the
   circle of fifths (7 sharp keys, 7 flat keys, plus C), each rebased to a consistent
   octave.

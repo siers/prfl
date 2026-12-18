@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import _ from 'lodash'
-import { parseNote, render, renderSheet, rebase, rebaseSemiByLetter, rebaseSemiByPitch, Note, major, keysMajor, majorKey, semi, enharmonics, pointwiseInterval, rename, findMajor, equalNote, addInterval, majorKeyCentersPerLetter, majorKeyCentersWeighted, majorKeyCentersWeights, chromaticScale, chromaticScaleZipMin, normalize, renderN, allNotes, pitchClass, keyHasSemi, keyCenter, Key, addAccidental, noteToHertz, herzToSemi, semiToHertz, enharmonicFewestAccidentals, hertzCanonical, keyCenters, modulateModalKeySemi, renderModalKey, parseModalKey, modulateModalKeyString, modeScale, scaleSemis, minorMode, lydianMode, equivalenceIndex, filterEquivalent, intervalOf, intervalBetween, invertInterval, unorderedInterval, equalIntervalUnordered, renderInterval, renderIntervalUnordered, parseInterval, intervalsUnordered, regularIntervals, melodicMinor, melodicMinors, alteredScales, concreteInterval, concreteIntervalClass, renderConcreteInterval, concreteIntervalsUnordered, irregularConcreteIntervals } from './ToneLib.ts'
+import { parseNote, render, renderSheet, rebase, rebaseSemiByLetter, rebaseSemiByPitch, Note, major, keysMajor, majorKey, semi, enharmonics, pointwiseInterval, rename, findMajor, equalNote, addInterval, majorKeyCentersPerLetter, majorKeyCentersWeighted, majorKeyCentersWeights, chromaticScale, chromaticScaleZipMin, normalize, renderN, allNotes, pitchClass, keyHasSemi, keyCenter, Key, addAccidental, noteToHertz, herzToSemi, semiToHertz, enharmonicFewestAccidentals, hertzCanonical, keyCenters, modulateModalKeySemi, renderModalKey, parseModalKey, modulateModalKeyString, modeScale, scaleSemis, minorMode, lydianMode, equivalenceIndex, filterEquivalent, intervalOf, intervalBetween, invertInterval, unorderedInterval, equalIntervalUnordered, renderInterval, renderIntervalUnordered, parseInterval, intervalsUnordered, regularIntervals, melodicMinor, melodicMinors, alteredScale, concreteInterval, concreteIntervalClass, renderConcreteInterval, concreteIntervalsUnordered, irregularConcreteIntervals } from './ToneLib.ts'
 import { directRange, zipT } from './Array.ts'
 import { parseSheet, resolveColor } from './SheetNotation.ts'
 
@@ -712,7 +712,7 @@ describe('ToneLib', () => {
       'G A Bb C D E F#',
       'G# A# B C# D# E# F##',
     ])
-    expect(alteredScales(parseNote('e')!).map(k => k.map(renderN).join(' ')).join(' | ')).toBe('E F G Ab Bb C D')
+    expect(['e', 'gb', 'f', 'bb', 'c', 'b#'].map(n => alteredScale(parseNote(n)!).map(renderN).join(' '))).toStrictEqual(['E F G Ab Bb C D', 'F# G A Bb C D E', 'E# F# G# A B C# D#', 'A# B C# D E F# G#', 'C Db Eb Fb Gb Ab Bb', 'B# C# D# E F# G# A#'])
   })
 
   test('concrete intervals — spelled pairs, unordered: C-D isn\'t D-E', () => {
@@ -725,7 +725,7 @@ describe('ToneLib', () => {
 
   test('irregularConcreteIntervals — E major with B altered, against every major', () => {
     const e = majorKey(parseNote('e')!)!
-    const bAlt = alteredScales(parseNote('b')!)[0]
+    const bAlt = alteredScale(parseNote('b')!)
 
     expect(bAlt.map(renderN).join(' ')).toBe('B C D Eb F G A')
     expect(irregularConcreteIntervals(e).length).toBe(0)

@@ -470,13 +470,15 @@ export function melodicMinors(): Key[] {
     keyAddAccidental(keyAddAccidental(modeScale(mk), 5, sharp), 6, sharp))
 }
 
-// the altered scales on `root` (7th mode of the melodic minor a semitone up), fewest
-// accidentals first: E → E F G Ab Bb C D
-export function alteredScales(root: Note): Key[] {
-  const found = [...keysMajor().map(melodicMinor), ...melodicMinors()]
+// the altered scale on `root`'s pitch: a melodic minor a semitone up, read from its 7th
+// degree. Of every melodic minor on a major or minor key's tonic at that pitch, the one
+// with the fewest signs, then the one starting on `root` as spelled — F → E# F# G# A B C#
+// D# (F# minor, 5 signs, over Gb's 7), C → C Db Eb Fb Gb Ab Bb (Db and C# have 6 each)
+export function alteredScale(root: Note): Key {
+  const candidates = [...keysMajor().map(melodicMinor), ...melodicMinors()]
     .map(k => arrayShift([...k], 6))
-    .filter(k => equalNote(k[0], root))
-  return _.sortBy(_.uniqBy(found, k => k.map(renderN).join(' ')), keyAccidentals)
+    .filter(k => pitchClass(k[0]) === pitchClass(root))
+  return _.minBy(candidates, k => keyAccidentals(k) * 2 + (equalNote(k[0], root) ? 0 : 1))!
 }
 
 export function major(): Key {
