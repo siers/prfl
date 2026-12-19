@@ -92,11 +92,11 @@ S-PosTranspose: [zipLongest(ss(`d1, d2, d3, d4, d5, d6, d7, |`), ss(`↑↓`))]:
 S-PosNeighbors: [keyz] [ss(`p1, p2, p3, p4, p5, p6, p7`)]:stable [ss(`III7, VIb, IIIm, IIIo, VI7, VI#m, IIb(/Vor/VI), IIIb, VIIb, VII, VIm, II7, Vm, IVo`)]
 S-CueChromaSuperTask: find all chromatic finger shifts, do directions, full traverses
 -=- S-Oc
-S-3oc: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia hm mm', inventories: invs })]
+S-3oc: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia,', inventories: invs })]
 S-3ocRnd: [keyChoice('kMinmaj')]
-S-3ocSuper: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'holes skips chrom', inventories: invs })]
+# S-3ocSuper: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'holes skips chrom', inventories: invs })]
 # S-3ocNear: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia,', inventories: invs, modulations: '-1, +1, +6, sub' })]
-S-4ocFingered: [allKeysMinMaj()]key:show-1:inline:nonrotated [ExFingered4oc.tags(fields, rotating, { scales: 'dia hm mm', inventories: invs })]
+S-4ocFingered: [allKeysMinMaj()]key:show-1:inline:nonrotated [ExFingered4oc.tags(fields, rotating, { scales: 'dia,', inventories: invs })]
 -=- S-StringB
 S-String: [keyz]key:freeze [ss(`G D A E`)]string:show-1:inline [ss(`(3214)(), (231)(), (111234)()`)]inventory:show-1:nonrotated:inline [stringShiftsFingered(fields.key.at(0), fields.string.at(0), fields.inventory.at(0))]:computed:show-1
 # , -4321, -421, -321, 1233-4, -1, -1-2
@@ -328,7 +328,7 @@ Problem-25-alt-2b3b: [allKeys()]
 Problem-JMM-Diatonic-Walkups: [allKeys()]
 S-Pos-Alt: [keyz]key:freeze:inline [ss(`1234567`)]:computed [`s 28r`]next
 -=- Whole
-S-3oc-Whole: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia hm mm', inventories: invs })]
+S-3oc-Whole: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: 'dia,', inventories: invs })]
 Problem-WholeResolve: [allKeys()]:nonrotated:show-1 [ss(`2b 3b 4 5 6 7`)]:show-1 [ss(`p1 p2 p3 p4 p5 p6 p7`)]
 # Problem-25-alt-2b: [allKeys()]
 S-Pos-Whole: [allKeys()]key:inline:show-4 [ss(`1234567`)]:computed [`s 28r`]next
