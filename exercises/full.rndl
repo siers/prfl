@@ -93,7 +93,7 @@ S-PosNeighbors: [allKeysMinMaj()]:show-1 [ss(`p1, p2, p3, p4, p5, p6, p7`)]:stab
 S-CueChromaSuperTask: find all chromatic finger shifts, do directions, full traverses
 -=- S-Oc
 S-3oc: [allKeysMinMaj()]key:freeze:inline:show-1 [ExFingered3oc.tags(fields, rotating, { scales: 'dia,', inventories: invs })]
-S-3ocRnd: [keyChoice('kMinmaj')]
+S-3ocRnd: [keyChoice('kMinmaj')] [ss(`1x 1y 1w 1z 2x 2y 2w 3x 3y 4`)]shift:show-2
 # S-3ocSuper: [allKeysMinMaj()]key:freeze:inline:show-1 [ExFingered3oc.tags(fields, rotating, { scales: 'holes skips chrom', inventories: invs })]
 # S-3ocNear: [allKeysMinMaj()]key:freeze:inline:show-1 [ExFingered3oc.tags(fields, rotating, { scales: 'dia,', inventories: invs, modulations: '-1, +1, +6, sub' })]
 S-4ocFingered: [allKeysMinMaj()]key:show-1:inline:nonrotated [ExFingered4oc.tags(fields, rotating, { scales: 'dia,', inventories: invs })]
