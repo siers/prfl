@@ -10,6 +10,15 @@ const card = (keys: string[], scales: string) =>
 const fields = (line: RenderLine): Record<string, string[]> =>
   Object.fromEntries((line.source?.substitutions || []).map(s => [s.tag ?? '', s.contents]))
 
+// Re-rolls the card until it has the focus.
+const focusing = (line: RenderLine, focus: string): RenderLine => {
+  for (let trial = 0; trial < 200; trial++) {
+    if (fields(line).focus[0] === focus) return line
+    line = evalRenderLine(line)
+  }
+  throw new Error(`no ${focus} focus in 200 re-rolls`)
+}
+
 const fingeredPlan = /^((1[xywz]|2[xyw]|3[xy]|4)[GDAE](-(1[xywz]|2[xyw]|3[xy]|4)[GDAE])*)?$/
 
 // one mode, of the shown scale, fingered with plans adding up to its shifts
@@ -56,15 +65,15 @@ describe('Fingered4oc', () => {
   })
 
   test('prints the mode by name and first/last fingers, and no additional', () => {
-    const line = card(['Db'], 'dia,')
-    expect(Object.keys(fields(line)).join(' ')).toBe('key div offset metro per tempo scale mode modeShown inv shifts')
+    const line = focusing(card(['Db'], 'dia,'), 'speed')
+    expect(Object.keys(fields(line)).join(' ')).toBe('key div focus metro per tempo scale mode modeShown inv shifts')
     expect(line.source?.substitutions?.find(s => s.tag === 'mode')?.tags).toStrictEqual(['computed', 'hide', 'deps-key', 'deps-scale'])
     expect(fields(line).modeShown).toStrictEqual(['mix:14'])
   })
 
   test('rotating the metro keeps the shifts', () => {
     for (let trial = 0; trial < 10; trial++) {
-      const line = card(['Ab'], 'dia hm mm')
+      const line = focusing(card(['Ab'], 'dia hm mm'), 'speed')
       const rotated = rotateInterpolableLine(line, 'metro')
       expect(fields(rotated).metro[0]).toBe(fields(line).metro[1])
       expect(fields(rotated).shifts).toStrictEqual(fields(line).shifts)

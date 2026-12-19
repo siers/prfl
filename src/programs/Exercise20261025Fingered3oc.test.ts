@@ -17,7 +17,7 @@ const plainPlan = /^(\d[GDAE](-\d[GDAE])*)?$/
 // chromatic S-3oc's plain ones
 const consistent = (line: RenderLine) => {
   const f = fields(line)
-  expect(f.tempo).toStrictEqual([`${Number(f.div[0]) * Number(f.metro[0])}`])
+  if (f.focus[0] === 'speed') expect(f.tempo).toStrictEqual([`${Number(f.div[0]) * Number(f.metro[0])}`])
   expect(line.contents).not.toMatch(/error|undefined|NaN/)
   const ms = desMS(f.mode[0])
   f.shifts.forEach(plan => {

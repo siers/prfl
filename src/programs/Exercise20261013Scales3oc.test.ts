@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { evalContents, evalRenderLine, rotateInterpolableLine } from './RandomizeLang'
+import { evalContents, evalRenderLine, rerollSubstitution, rotateInterpolableLine } from './RandomizeLang'
 import type { RenderLine } from './RandomizeLangTypes'
 import { desMS } from './RandomizeLangUtils'
 
@@ -12,11 +12,27 @@ const nearCard = (key: string) =>
 const fields = (line: RenderLine): Record<string, string[]> =>
   Object.fromEntries((line.source?.substitutions || []).map(s => [s.tag ?? '', s.contents]))
 
+const focusTags: Record<string, string[]> = { offsets: ['offset'], speed: ['metro', 'per', 'tempo'], subsets: ['subsets'] }
+
+// The focus's tags are there and the other focuses' are not.
 const consistent = (line: RenderLine) => {
   const f = fields(line)
-  expect(f.tempo).toStrictEqual([`${Number(f.div[0]) * Number(f.metro[0])}`])
-  expect(f.offset.length).toBe(Number(f.div[0]))
+  const div = Number(f.div[0])
+  expect([...f.focus].sort()).toStrictEqual(['offsets', 'speed', 'subsets'])
+  expect(Object.keys(f).filter(t => Object.values(focusTags).flat().includes(t))).toStrictEqual(focusTags[f.focus[0]])
+  if (f.focus[0] === 'speed') expect(f.tempo).toStrictEqual([`${div * Number(f.metro[0])}`])
+  if (f.focus[0] === 'offsets') expect(f.offset.length).toBe(div)
+  if (f.focus[0] === 'subsets') expect(f.subsets.length).toBe(div === 1 ? 1 : 2 ** div - 2)
   expect(line.contents).not.toMatch(/error|undefined|NaN/)
+}
+
+// Re-rolls the card until it has the focus.
+const focusing = (line: RenderLine, focus: string): RenderLine => {
+  for (let trial = 0; trial < 200; trial++) {
+    if (fields(line).focus[0] === focus) return line
+    line = evalRenderLine(line)
+  }
+  throw new Error(`no ${focus} focus in 200 re-rolls`)
 }
 
 describe('Scales3oc', () => {
@@ -29,10 +45,10 @@ describe('Scales3oc', () => {
   })
 
   test('the source spits out the tags the written card had', () => {
-    expect(card('D').source?.substitutions?.map(s => [s.tag, s.tags])).toStrictEqual([
+    expect(focusing(card('D'), 'speed').source?.substitutions?.map(s => [s.tag, s.tags])).toStrictEqual([
       ['key', ['freeze', 'inline']],
       ['div', ['show-1', 'inline', 'nonrotated']],
-      ['offset', ['show-1', 'computed', 'inline', 'deps-div']],
+      ['focus', ['show-1', 'inline', 'nonrotated']],
       ['metro', ['show-1', 'inline']],
       ['per', ['inline']],
       ['tempo', ['computed', 'inline']],
@@ -41,6 +57,57 @@ describe('Scales3oc', () => {
       ['shifts', ['computed', 'show-1', 'inline', 'deps-key', 'deps-target', 'deps-mode', 'deps-inv']],
       ['additional', ['computed']],
     ])
+  })
+
+  test('each focus brings its own tags after the focus', () => {
+    const tagsOf = (focus: string) => focusing(card('D'), focus).source?.substitutions?.map(s => s.tag).join(' ')
+    expect(tagsOf('offsets')).toBe('key div focus offset mode inv shifts additional')
+    expect(tagsOf('speed')).toBe('key div focus metro per tempo mode inv shifts additional')
+    expect(tagsOf('subsets')).toBe('key div focus subsets mode inv shifts additional')
+  })
+
+  test('the subsets of a division are its patterns of played and left-out notes, but none and all', () => {
+    const line = rotateInterpolableLine(focusing(card('D'), 'subsets'), 'div')
+    expect(fields(line).div[0]).toBe('2')
+    expect([...fields(line).subsets].sort()).toStrictEqual(['○●', '●○'])
+    expect(line.source?.substitutions?.find(s => s.tag === 'subsets')?.tags).toStrictEqual(['show-1', 'inline', 'deps-div', 'deps-focus'])
+  })
+
+  test('a division of 1 has no subsets to show', () => {
+    expect(fields(focusing(card('D'), 'subsets')).subsets).toStrictEqual(['-'])
+  })
+
+  test('rotating the line keeps the focus and its tags', () => {
+    for (const focus of ['offsets', 'speed', 'subsets']) {
+      const rotated = rotateInterpolableLine(focusing(card('A'), focus))
+      expect(fields(rotated).focus[0]).toBe(focus)
+      consistent(rotated)
+    }
+  })
+
+  test('clicking the focus switches to the next focus\'s tags', () => {
+    for (const focus of ['offsets', 'speed', 'subsets']) {
+      const line = focusing(card('A'), focus)
+      const clicked = rotateInterpolableLine(line, 'focus')
+      expect(fields(clicked).focus[0]).toBe(fields(line).focus[1])
+      expect(fields(clicked).mode).toStrictEqual(fields(line).mode)
+      consistent(clicked)
+    }
+  })
+
+  test('clicking the offsets or the subsets steps through them, and clicking div rolls them afresh', () => {
+    for (const [focus, tag] of [['offsets', 'offset'], ['subsets', 'subsets']]) {
+      const line = rotateInterpolableLine(focusing(card('A'), focus), 'div')
+      const clicked = rotateInterpolableLine(line, tag)
+      expect(fields(clicked)[tag]).toStrictEqual([...fields(line)[tag].slice(1), fields(line)[tag][0]])
+      const divClicked = rotateInterpolableLine(clicked, 'div')
+      expect(fields(divClicked).div[0]).toBe('3')
+      consistent(divClicked)
+    }
+  })
+
+  test('re-rolling the focus alone switches its tags too', () => {
+    for (let trial = 0; trial < 20; trial++) consistent(rerollSubstitution(card('A'), 'focus'))
   })
 
   test('the inventories are the card\'s', () => {
@@ -67,6 +134,7 @@ describe('Scales3oc', () => {
 
   test('rotating div re-derives offset and tempo, keeping the rest', () => {
     const line = card('E')
+    consistent(line)
     const rotated = rotateInterpolableLine(line, 'div')
     expect(fields(rotated).div[0]).toBe(fields(line).div[1])
     expect(fields(rotated).mode).toStrictEqual(fields(line).mode)
@@ -74,13 +142,12 @@ describe('Scales3oc', () => {
     consistent(rotated)
   })
 
-  test('rotating the metro keeps the shifts and the offset', () => {
+  test('rotating the metro keeps the shifts', () => {
     for (let trial = 0; trial < 20; trial++) {
-      const line = card('E')
+      const line = focusing(card('E'), 'speed')
       const rotated = rotateInterpolableLine(line, 'metro')
       expect(fields(rotated).metro[0]).toBe(fields(line).metro[1])
       expect(fields(rotated).shifts).toStrictEqual(fields(line).shifts)
-      expect(fields(rotated).offset).toStrictEqual(fields(line).offset)
       consistent(rotated)
     }
   })
@@ -116,8 +183,8 @@ describe('Scales3oc', () => {
     })
 
     test('the modulation tags come first, after the frozen key', () => {
-      expect(nearCard('D').source?.substitutions?.map(s => s.tag)).toStrictEqual(
-        ['key', 'modulation', 'target', 'div', 'offset', 'metro', 'per', 'tempo', 'mode', 'inv', 'shifts', 'additional'])
+      expect(focusing(nearCard('D'), 'speed').source?.substitutions?.map(s => s.tag)).toStrictEqual(
+        ['key', 'modulation', 'target', 'div', 'focus', 'metro', 'per', 'tempo', 'mode', 'inv', 'shifts', 'additional'])
     })
 
     test('clicking the modulation re-derives the target', () => {

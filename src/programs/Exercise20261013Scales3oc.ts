@@ -1,10 +1,13 @@
 import { modulateModalKeyString, modulations } from '../lib/ToneLib'
 import type { Modulation } from '../lib/ToneLib'
-import type { GeneratedTag, InterpolateSubstT } from './RandomizeLangTypes'
-import { desMS, forceSignZero, degreeShifts, metroS, modeShifts, range, s, shiftsMD, shuffle } from './RandomizeLangUtils'
+import type { InterpolateSubstT, SourceTag } from './RandomizeLangTypes'
+import { desMS, forceSignZero, degreeShifts, metroS, modeShifts, powerBoolsInnerBallsFair, range, s, shiftsMD, shuffle } from './RandomizeLangUtils'
 
-// The S-3oc card: three-octave scales in a key, with a subdivision, a starting
-// offset into it, a metronome and the shifts for the first mode.
+// The S-3oc card: three-octave scales in a key, with a subdivision, a focus on
+// it, and the shifts for the first mode. The focus picks what the subdivision
+// comes with: `offsets`, a starting offset into it; `speed`, a metronome and the
+// tempo of the subdivided notes; `subsets`, the subdivision's notes to play (●)
+// and leave out (○). The tags of the other two are deleted from the card.
 //
 // A multi-tag source next to the frozen key it reads. The card hands in the
 // scales to deal over the key's modes, and optionally modulations: then the
@@ -20,12 +23,15 @@ import { desMS, forceSignZero, degreeShifts, metroS, modeShifts, range, s, shift
 
 export type Fields = Record<string, InterpolateSubstT>
 
-// The values a tag offers, given the tags resolved before it.
-export type TagGen = (fields: Fields) => InterpolateSubstT
+// The values a tag offers, given the tags resolved before it; undefined deletes the tag.
+export type TagGen = (fields: Fields) => InterpolateSubstT | undefined
 
 export type Card = { scales: string, inventories: string, modulations?: string, degrees?: string }
 
 const isModulation = (m: string): m is Modulation => Object.hasOwn(modulations, m)
+
+const focused = (focus: InterpolateSubstT | undefined, on: string, values: () => InterpolateSubstT) =>
+  focus?.[0] === on ? values() : undefined
 
 export const gensOf = ({ scales, inventories, modulations = '', degrees }: Card) => {
   // the plan's JS doesn't type-check the card
@@ -41,10 +47,17 @@ const gensFor = ({ scales, inventories, modulations = '', degrees }: Card) => ({
     return [(isModulation(mod) && modulateModalKeyString(key[0], mod)) || '-']
   },
   div: () => s(`1 2 3 4 5 6 8 9 12`),
-  offset: ({ div }) => shuffle(range(1, parseInt(div[0]))).map(o => forceSignZero(Number(o) - 1)),
-  metro: () => metroS(42, 4),
-  per: () => [`/`],
-  tempo: ({ div, metro }) => [`${Number(div[0].match(/\d+/)![0]) * Number(metro[0])}`],
+  focus: () => shuffle(s(`offsets speed subsets`)),
+  offset: ({ div, focus }) => focused(focus, 'offsets', () =>
+    shuffle(range(1, parseInt(div[0]))).map(o => forceSignZero(Number(o) - 1))),
+  metro: ({ focus }) => focused(focus, 'speed', () => metroS(42, 4)),
+  per: ({ focus }) => focused(focus, 'speed', () => [`/`]),
+  tempo: ({ div, focus, metro }) => focused(focus, 'speed', () => [`${Number(div[0].match(/\d+/)![0]) * Number(metro[0])}`]),
+  // Empty for a division of 1, which has no subset but none and all.
+  subsets: ({ div, focus }) => focused(focus, 'subsets', () => {
+    const balls = shuffle(powerBoolsInnerBallsFair(parseInt(div[0])))
+    return balls.length ? balls : ['-']
+  }),
   // The `scales`, dealt over the seven modes of the moved key, else the key, or over its `degrees`.
   mode: ({ key, target }) => shuffle(degrees
     ? degreeShifts((target ?? key)[0], s(scales), degrees.split(/[\s,]+/).filter(d => d))
@@ -65,10 +78,13 @@ const modulationSpecs: Spec[] = [
 ]
 export const specs: Spec[] = [
   'div:show-1:inline:nonrotated',
-  'offset:show-1:computed:inline:deps-div',
+  'focus:show-1:inline:nonrotated',
+  // Rolled, so a click steps through them; rolled afresh when div or focus change.
+  'offset:show-1:inline:deps-div:deps-focus',
   'metro:show-1:inline',
   'per:inline',
   'tempo:computed:inline',
+  'subsets:show-1:inline:deps-div:deps-focus',
   'mode:cut-semi:maxlen-80:show-4',
   'inv:inline:show-1:nonrotated',
   // Rolled from what it reads, so it re-derives only when one of those changed:
@@ -79,8 +95,9 @@ export const specs: Spec[] = [
 
 // The card's tags, each made by its generator from the tags before it. A 🔄
 // rolls every tag fresh; a rotation (`rotating`) keeps the current values of
-// the rolled tags and re-derives only the `computed` ones from them.
-export function tags(fields: Fields, rotating: boolean, card: Card): GeneratedTag[] {
+// the rolled tags and re-derives only the `computed` ones from them. A tag
+// whose generator gives undefined is deleted: its contents are undefined.
+export function tags(fields: Fields, rotating: boolean, card: Card): SourceTag[] {
   return tagsWith(gensOf(card), fields, rotating, card)
 }
 
@@ -91,14 +108,20 @@ export function tagsWith(
   rotating: boolean,
   card: Card,
   cardSpecs: string[] = [...(card.modulations ? modulationSpecs : []), ...specs],
-): GeneratedTag[] {
+): SourceTag[] {
   const isName = (n: string): n is keyof typeof gens => Object.hasOwn(gens, n)
   const resolved: Fields = { ...fields }
   return cardSpecs.flatMap(spec => {
     const [name, ...flags] = spec.split(':')
     if (!isName(name)) return []
-    const keep = rotating && !flags.includes('computed') && fields[name] !== undefined
-    resolved[name] = keep ? fields[name] : gens[name](resolved)
-    return [{ tag: name, tags: flags, contents: resolved[name] }]
+    // A tag with `deps-` flags is rolled afresh: the rotation takes its new
+    // values only when a field it names changed.
+    const keep = rotating && !flags.includes('computed') && !flags.some(f => f.startsWith('deps-')) && fields[name] !== undefined
+    // A kept tag is deleted too when its generator deletes it now.
+    const rolled = gens[name](resolved)
+    const contents = rolled !== undefined && keep ? fields[name] : rolled
+    if (contents === undefined) delete resolved[name]
+    else resolved[name] = contents
+    return [{ tag: name, tags: flags, contents }]
   })
 }

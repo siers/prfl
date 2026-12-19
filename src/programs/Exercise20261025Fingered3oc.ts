@@ -1,4 +1,4 @@
-import type { GeneratedTag } from './RandomizeLangTypes'
+import type { SourceTag } from './RandomizeLangTypes'
 import { Card, Fields, Gens, gensOf as scales3ocGensOf, tagsWith } from './Exercise20261013Scales3oc'
 import { desMS, shiftsFingered, shiftsMD } from './RandomizeLangUtils'
 
@@ -22,6 +22,6 @@ export const gensOf = (card: Card, endNoteOffset?: number) => ({
     : shiftsFingered((target ?? key)[0], mode[0], inv[0], distrib, endNoteOffset),
 }) satisfies Gens
 
-export function tags(fields: Fields, rotating: boolean, card: Card): GeneratedTag[] {
+export function tags(fields: Fields, rotating: boolean, card: Card): SourceTag[] {
   return tagsWith(gensOf(card), fields, rotating, card)
 }

@@ -2,7 +2,7 @@ import { parseModalKey } from '../lib/ToneLib'
 import { lowestModeShiftGen, serializeModeShift } from '../lib/ToneLibViolin'
 import { Card, Fields, specs as scales3ocSpecs, TagGen, tagsWith } from './Exercise20261013Scales3oc'
 import { gensOf as fingered3ocGensOf } from './Exercise20261025Fingered3oc'
-import type { GeneratedTag } from './RandomizeLangTypes'
+import type { SourceTag } from './RandomizeLangTypes'
 import { desMS, s, shuffle } from './RandomizeLangUtils'
 
 // The S-4ocFingered card: S-3ocFingered over four octaves, always from the bottom
@@ -34,6 +34,6 @@ const specs = scales3ocSpecs.flatMap(spec =>
   spec.startsWith('mode:') ? ['scale:show-1:inline', 'mode:computed:hide:deps-key:deps-scale', 'modeShown:computed:inline'] :
     spec.startsWith('additional:') ? [] : [spec])
 
-export function tags(fields: Fields, rotating: boolean, card: Card): GeneratedTag[] {
+export function tags(fields: Fields, rotating: boolean, card: Card): SourceTag[] {
   return tagsWith(gensOf(card), fields, rotating, card, specs)
 }
