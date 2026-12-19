@@ -306,18 +306,26 @@ function templateContents(source: InterpolableLine): string {
 }
 
 // A re-run keeps the tags the source generated before: the ones it returns
-// again take the new values and flags, the rest stay as they were, and new
-// names are appended with fresh sub-markers.
+// again take the new values and flags, a `deleted` one goes, and the rest stay
+// as they were, after the tag they came after. The returned tags take the
+// source's order, a new name with a fresh sub-marker, so a tag the source
+// brings back shows where the source puts it.
 function mergeGeneratedTags(marker: string, prior: Substitution[], generated: GeneratedTag[]): Substitution[] {
-  const byTag = new Map(generated.map(g => [g.tag, g]))
-  const kept = prior.map(p => {
-    const g = byTag.get(p.tag ?? '')
-    return g ? substitution(g.contents, p.marker, g.tag, g.tags, marker) : p
-  })
-  const known = new Set(prior.map(p => p.tag))
-  const added = [...byTag.values()].filter(g => !known.has(g.tag))
-    .map((g, k) => substitution(g.contents, subMarkerAt(marker, prior.length + k), g.tag, g.tags, marker))
-  return [...kept, ...added]
+  const priorByTag = new Map(prior.map(p => [p.tag, p]))
+  const used = new Set(prior.map(p => p.marker))
+  let next = prior.length
+  const fresh = () => {
+    while (used.has(subMarkerAt(marker, next))) next++
+    return subMarkerAt(marker, next++)
+  }
+  const returned = generated.filter(g => !g.deleted).map(g =>
+    substitution(g.contents, priorByTag.get(g.tag)?.marker ?? fresh(), g.tag, g.tags, marker))
+  const mentioned = new Set(generated.map(g => g.tag))
+  return prior.reduce<Substitution[]>((group, p, i) => {
+    if (mentioned.has(p.tag ?? '')) return group
+    const after = group.findIndex(s => s.tag === prior[i - 1]?.tag)
+    return [...group.slice(0, after + 1), p, ...group.slice(after + 1)]
+  }, returned)
 }
 
 function substituteGroup(line: RenderLine, marker: string, group: Substitution[]): RenderLine {
@@ -692,7 +700,7 @@ function refreshComputedSubstitutions(l: RenderLine, source: NonNullable<RenderL
   // origin marker -> tag name -> the values the re-run source gave it. A
   // source re-runs once, against the fields as they stand at its first tag.
   const regenerate = _.memoize((origin: string) => new Map(
-    (toGeneratedTags(rerunForRotation(byMarker.get(origin), { ...fields }, context, where)) || []).map(g => [g.tag, g]),
+    (toGeneratedTags(rerunForRotation(byMarker.get(origin), { ...fields }, context, where)) || []).filter(g => !g.deleted).map(g => [g.tag, g]),
   ))
 
   const rederive = (s: Substitution): Substitution => {
@@ -758,7 +766,7 @@ export function rerollSubstitution(l_: RenderLine, tag: string, mem: Memory = ne
 
   const roll = (): Substitution => {
     if (target.origin !== undefined) {
-      const g = toGeneratedTags(rerunForRotation(byMarker.get(target.origin), others, context, where))?.find(g => g.tag === tag)
+      const g = toGeneratedTags(rerunForRotation(byMarker.get(target.origin), others, context, where))?.find(g => g.tag === tag && !g.deleted)
       return g ? { ...target, contents: g.contents, tags: g.tags } : target
     }
     const out = rerunCommand(byMarker.get(target.marker), others, context, where, false)

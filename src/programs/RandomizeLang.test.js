@@ -1343,6 +1343,16 @@ describe('multi-tag source', () => {
     expect(reevaluated.source.substitutions.map(s => s.marker)).toStrictEqual(['!!1-0!!', '!!1-1!!', '!!1-2!!'])
   })
 
+  test('on re-eval a tag returned as undefined is deleted, and a returning tag shows where the source puts it', () => {
+    const src = "Line: [memory.get('k') == 'A' ? { a: 'A1', b: undefined, c: 'C1' } : { a: undefined, b: 'B2', c: 'C2' }]src"
+    const [[item]] = evalContentsMem(src, new Map([['k', 'A']]))
+    expect(item.contents).toBe("Line: [A1] [C1]")
+
+    const reevaluated = evalRenderLine(item, new Map([['k', 'B']]))
+    expect(reevaluated.contents).toBe("Line: [B2] [C2]")
+    expect(reevaluated.source.substitutions.map(s => [s.tag, s.marker])).toStrictEqual([['b', '!!1-2!!'], ['c', '!!1-1!!']])
+  })
+
   test('rotation re-runs the source, with `rotating`, for its computed tags only', () => {
     const src = "Line: [({ a: rotating ? 'X' : s('A B'), echo: { contents: fields.a ? fields.a.join('') : 'none', tags: 'computed'.split(' ') } })]src"
     const item = evalContents(src)[0]

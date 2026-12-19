@@ -295,20 +295,27 @@ export function toInterpolateSubst(subst: any): InterpolateSubstT {
 }
 
 // A tag a multi-tag source returns: its name and flags, as a `[]` would carry
-// them, and its values in any shape a single `[]` may return.
-export type GeneratedTag = { tag: string, tags: string[] | null, contents: InterpolateSubstT }
+// them, and its values in any shape a single `[]` may return. A `deleted` tag
+// (values undefined) takes the tag of that name off the card.
+export type GeneratedTag = { tag: string, tags: string[] | null, contents: InterpolateSubstT, deleted?: true }
+
+// What a source returns for one of its tags; undefined contents delete the tag.
+export type SourceTag = { tag: string, tags: string[] | null, contents: InterpolateSubstT | undefined }
 
 const TagValues = z.union([z.string(), StringArray, StringArrayArray])
 // The native shape: a Substitution, or any subset with a tag and contents.
-const GeneratedTagSchema = z.object({ tag: z.string(), tags: StringArray.nullish(), contents: TagValues })
-const GeneratedTagsRecordSchema = z.record(z.string(), z.union([TagValues, GeneratedTagSchema.omit({ tag: true })]))
+const GeneratedTagSchema = z.object({ tag: z.string(), tags: StringArray.nullish(), contents: TagValues.or(z.undefined()) })
+const GeneratedTagsRecordSchema = z.record(z.string(), z.union([TagValues, GeneratedTagSchema.omit({ tag: true }), z.undefined()]))
 
 // A source spits out several tags by returning either `{ name: values }` /
 // `{ name: { contents, tags } }`, or an array of `{ tag, tags?, contents }`.
 // Anything else is a single tag's values — null.
 export function toGeneratedTags(out: any): GeneratedTag[] | null {
-  const tag = (name: string, tags: string[] | null | undefined, contents: unknown): GeneratedTag =>
-    ({ tag: name, tags: tags && tags.length > 0 ? tags : null, contents: toInterpolateSubst(contents) })
+  const tag = (name: string, tags: string[] | null | undefined, contents: unknown): GeneratedTag => ({
+    tag: name,
+    tags: tags && tags.length > 0 ? tags : null,
+    ...(contents === undefined ? { contents: [], deleted: true } : { contents: toInterpolateSubst(contents) }),
+  })
 
   const list = z.array(GeneratedTagSchema).safeParse(out)
   if (list.success && list.data.length > 0) return list.data.map(g => tag(g.tag, g.tags, g.contents))
@@ -318,7 +325,7 @@ export function toGeneratedTags(out: any): GeneratedTag[] | null {
   const record = GeneratedTagsRecordSchema.safeParse(out)
   if (!record.success) return null
   return Object.entries(record.data).map(([name, v]) =>
-    typeof v === 'object' && !Array.isArray(v) ? tag(name, v.tags, v.contents) : tag(name, null, v))
+    v !== undefined && typeof v === 'object' && !Array.isArray(v) ? tag(name, v.tags, v.contents) : tag(name, null, v))
 }
 
 export function rotateInterpolateSubst(s: InterpolateSubstT): InterpolateSubstT {
