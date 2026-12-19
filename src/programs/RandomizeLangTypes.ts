@@ -233,8 +233,9 @@ export const isCutSemi = (x: Tagged): boolean => (x.tags || []).includes('cut-se
 // A `quota` field is always hidden: it's for the scheduler, not the reader.
 // A `type` field is too: the typer below the cards shows it.
 export const isHidden = (x: Tagged & { tag: string | null }): boolean => x.tag === 'quota' || isTyped(x) || (x.tags || []).includes('hide')
-// A tag named `br` (`#br`) renders nothing but still ends the visual line.
-export const isLineBreak = (x: { tag: string | null }): boolean => x.tag === 'br'
+// A tag named `br` (`#br`), or flagged `br` (`[]:br`), renders nothing but
+// still ends the visual line.
+export const isLineBreak = (x: { tag: string | null, tags?: string[] | null }): boolean => x.tag === 'br' || (x.tags || []).includes('br')
 // A tag named `buttons` (`#buttons`) renders the item's buttons (🔄 ⏩ …) in its
 // place, instead of after the item.
 export const isButtons = (x: { tag: string | null }): boolean => x.tag === 'buttons'
