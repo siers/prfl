@@ -181,17 +181,21 @@ export function ChordChart({ progression, at, playing, onToggle, range = wholeRa
     <div className={fill ? 'w-full h-full flex flex-col justify-center-safe overflow-y-auto' : 'w-full max-w-xl mx-auto min-h-0 overflow-y-auto'}
       style={fill ? { fontSize: fillFontSize(progression) } : undefined}>
       {rows.map((row, r) =>
-        <div key={r} className="flex flex-row my-0.5">
+        // A grid, not a flex row: equal columns whatever a bar's border or padding, and a
+        // short last row keeps its bars under the ones above. A bar line is the left
+        // border of the bar after it, so a short row closes on an empty cell's left
+        // border, where the rows above draw that line; only a full row closes on a right one.
+        <div key={r} className="grid my-0.5" style={{ gridTemplateColumns: `repeat(${barsPerRow}, minmax(0, 1fr))` }}>
           {row.map((bar, b) => {
             const index = r * barsPerRow + b
-            const last = b === row.length - 1
-            return <div key={b} className={`flex flex-row flex-1 basis-0 border-l-2 ${last ? 'border-r-2' : ''} border-current/50 px-1 py-0.5 min-w-0`}>
+            const last = b === barsPerRow - 1
+            return <div key={b} className={`flex flex-row border-l-2 ${last ? 'border-r-2' : ''} border-current/50 px-1 py-0.5 min-w-0`}>
               {bar.length === 0
                 ? cell('N.C.', 'N.C.', progression.beatsPerBar, { bar: index, chord: -1 }, 0)
                 : bar.map((c, j) => cell(prettyChord(c.name), <ChordSymbol name={c.name} />, c.beats, { bar: index, chord: j }, j))}
             </div>
           })}
-          {row.length < barsPerRow && <div style={{ flexGrow: barsPerRow - row.length, flexBasis: 0 }} />}
+          {row.length < barsPerRow && <div className="border-l-2 border-current/50" />}
         </div>
       )}
     </div>
