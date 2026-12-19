@@ -293,16 +293,9 @@ const pickAvail = (avail: number[], target: number) => _.sortBy(avail, f => Math
 const pickAvailOrRandom = (avail: number[], target: number) =>
   target == 0 ? pick(avail) : pickAvail(avail, target)
 
-// One mode of `modeShiftsGen`: the key's `modeIdx`th, in `scale`.
-export function modeShiftGen(
-  key: Key,
-  modeIdx: number,
-  scale: string,
-  startFingerTarget: number = 0,
-  endFingerTarget: number = 0,
-  endNoteOffset: number = 21,
-  modulation?: Modulation,
-): ModeShiftGen {
+// Where one mode of `modeShiftsGen` starts and ends on the violin, and the
+// fingers each end can be played with.
+export function modeShiftEnds(key: Key, modeIdx: number, endNoteOffset: number = 21, modulation?: Modulation) {
   const knote = key[modeIdx]
   const note = rebaseSemiByPitch(knote, parseNote('G3')!)
   const [endRoot, endKey] = (() => {
@@ -318,9 +311,24 @@ export function modeShiftGen(
   const endPos: StringEmbeddedNote | undefined = _.sortBy(embedNote(endNote), sen => -sen.string.index)[0]
   if (!endPos) throw new Error(`modeShiftsGen: no string reaches ${renderN(endNote)}`)
 
-  const startFinger = pickAvailOrRandom(beginPos.availFingers, startFingerTarget)
-  const endFingerAvail = [4, 3, 2, 1].slice(0, 1 + Math.max(0, 15 - endPos.position))
-  const endFinger = pickAvailOrRandom(endFingerAvail, endFingerTarget)
+  const startFingers = beginPos.availFingers
+  const endFingers = [4, 3, 2, 1].slice(0, 1 + Math.max(0, 15 - endPos.position))
+  return { note, endNote, beginPos, endPos, startFingers, endFingers }
+}
+
+// One mode of `modeShiftsGen`: the key's `modeIdx`th, in `scale`.
+export function modeShiftGen(
+  key: Key,
+  modeIdx: number,
+  scale: string,
+  startFingerTarget: number = 0,
+  endFingerTarget: number = 0,
+  endNoteOffset: number = 21,
+  modulation?: Modulation,
+): ModeShiftGen {
+  const { note, endNote, beginPos, endPos, startFingers, endFingers } = modeShiftEnds(key, modeIdx, endNoteOffset, modulation)
+  const startFinger = pickAvailOrRandom(startFingers, startFingerTarget)
+  const endFinger = pickAvailOrRandom(endFingers, endFingerTarget)
 
   const endCompensation = endFinger - startFinger
   const diatonicShifts = endPos.position - beginPos.position - endCompensation
