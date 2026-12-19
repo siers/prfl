@@ -10,6 +10,9 @@ const card = (key: string, params: string) =>
 const fields = (line: RenderLine): Record<string, string[]> =>
   Object.fromEntries((line.source?.substitutions || []).map(s => [s.tag ?? '', s.contents]))
 
+const modeName = (serMS: string) => serMS.split(':')[0].replace(/\.dia$/, '')
+const scaleOf = (mode: string) => mode.includes('.') ? mode.split('.')[1] : 'dia'
+
 const fingeredPlan = /^((1[xywz]|2[xyw]|3[xy]|4)[GDAE](-(1[xywz]|2[xyw]|3[xy]|4)[GDAE])*)?$/
 const plainPlan = /^(\d[GDAE](-\d[GDAE])*)?$/
 
@@ -19,7 +22,9 @@ const consistent = (line: RenderLine) => {
   const f = fields(line)
   if (f.focus[0] === 'speed') expect(f.tempo).toStrictEqual([`${Number(f.div[0]) * Number(f.metro[0])}`])
   expect(line.contents).not.toMatch(/error|undefined|NaN/)
-  const ms = desMS(f.mode[0])
+  const ms = desMS(f.ms[0])
+  expect(modeName(f.ms[0])).toBe(f.mode[0])
+  expect([ms.start, ms.end].map(String)).toStrictEqual([f.start[0], f.end[0]])
   f.shifts.forEach(plan => {
     expect(plan).toMatch(['chr', 'chrom'].includes(ms.scale) ? plainPlan : fingeredPlan)
     expect(_.sum(plan.split('-').filter(x => x).map(x => Number(x[0])))).toBe(ms.shifts)
@@ -40,7 +45,7 @@ describe('Fingered3oc', () => {
   test('takes the scales', () => {
     for (let trial = 0; trial < 10; trial++) {
       const line = evalRenderLine(card('D', `{ scales: 'hm mm chr' }`))
-      fields(line).mode.forEach(mode => expect(['hm', 'mm', 'chr']).toContain(desMS(mode).scale))
+      fields(line).mode.forEach(mode => expect(['hm', 'mm', 'chr']).toContain(scaleOf(mode)))
       consistent(line)
     }
   })
@@ -51,8 +56,8 @@ describe('Fingered3oc', () => {
       const line = evalRenderLine(card(key, `{ scales: '2m 2M 3m 3M 4', degrees: '${degrees}' }`))
       consistent(line)
       const shown = fields(line).mode
-      const fingeredIn = shiftsFingeredGen(key, shown[0], '[1234][]', '011222233333').ms.mode
-      return `${shown.map(m => m.split(':')[0]).sort().join(' ')} = ${fingeredIn}`
+      const fingeredIn = shiftsFingeredGen(key, fields(line).ms[0], '[1234][]', '011222233333').ms.mode
+      return `${[...shown].sort().join(' ')} = ${fingeredIn}`
     }
 
     expect(modes('D')).toBe('d1.2M d1.2m d1.3M d1.3m d1.4 = ion')
@@ -88,7 +93,7 @@ describe('Fingered3oc', () => {
   test('takes fifths, fingered as usual', () => {
     for (let trial = 0; trial < 10; trial++) {
       const line = evalRenderLine(card('Bb', `{ scales: 'dia fifths' }`))
-      fields(line).mode.forEach(mode => expect(['dia', 'fifths']).toContain(desMS(mode).scale))
+      fields(line).mode.forEach(mode => expect(['dia', 'fifths']).toContain(scaleOf(mode)))
       expect(fields(line).shifts.length).toBeGreaterThan(0)
       consistent(line)
     }

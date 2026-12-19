@@ -1,10 +1,13 @@
-import { modulateModalKeyString, modulations } from '../lib/ToneLib'
+import _ from 'lodash'
+import { modulateModalKeyString, modulations, parseModalKey } from '../lib/ToneLib'
+import { deserializeModeShift, modeShiftEnds, modeShiftGen, serializeModeShift } from '../lib/ToneLibViolin'
 import type { Modulation } from '../lib/ToneLib'
 import type { InterpolateSubstT, SourceTag } from './RandomizeLangTypes'
 import { desMS, forceSignZero, degreeShifts, metroS, modeShifts, powerBoolsInnerBallsFair, range, s, shiftsMD, shuffle } from './RandomizeLangUtils'
 
 // The S-3oc card: three-octave scales in a key, with a subdivision, a focus on
-// it, and the shifts for the first mode. The focus picks what the subdivision
+// it, and the shifts for the first mode, from the first and last fingers it is
+// played with: `start` and `end` offer the ones the mode's ends can take. The focus picks what the subdivision
 // comes with: `offsets`, a starting offset into it; `speed`, a metronome and the
 // tempo of the subdivided notes; `subsets`, the subdivision's notes to play (●)
 // and leave out (○). The tags of the other two are deleted from the card.
@@ -29,6 +32,19 @@ export type TagGen = (fields: Fields) => InterpolateSubstT | undefined
 export type Card = { scales: string, inventories: string, modulations?: string, degrees?: string }
 
 const isModulation = (m: string): m is Modulation => Object.hasOwn(modulations, m)
+
+// The mode a card shows, `aeo`, `lyd.chrom` or `d2.2m`: a serialized mode shift
+// without its fingers and counts, and without the scale when it is `dia`.
+const modeName = (serMS: string) => serMS.split(':')[0].replace(/\.dia$/, '')
+const modeSerialized = (name: string) => name.includes('.') || name === 'pos' ? name : `${name}.dia`
+
+// The ModalKey `keyStr`'s mode `name`, and where it starts and ends on the violin.
+const modeOf = (keyStr: string, name: string) => {
+  const mk = parseModalKey(keyStr)
+  if (!mk) throw new Error(`S-3oc: invalid key ${keyStr}`)
+  const { modeNr, mode, scale } = deserializeModeShift(`${modeSerialized(name)}:00;s0:a`, mk.mode)
+  return { key: mk.key, modeNr, mode, scale, ...modeShiftEnds(mk.key, modeNr) }
+}
 
 const focused = (focus: InterpolateSubstT | undefined, on: string, values: () => InterpolateSubstT) =>
   focus?.[0] === on ? values() : undefined
@@ -61,10 +77,22 @@ const gensFor = ({ scales, inventories, modulations = '', degrees }: Card) => ({
   // The `scales`, dealt over the seven modes of the moved key, else the key, or over its `degrees`.
   mode: ({ key, target }) => shuffle(degrees
     ? degreeShifts((target ?? key)[0], s(scales), degrees.split(/[\s,]+/).filter(d => d))
-    : modeShifts((target ?? key)[0], s(scales).join(' '))),
+    : modeShifts((target ?? key)[0], s(scales).join(' '))).map(modeName),
+  start: ({ key, target, mode }) => shuffle(modeOf((target ?? key)[0], mode[0]).startFingers.map(String)),
+  end: ({ key, target, mode }) => shuffle(modeOf((target ?? key)[0], mode[0]).endFingers.map(String)),
+  modeBr: () => [''],
+  shiftsBr: () => [''],
   inv: () => s(inventories),
-  shifts: ({ mode, inv }) => shiftsMD(mode[0], `${inv[0]}:1-2-34`, '011222233333'),
-  additional: ({ mode }) => [desMS(mode[0]).additional || '-'],
+  // The serialized mode shift of the mode, played from `start` to `end`.
+  ms: ({ key, target, mode, start, end }) => {
+    const m = modeOf((target ?? key)[0], mode[0])
+    return [serializeModeShift({ ...modeShiftGen(m.key, m.modeNr, m.scale, Number(start[0]), Number(end[0])), mode: m.mode })]
+  },
+  shifts: ({ ms, inv }) => shiftsMD(ms[0], `${inv[0]}:1-2-34`, '011222233333'),
+  additional: ({ ms }) => {
+    const additional = desMS(ms[0]).additional
+    return additional ? [additional] : undefined
+  },
 }) satisfies Record<string, TagGen>
 
 export type Gens = ReturnType<typeof gensFor>
@@ -85,12 +113,20 @@ export const specs: Spec[] = [
   'per:inline',
   'tempo:computed:inline',
   'subsets:show-1:inline:deps-div:deps-focus',
-  'mode:cut-semi:maxlen-80:show-4',
+  // The mode and its fingers on a line, then the inventory and the shifts.
+  'modeBr:br',
+  'mode:inline:maxlen-80:show-4',
+  // Rolled afresh for a new mode; a click steps through them.
+  'start:show-1:inline:deps-key:deps-target:deps-mode',
+  'end:show-1:inline:deps-key:deps-target:deps-mode',
+  'shiftsBr:br',
   'inv:inline:show-1:nonrotated',
+  'ms:computed:hide',
   // Rolled from what it reads, so it re-derives only when one of those changed:
   // rotating the metro keeps the shifts.
-  'shifts:computed:show-1:inline:deps-key:deps-target:deps-mode:deps-inv',
-  'additional:computed',
+  'shifts:computed:show-1:inline:deps-key:deps-target:deps-mode:deps-start:deps-end:deps-inv',
+  // Only for a scale with something additional: `pos`.
+  'additional:computed:deps-mode',
 ]
 
 // The card's tags, each made by its generator from the tags before it. A 🔄
@@ -114,12 +150,14 @@ export function tagsWith(
   return cardSpecs.flatMap(spec => {
     const [name, ...flags] = spec.split(':')
     if (!isName(name)) return []
-    // A tag with `deps-` flags is rolled afresh: the rotation takes its new
-    // values only when a field it names changed.
-    const keep = rotating && !flags.includes('computed') && !flags.some(f => f.startsWith('deps-')) && fields[name] !== undefined
-    // A kept tag is deleted too when its generator deletes it now.
+    // A kept tag is deleted too when its generator deletes it now. One with
+    // `deps-` flags is kept only while it is offered the same values: else a
+    // field it names changed, and the rotation takes the new ones.
     const rolled = gens[name](resolved)
-    const contents = rolled !== undefined && keep ? fields[name] : rolled
+    const offered = fields[name] !== undefined && rolled !== undefined &&
+      (!flags.some(f => f.startsWith('deps-')) || _.isEqual([...rolled].sort(), [...fields[name]].sort()))
+    const keep = rotating && !flags.includes('computed') && offered
+    const contents = keep ? fields[name] : rolled
     if (contents === undefined) delete resolved[name]
     else resolved[name] = contents
     return [{ tag: name, tags: flags, contents }]

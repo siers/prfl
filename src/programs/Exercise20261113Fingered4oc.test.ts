@@ -66,7 +66,7 @@ describe('Fingered4oc', () => {
 
   test('prints the mode by name and first/last fingers, and no additional', () => {
     const line = focusing(card(['Db'], 'dia,'), 'speed')
-    expect(Object.keys(fields(line)).join(' ')).toBe('key div focus metro per tempo scale mode modeShown inv shifts')
+    expect(Object.keys(fields(line)).join(' ')).toBe('key div focus metro per tempo modeBr scale mode modeShown shiftsBr inv ms shifts')
     expect(line.source?.substitutions?.find(s => s.tag === 'mode')?.tags).toStrictEqual(['computed', 'hide', 'deps-key', 'deps-scale'])
     expect(fields(line).modeShown).toStrictEqual(['mix:14'])
   })

@@ -22,6 +22,7 @@ const gensOf = (card: Card) => ({
     if (!mk) throw new Error(`S-4ocFingered: invalid key ${key[0]}`)
     return [serializeModeShift(lowestModeShiftGen(mk.key, scale[0], fourOctaves))]
   },
+  ms: ({ mode }) => mode,
   modeShown: ({ mode }) => {
     const { mode: name, start, end } = desMS(mode[0])
     return [`${name}:${start}${end}`]
@@ -30,9 +31,10 @@ const gensOf = (card: Card) => ({
 
 // The mode prints as its name and first/last fingers (`mix:14`): the scale has
 // its own tag, and the shift count only feeds the shifts. No `additional`: only `pos` has one.
+// The fingers are the lowest mode's own, so no `start` and `end` to pick them.
 const specs = scales3ocSpecs.flatMap(spec =>
   spec.startsWith('mode:') ? ['scale:show-1:inline', 'mode:computed:hide:deps-key:deps-scale', 'modeShown:computed:inline'] :
-    spec.startsWith('additional:') ? [] : [spec])
+    ['additional:', 'start:', 'end:'].some(name => spec.startsWith(name)) ? [] : [spec])
 
 export function tags(fields: Fields, rotating: boolean, card: Card): SourceTag[] {
   return tagsWith(gensOf(card), fields, rotating, card, specs)

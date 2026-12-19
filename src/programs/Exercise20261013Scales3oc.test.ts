@@ -12,6 +12,9 @@ const nearCard = (key: string) =>
 const fields = (line: RenderLine): Record<string, string[]> =>
   Object.fromEntries((line.source?.substitutions || []).map(s => [s.tag ?? '', s.contents]))
 
+// The shift count of a plain plan, `-2-3-1`: its digits summed.
+const shiftsMDCount = (plans: string[]) => plans[0].split('').filter(c => /\d/.test(c)).reduce((a, c) => a + Number(c), 0)
+
 const focusTags: Record<string, string[]> = { offsets: ['offset'], speed: ['metro', 'per', 'tempo'], subsets: ['subsets'] }
 
 // The focus's tags are there and the other focuses' are not.
@@ -52,18 +55,22 @@ describe('Scales3oc', () => {
       ['metro', ['show-1', 'inline']],
       ['per', ['inline']],
       ['tempo', ['computed', 'inline']],
-      ['mode', ['cut-semi', 'maxlen-80', 'show-4']],
+      ['modeBr', ['br']],
+      ['mode', ['inline', 'maxlen-80', 'show-4']],
+      ['start', ['show-1', 'inline', 'deps-key', 'deps-target', 'deps-mode']],
+      ['end', ['show-1', 'inline', 'deps-key', 'deps-target', 'deps-mode']],
+      ['shiftsBr', ['br']],
       ['inv', ['inline', 'show-1', 'nonrotated']],
-      ['shifts', ['computed', 'show-1', 'inline', 'deps-key', 'deps-target', 'deps-mode', 'deps-inv']],
-      ['additional', ['computed']],
+      ['ms', ['computed', 'hide']],
+      ['shifts', ['computed', 'show-1', 'inline', 'deps-key', 'deps-target', 'deps-mode', 'deps-start', 'deps-end', 'deps-inv']],
     ])
   })
 
   test('each focus brings its own tags after the focus', () => {
     const tagsOf = (focus: string) => focusing(card('D'), focus).source?.substitutions?.map(s => s.tag).join(' ')
-    expect(tagsOf('offsets')).toBe('key div focus offset mode inv shifts additional')
-    expect(tagsOf('speed')).toBe('key div focus metro per tempo mode inv shifts additional')
-    expect(tagsOf('subsets')).toBe('key div focus subsets mode inv shifts additional')
+    expect(tagsOf('offsets')).toBe('key div focus offset modeBr mode start end shiftsBr inv ms shifts')
+    expect(tagsOf('speed')).toBe('key div focus metro per tempo modeBr mode start end shiftsBr inv ms shifts')
+    expect(tagsOf('subsets')).toBe('key div focus subsets modeBr mode start end shiftsBr inv ms shifts')
   })
 
   test('the subsets of a division are its patterns of played and left-out notes, but none and all', () => {
@@ -163,8 +170,26 @@ describe('Scales3oc', () => {
     const rotated = rotateInterpolableLine(line)
     expect(fields(rotated).mode[0]).toBe(fields(line).mode[1])
     expect(fields(rotated).div).toStrictEqual(fields(line).div)
-    expect(fields(rotated).additional).toStrictEqual([desMS(fields(rotated).mode[0]).additional || '-'])
+    expect(fields(rotated).additional).toBeUndefined()
     consistent(rotated)
+  })
+
+  test('start and end offer the fingers the mode\'s ends take, and the shifts follow them', () => {
+    for (let trial = 0; trial < 20; trial++) {
+      const line = card('A')
+      const clicked = rotateInterpolableLine(rotateInterpolableLine(line, 'start'), 'end')
+      const ms = desMS(fields(clicked).ms[0])
+      expect([ms.start, ms.end].map(String)).toStrictEqual([fields(clicked).start[0], fields(clicked).end[0]])
+      expect(fields(clicked).mode).toStrictEqual(fields(line).mode)
+      expect(shiftsMDCount(fields(clicked).shifts)).toBe(ms.shifts)
+      consistent(clicked)
+    }
+  })
+
+  test('additional shows only for a scale that has one', () => {
+    const line = evalContents(`S-3oc: ${keyz(['D'])}key:freeze:inline [ExScales3oc.tags(fields, rotating, { scales: 'pos,', inventories: '-1, -1-2' })]`)[0]
+    expect(fields(line).additional[0]).toMatch(/^[1-7]{7}$/)
+    expect(fields(card('D')).additional).toBeUndefined()
   })
 
   describe('with modulations', () => {
@@ -178,13 +203,13 @@ describe('Scales3oc', () => {
       consistent(line)
     })
 
-    test('`dia,` is the one scale dia, not its characters', () => {
-      expect(fields(nearCard('D')).mode.every(m => m.includes('.dia:'))).toBe(true)
+    test('`dia,` is the one scale dia, not its characters; a dia mode shows without it', () => {
+      expect(fields(nearCard('D')).mode.every(m => /^(ion|dor|phr|lyd|mix|aeo|loc)$/.test(m))).toBe(true)
     })
 
     test('the modulation tags come first, after the frozen key', () => {
       expect(focusing(nearCard('D'), 'speed').source?.substitutions?.map(s => s.tag)).toStrictEqual(
-        ['key', 'modulation', 'target', 'div', 'focus', 'metro', 'per', 'tempo', 'mode', 'inv', 'shifts', 'additional'])
+        ['key', 'modulation', 'target', 'div', 'focus', 'metro', 'per', 'tempo', 'modeBr', 'mode', 'start', 'end', 'shiftsBr', 'inv', 'ms', 'shifts'])
     })
 
     test('clicking the modulation re-derives the target', () => {
