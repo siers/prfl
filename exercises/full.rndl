@@ -161,6 +161,7 @@ Parts-Fucked: [ss(`P1 PDev PAnim PTranq PDim PCadenza PSul PDolc PPass PF1 PF2`)
 ::Kayser: Nr3
 ::FalseTuning: [zipT(s(`GDAE`), `::::`, pick(s(`0 0 0 0,  -2 0 2 4, -3 0 3 6, -4 0 4 8, -5 0 5 10`).map(t => maybeReverse(maybePolarizeL(s(t))).map(x=>''+x)).concat(\[1, 2\].map(c => \[0, 1, 2, 3\].map(i => ((i - c) * (1200 * Math.log2(3 / 2) - 700)).toFixed(1))))))] [\[`notone`\].concat(`A D`.split(' ').filter(n => fields.tag1.some(x => x.split(':').at(0) == n && Number(x.split(':').at(1)) == 0)))]tone:covered:nonrotated [fields.tone.at(0) == `notone` ? `` : ({A: `<442hz>1`, D: `<295hz>1`})\[fields.tone.at(0)\]]tones:computed:hide:deps-tone
 -=- PianoBatch202612
+MerryChristmasBradley
 ProkofievOp65: Music for children, Morning
 BartokForChildren3: 1st volume, hungarian folk tunes
 BartokForChildren4: 1st volume, hungarian folk tunes
@@ -374,7 +375,7 @@ SB-IfIHadYou
 SB-JustOneOfThoseThings
 SB-HowInsensitive
 SB-HowHighTheMoon
--=- fresh-drills
+-=- FreshDrills
 Problem-AllOpen: [zipLongestShuf(shuffle(allKeysMinMaj()), `:`, ss(`5, 6, 64`))]:show-4
 Problem-SecondPDimResolutions: [keyChoice()] [`cue: check thumb contact`]
 Problem-ReverseDegreeSearch2ndPos: [keyChoice()] [ss(`1b 1 2b 2 3b 3 4 4# 5 6b 6 7b 7`)]
@@ -382,41 +383,47 @@ Problem-TriadWaves2: [zipLongestShuf(allKeys(), `:`, ss(`maj min dim aug`), `:`,
 Problem-MixTonInterval: for [allKeys()]:show-1:inline [s(`↑↓, no dir`)]dir:show-1:inline:nonrotated #br name interval against [fields.dir.at(0) == `↑↓` ? zipLongest(allKeys(), ss(`↑↓`)) : allKeys()]:stable:computed:maxlen-200
 Problem-BowingPressureCalibration < BowingTasks, HowHighTheMoon
 Eval-DimScaleRootPattern: major triads over the pattern
-drills-untested
--=- drills-untested
+# DrillsUntested
+-=- DrillsUntested
 A-3ocTritones: [keyz]key:freeze:inline [ExFingered3oc.tags(fields, rotating, { scales: '2m 2M 3m 3M 4', inventories: invs, degrees: 'd1' })]
 -=- violin-morning-recall
 AmyBeach1, Bach1, Kayser1, FSRS-Test20261019
 # GluckBar1
--=- violin
+-=- Violin
 AmyBeach
 BachSonateAllegro
-Leclair: Nr5 #sticky
-# WhistlerDoubleStops
+# Leclair: Nr5 #sticky
 Kayser
 HowHighTheMoon < HHTM@jazz-piece, HHTM-Chart, HHTM-Writing-VoiceLeading, HHTM-SwungMotor
 ::HHTM-Chart: Gypsy Swing, G, 125 #br [`| G | % | G-7 | C7 | F | % | F-7 | Bb7 | Eb | D7 | G- | % | G | E7 | A-7 | D7 | G | % | G-7 | C7 | F | % | F-7 | Bb7 | Eb | D7 | G | % | A-7 | D7 | G | D7 |`]chords:hide [125]metro:show-1:inline
--=- productions
+-=- Productions
+Compose-Bb7: music from chord
 YouAndTheNight < YATN@jazz-piece, YATN-Chart
 ::YATN-Chart: Medium Swing, C-, 140 #br [`| C-69 | Dh7 G7 | Gh7 C7b9 | F-6 | Dh7 | G7b9 | C^7 | Dh7 G7 | C-69 | Dh7 G7 | Gh7 C7b9 | F-6 | Dh7 | G7b9 | C^7 | C7 | Ab7 | Ah7 D7b9 | G7 | G7 | Ab7 | Ah7 D7b9 | G7 Ab7 | G7 Db7#11 | C-69 | Dh7 G7 | Gh7 C7b9 | F-6 | Dh7 G7b9 | C-7 Ah7 | Ab7 G7 | C-69 |`]chords:hide [140]metro:show-1:inline
 -=- RecognizeIrregularIntervals
 Problem-RecognizeIrregularIntervals: [`https://docs.google.com/document/d/10GJ1bI7BqUtrGfFvCW-WSOZklz3A4xBGeUz1BFgBnDk/edit`]doc:link:covered
 Problem-IrregularIntervalKeys: [shuffle(ToneLib.dominantAlteredIrregulars().map(x => ToneLib.renderConcreteInterval(x.interval) + `: ` + x.keys.map(k => ToneLib.renderN(k)).join(` `)))]:show-1
 -=- focus0
-fresh-drills
+FreshDrills
 RecognizeIrregularIntervals
 -=- focus1
+Drills
 Voice: new song
 Jazz: licks, problems, dim, alt, whole
 PianoBatch202612
+Violin
+StudyingRhythm: find chapter
+SightSingingRogers: find chapter
+WhistlerDoubleStops
 -=- focus2
-productions
+Productions
 # Main
 -=- Choir
 Choir-Kyrie: [ss(`1 2 3 4 5 6 7 8 9 10 11 12 13 14`)]
 Choir-Symph: [ss(`1`)]
 Choir-AgnusDei: [ss(`1`)]
--=- drills
+-=- Drills
+ScalesRecord: arpegios and randomized slow one for speedup
 Cues*, warmup-key-tasks*
 # Flesch [`10m/week`]quota
 RecognitionTasks [`30m/week`]quota
@@ -429,8 +436,6 @@ MusicPhysio [`3m/1month`]quota
 ShiftingTasks [`30m/1month`]quota
 StartPlayingSmooth: [ss(`tenths-up, tenths-down`)]
 -=- focuses
-drills
-ScalesRecord: arpegios and randomized slow one for speedup
 focus1*, focus2*
 -=- ideas
 # move JazzProblem sections in main list with quotas
