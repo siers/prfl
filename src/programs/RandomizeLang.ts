@@ -699,13 +699,15 @@ function refreshComputedSubstitutions(l: RenderLine, source: NonNullable<RenderL
 
   // origin marker -> tag name -> the values the re-run source gave it. A
   // source re-runs once, against the fields as they stand at its first tag.
-  const regenerate = _.memoize((origin: string) => new Map(
-    (toGeneratedTags(rerunForRotation(byMarker.get(origin), { ...fields }, context, where)) || []).filter(g => !g.deleted).map(g => [g.tag, g]),
-  ))
+  const regenerated = new Map<string, GeneratedTag[]>()
+  const regenerate = (origin: string): GeneratedTag[] => {
+    if (!regenerated.has(origin)) regenerated.set(origin, toGeneratedTags(rerunForRotation(byMarker.get(origin), { ...fields }, context, where)) || [])
+    return regenerated.get(origin)!
+  }
 
   const rederive = (s: Substitution): Substitution => {
     if (s.origin !== undefined) {
-      const g = regenerate(s.origin).get(s.tag ?? '')
+      const g = regenerate(s.origin).find(g => g.tag === s.tag && !g.deleted)
       return g ? { ...s, contents: g.contents, tags: g.tags } : s
     }
     const out = rerunForRotation(byMarker.get(s.marker), { ...fields }, context, where)
@@ -720,13 +722,22 @@ function refreshComputedSubstitutions(l: RenderLine, source: NonNullable<RenderL
     return deps.length === 0 || deps.some(d => d === 'random' || changed.has(d))
   }
 
-  const newSubst = substitutions.map(s => {
-    const regenerated = s.origin !== undefined && depsOf(s).length > 0
-    if (!isComputed(s) && !regenerated) return s
+  const rederived = substitutions.map(s => {
+    const fromSource = s.origin !== undefined && depsOf(s).length > 0
+    if (!isComputed(s) && !fromSource) return s
     const next = stale(s) ? rederive(s) : s
     if (next.tag) fields[next.tag] = next.contents
     if (next.tag && next !== s) changed.add(next.tag)
     return next
+  })
+
+  // A source that re-ran also adds and deletes its tags, as on a re-eval; the
+  // tags it had keep the values they have now.
+  const newSubst = rederived.flatMap((s, i) => {
+    if (s.origin === undefined || !regenerated.has(s.origin)) return [s]
+    if (rederived.findIndex(o => o.origin === s.origin) !== i) return []
+    const group = rederived.filter(o => o.origin === s.origin)
+    return mergeGeneratedTags(s.origin, group, regenerated.get(s.origin)!).map(m => group.find(o => o.tag === m.tag) ?? m)
   })
 
   const resubst = newSubst.reduce<RenderLine>((l, s) =>
