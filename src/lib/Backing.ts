@@ -350,3 +350,32 @@ export function spanPass(style: Style, progression: Progression, span: Span, ran
   })
   return { notes, cues, beats: hi - lo }
 }
+
+// The chord after `at`, a bar of N.C. as chord -1; null after the last one.
+export function chordAfter(progression: Progression, at: ChordAt): ChordAt | null {
+  const bar = progression.bars[at.bar]
+  if (at.chord >= 0 && at.chord + 1 < bar.length) return { bar: at.bar, chord: at.chord + 1 }
+  const next = at.bar + 1
+  if (next >= progression.bars.length) return null
+  return { bar: next, chord: progression.bars[next].length > 0 ? 0 : -1 }
+}
+
+// Where the backing is in its passes: the first still to play, looping its range, or
+// let out of its loop.
+export type BackingPhase = 'first' | 'looping' | 'released'
+
+// What the backing's next pass plays, and the phase after it. The first pass plays the
+// range, from its `start` when given; a loop then repeats its span until `released`.
+// The pass after the release goes on from the chord after the span to the end of the
+// progression, and every pass after that plays the whole — so letting a loop out
+// keeps the music going forward, never back to the loop's top.
+export function planPass(progression: Progression, range: BackingRange, phase: BackingPhase, released: boolean):
+  { span: Span, start?: ChordAt, phase: BackingPhase } {
+  const whole = wholeSpan(progression)
+  const loop = range.kind === 'loop' ? range.span : whole
+  if (phase === 'first') return { span: loop, start: range.kind === 'whole' ? undefined : range.start, phase: 'looping' }
+  if (phase === 'released' || (released && range.kind !== 'loop')) return { span: whole, phase }
+  if (!released) return { span: loop, phase }
+  const next = chordAfter(progression, loop.to)
+  return { span: next ? { from: next, to: whole.to } : whole, phase: 'released' }
+}

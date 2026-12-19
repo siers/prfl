@@ -121,10 +121,16 @@ export function dragSpan(progression: Progression, anchor: ChordAt, pressed: num
 // Pressing a chord and letting go plays from it, through the whole progression — the
 // chord shaded green while pressed. Dragging loops the chords from it to the one under the
 // pointer (see dragSpan), shaded purple as it goes: `onPick` hears which.
-export function ChordChart({ progression, at, playing, onToggle, range = wholeRange, onPick = () => {}, onStop, onFocus, doubled = false, onDouble, hidden = false, onHide, fill = false }:
+//
+// Last in the button row, always there so the others stay put: with a loop picked
+// (`loop`), a 🔒 that lets it out (`onRelease`), the backing playing on past it;
+// otherwise — no loop, or one let out — a greyed 🔓 that does nothing. Picking a
+// loop locks again.
+export function ChordChart({ progression, at, playing, onToggle, range = wholeRange, onPick = () => {}, onStop, loop = null, onRelease, onFocus, doubled = false, onDouble, hidden = false, onHide, fill = false }:
   {
     progression: Progression, at: ChordAt | null, playing: boolean, onToggle: () => void,
     range?: BackingRange, onPick?: (range: BackingRange) => void, onStop?: () => void,
+    loop?: 'locked' | 'released' | null, onRelease?: () => void,
     onFocus?: () => void, doubled?: boolean, onDouble?: () => void, hidden?: boolean, onHide?: () => void, fill?: boolean
   }): JSX.Element {
   const rows: Chord[][][] = []
@@ -199,6 +205,9 @@ export function ChordChart({ progression, at, playing, onToggle, range = wholeRa
       {onFocus && <a className="pl-3 select-none cursor-pointer" onClick={onFocus} title="slim view">⛶</a>}
       {onDouble && <a className="pl-3 select-none cursor-pointer" onClick={onDouble} title="every chord twice as long">{doubled ? '2x' : '1x'}</a>}
       {onHide && <a className="pl-3 select-none cursor-pointer" onClick={onHide} title={hidden ? 'show every chord' : 'show only the chord sounding'}>{hidden ? '🙈' : '👁️'}</a>}
+      {onRelease && (loop === 'locked'
+        ? <a className="pl-3 select-none cursor-pointer" onClick={onRelease} title="let the loop out: play on past it">🔒</a>
+        : <span className="pl-3 select-none opacity-40 grayscale" title={loop === 'released' ? 'the loop is let out: pick again to loop' : 'no loop picked'}>🔓</span>)}
     </div>
     {fill ? <div className="w-full grow min-h-0 [container-type:size]">{grid}</div> : grid}
   </div>

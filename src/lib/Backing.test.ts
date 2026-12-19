@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { backingPass, Progression, parseFragment, parseProgression, spanPass, stretchProgression, styles, voicingChoices, wholeSpan } from './Backing'
+import { BackingPhase, BackingRange, backingPass, chordAfter, planPass, Progression, parseFragment, parseProgression, spanPass, stretchProgression, styles, voicingChoices, wholeSpan } from './Backing'
 import { seededRandom } from './Random'
 
 const style = styles['medium-swing']
@@ -79,5 +79,47 @@ describe('spanPass', () => {
     const pass = spanPass(style, progression, { from: { bar: 0, chord: 1 }, to: { bar: 1, chord: 0 } }, seededRandom(1))
     expect([cues(pass), pass.beats, window(pass), render(pass.notes.filter(e => e.part === 'bass'))].join(' | '))
       .toBe('0:0.1 2:1.0 | 6 | true | 0.00:31 1.00:31 2.00:36 3.00:43 4.00:40 5.00:41 5.71:43')
+  })
+})
+
+describe('planPass', () => {
+  const { progression } = parseProgression('| D-7 G7 | C^7 | n | F^7 |')
+  const at = (a?: { bar: number, chord: number }) => a ? `${a.bar}.${a.chord}` : '-'
+  // The spans of the next passes, the release coming before the pass at `releaseAt`.
+  const passes = (range: BackingRange, count: number, releaseAt: number) => {
+    let phase: BackingPhase = 'first'
+    return Array.from({ length: count }, (_, i) => {
+      const plan = planPass(progression, range, phase, i >= releaseAt)
+      phase = plan.phase
+      return `${at(plan.span.from)}-${at(plan.span.to)}${plan.start ? `@${at(plan.start)}` : ''}`
+    }).join(' ')
+  }
+  const loop: BackingRange = { kind: 'loop', span: { from: { bar: 0, chord: 1 }, to: { bar: 1, chord: 0 } } }
+
+  test('a loop repeats its span, its first pass from its start', () => {
+    expect(passes({ ...loop, start: { bar: 1, chord: 0 } }, 3, 99)).toBe('0.1-1.0@1.0 0.1-1.0 0.1-1.0')
+  })
+
+  test('released, it goes on from the chord after the loop to the end, then plays the whole', () => {
+    expect(passes(loop, 5, 2)).toBe('0.1-1.0 0.1-1.0 2.-1-3.0 0.0-3.0 0.0-3.0')
+  })
+
+  test('released before the first pass, the first pass still plays the loop', () => {
+    expect(passes(loop, 3, 0)).toBe('0.1-1.0 2.-1-3.0 0.0-3.0')
+  })
+
+  test('a loop ending on the last chord goes on with the whole', () => {
+    expect(passes({ kind: 'loop', span: { from: { bar: 3, chord: 0 }, to: { bar: 3, chord: 0 } } }, 3, 1)).toBe('3.0-3.0 0.0-3.0 0.0-3.0')
+  })
+
+  test('the whole and a start chord are not loops: a release changes nothing', () => {
+    expect(`${passes({ kind: 'whole' }, 2, 0)} | ${passes({ kind: 'from', start: { bar: 1, chord: 0 } }, 2, 0)}`)
+      .toBe('0.0-3.0 0.0-3.0 | 0.0-3.0@1.0 0.0-3.0')
+  })
+
+  test('chordAfter steps through bars and N.C., null after the last', () => {
+    const after = (a: { bar: number, chord: number }) => { const n = chordAfter(progression, a); return n ? at(n) : 'null' }
+    expect([after({ bar: 0, chord: 0 }), after({ bar: 0, chord: 1 }), after({ bar: 1, chord: 0 }), after({ bar: 2, chord: -1 }), after({ bar: 3, chord: 0 })].join(' '))
+      .toBe('0.1 1.0 2.-1 3.0 null')
   })
 })

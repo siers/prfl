@@ -521,6 +521,11 @@ function Randomize(controls: any): JSX.Element {
   const [backingOn, setBackingOn] = React.useState(false)
   // What of the chart it plays, as picked on the chart.
   const [backingRange, setBackingRange] = React.useState<BackingRange>(wholeRange)
+  // The chart's 🔒 lets a picked loop out: the backing plays on past it, through the
+  // whole, without restarting. There is no way back but picking again, so any new
+  // range locks again.
+  const [loopReleased, setLoopReleased] = React.useState(false)
+  React.useEffect(() => { setLoopReleased(false) }, [backingRange])
   // New chords on the same card, as when holding `keys`, play on from their top.
   React.useEffect(() => { setChordAt(null); setBackingRange(wholeRange) }, [writtenChords])
   React.useEffect(() => { setBackingOn(false) }, [items[currentIndex]?.key])
@@ -532,12 +537,14 @@ function Randomize(controls: any): JSX.Element {
   }
   // Starting the backing starts a stopped timer too, as nothing sounds without it.
   // ⏸️ keeps the chord it is on, and ▶️ goes on from that chord's start; before a
-  // pause ▶️ plays from the top, or from the picked chord or the loop's top.
+  // pause ▶️ plays from the top, or from the picked chord or the loop's top. A
+  // released loop pauses as the whole does.
   const toggleBacking = () => {
     unlockAudio()
     if (backingOn) {
       const at = chordAt
-      if (at) setBackingRange(range => range.kind === 'loop' ? { ...range, start: at } : { kind: 'from', start: at })
+      if (at) setBackingRange(range => range.kind === 'loop' && !loopReleased ? { ...range, start: at } : { kind: 'from', start: at })
+      else if (loopReleased) setBackingRange(wholeRange)
       setBackingOn(false)
       return
     }
@@ -548,7 +555,7 @@ function Randomize(controls: any): JSX.Element {
   const stopBacking = () => {
     setChordAt(null)
     setBackingOn(false)
-    setBackingRange(range => range.kind === 'loop' ? { kind: 'loop', span: range.span } : wholeRange)
+    setBackingRange(range => range.kind === 'loop' && !loopReleased ? { kind: 'loop', span: range.span } : wholeRange)
   }
   const pickBacking = (range: BackingRange) => {
     unlockAudio()
@@ -603,7 +610,8 @@ function Randomize(controls: any): JSX.Element {
   function chartPanel() {
     if (!metroChords) return null
     return <ChordChart progression={metroChords} at={chordAt} playing={backingOn} onToggle={toggleBacking} onStop={stopBacking}
-      range={backingRange} onPick={pickBacking}
+      range={loopReleased ? wholeRange : backingRange} onPick={pickBacking}
+      loop={backingRange.kind === 'loop' ? (loopReleased ? 'released' : 'locked') : null} onRelease={() => setLoopReleased(true)}
       onFocus={() => setSheetFocus(f => !f)} doubled={chordsDoubled} onDouble={toggleDoubled}
       hidden={chordsHidden} onHide={() => setChordsHidden(h => !h)} fill={sheetFocus} />
   }
@@ -734,7 +742,7 @@ function Randomize(controls: any): JSX.Element {
     <>
       {inExecution && sheetFocus ? slimUI() : fullUI()}
       {menuOpen && <CardMenu onReviews={() => { setTableOpen(true); setMenuOpen(false) }} onUndone={() => { itemUndone(); setMenuOpen(false) }} onCommitTime={() => { commitTime(); setMenuOpen(false) }} onSticky={() => { recalc({ item: { sticky: true } }); setMenuOpen(false) }} onClose={() => setMenuOpen(false)} />}
-      {audible && <Synth bpm={metroBpm} breakStart={breakStart} tones={metroTones} chords={backingChords} range={backingRange} onChord={setChordAt} accents={metroAccents} click={metroPower} onClick={driven && metroPower ? metroClick : undefined} />}
+      {audible && <Synth bpm={metroBpm} breakStart={breakStart} tones={metroTones} chords={backingChords} range={backingRange} loopReleased={loopReleased} onChord={setChordAt} accents={metroAccents} click={metroPower} onClick={driven && metroPower ? metroClick : undefined} />}
     </>
   )
 }

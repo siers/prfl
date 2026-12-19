@@ -34,6 +34,24 @@ test('the button row: play, stop, slim view, 1x / 2x, and the eye', () => {
   expect(`${row(false)} / ${row(true)}`).toBe('▶️ ⏹️ ⛶ 1x 👁️ / ▶️ ⏹️ ⛶ 2x 🙈')
 })
 
+test('the lock comes last, always there: a 🔒 that lets a picked loop out, else a greyed 🔓 that does nothing', () => {
+  const { progression } = parseProgression('| C^7 | F^7 |')
+  let released = 0
+  const chart = (loop: 'locked' | 'released' | null) =>
+    <ChordChart progression={progression} at={null} playing={true} onToggle={() => {}} onStop={() => {}} onHide={() => {}} loop={loop} onRelease={() => released++} />
+  const buttons = (loop: 'locked' | 'released' | null) =>
+    [...renderToStaticMarkup(chart(loop)).matchAll(/<(a|span) [^>]*title="[^"]*"[^>]*>([^<]*)<\/(a|span)>/g)].map(m => `${m[1]}:${m[2]}`).join(' ')
+  expect(`${buttons(null)} / ${buttons('locked')} / ${buttons('released')}`)
+    .toBe('a:⏸️ a:⏹️ a:👁️ span:🔓 / a:⏸️ a:⏹️ a:👁️ a:🔒 / a:⏸️ a:⏹️ a:👁️ span:🔓')
+
+  const locked = render(chart('locked'))
+  fireEvent.click(locked.getByTitle('let the loop out: play on past it'))
+  cleanup()
+  const greyed = render(chart('released'))
+  fireEvent.click(greyed.getByTitle('the loop is let out: pick again to loop'))
+  expect(released).toBe(1)
+})
+
 test('under 🙈 only the sounding chord shows; the others keep their place', () => {
   const { progression } = parseProgression('| D-7 G7 | C^7 |')
   const html = renderToStaticMarkup(<ChordChart progression={progression} at={{ bar: 0, chord: 1 }} playing={true} onToggle={() => {}} hidden={true} />)

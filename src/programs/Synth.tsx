@@ -2,7 +2,7 @@ import { JSX, useEffect, useRef } from "react"
 import * as Tone from "tone"
 import * as ToneLib from "../lib/ToneLib"
 import { DIVISIONS, SheetNote } from "../lib/SheetNotation"
-import { BackingEvent, BackingRange, ChordAt, chordEnd, chordStart, Progression, spanPass, styles, wholeRange, wholeSpan } from "../lib/Backing"
+import { BackingEvent, BackingPhase, BackingRange, ChordAt, planPass, Progression, spanPass, styles, wholeRange } from "../lib/Backing"
 
 const metroWav = 'metro.wav'
 
@@ -94,16 +94,20 @@ export function toneEvents(notes: SheetNote[]): [ToneEvent[], number] {
 // `chords` adds a backing track — bass, piano, drums — playing the progression in
 // `style` on the same clock, freshly generated on every pass (see Backing.ts).
 // `range` picks what it plays: the whole, the whole with the first pass starting at a
-// chord, or a stretch looped.
+// chord, or a stretch looped. `loopReleased` lets a loop out without restarting the
+// band: it plays on past the loop's end, through the whole (see planPass).
 // Every start counts a bar in first. `onChord` hears which chord is sounding — bar and index in the bar, the index -1 for
 // a bar of N.C. — as it starts, in step with the audio.
 export function Synth(
-  { bpm, breakStart = null, tones = [], accents = [], click = true, onClick, chords = null, range = wholeRange, style = 'medium-swing', onChord }:
+  { bpm, breakStart = null, tones = [], accents = [], click = true, onClick, chords = null, range = wholeRange, loopReleased = false, style = 'medium-swing', onChord }:
     {
       bpm: number; breakStart?: number | null; tones?: SheetNote[]; accents?: number[]; click?: boolean; onClick?: () => void;
-      chords?: Progression | null; range?: BackingRange; style?: string; onChord?: (at: ChordAt) => void
+      chords?: Progression | null; range?: BackingRange; loopReleased?: boolean; style?: string; onChord?: (at: ChordAt) => void
     }
 ): JSX.Element {
+  // Read when a pass is queued, so a release doesn't rebuild the band.
+  const releasedRef = useRef(loopReleased)
+  releasedRef.current = loopReleased
   const bandRef = useRef<Band | null>(null)
   const masterRef = useRef<Tone.Volume | null>(null)
   const onChordRef = useRef(onChord)
@@ -231,28 +235,25 @@ export function Synth(
     if (!master) return
     const instruments = bandRef.current ?? (bandRef.current = band(master))
 
-    const loop = range.kind === 'loop' ? range.span : wholeSpan(chords)
-    const start = range.kind === 'whole' ? undefined : range.start
     // Notes and chord cues share the Part, so a cue lands exactly where its chord does.
     const part = new Tone.Part<BackingEvent | ChordAt>((time, e) => {
       if ('part' in e) return instruments.play(e, time)
       const report = onChordRef.current
       if (report) Tone.getDraw().schedule(() => report(e), time)
     }, [])
-    // The first pass may start mid-span, so passes are laid end to end by their lengths.
+    // Passes differ in length — the first may start mid-span, the one after a release
+    // runs to the end — so they are laid end to end by their lengths.
     let offset = 0
-    let first = true
+    let phase: BackingPhase = 'first'
     const queuePass = () => {
-      const pass = spanPass(comp, chords, loop, Math.random, first ? start : undefined)
-      first = false
+      const plan = planPass(chords, range, phase, releasedRef.current)
+      phase = plan.phase
+      const pass = spanPass(comp, chords, plan.span, Math.random, plan.start)
       for (const c of pass.cues) part.add({ '4n': offset + c.time }, c.at)
       for (const e of pass.notes) part.add({ '4n': offset + e.time }, e)
       offset += pass.beats
     }
     queuePass()
-    queuePass()
-    // Queued once a full pass's length, and the first pass is never longer: always a pass ahead.
-    const passBeats = chordEnd(chords, loop.to) - chordStart(chords, loop.from)
 
     // Same reasoning as the tones Part: start on the next whole beat — and count a
     // bar in first. The count-in is the metronome's click through a resonant lowpass,
@@ -271,7 +272,17 @@ export function Synth(
         scheduled.push(transport.schedule(time => counter.start(time), `${nextBeat + i * transport.PPQ}i`))
       const bandStart = nextBeat + chords.beatsPerBar * transport.PPQ
       part.start(`${bandStart}i`)
-      scheduled.push(transport.scheduleRepeat(() => queuePass(), { '4n': passBeats }, `${bandStart}i`))
+      // Each pass is queued a beat before the one ahead of it ends, so a release
+      // reaches the next pass, the loop's own last pass playing out.
+      const queueBefore = (end: number) => {
+        const lead = Math.min(1, end / 2)
+        scheduled.push(transport.scheduleOnce(() => {
+          if (cancelled) return
+          queuePass()
+          queueBefore(offset)
+        }, `${bandStart + Math.round((end - lead) * transport.PPQ)}i`))
+      }
+      queueBefore(offset)
     }).catch(e => console.error(e))
 
     return () => {
