@@ -649,15 +649,15 @@ export function rotateInterpolableLine(l_: RenderLine, tag: string | null = null
 
   if (l?.source?.substitutions && l?.source?.substitutions.length > 0) {
     const rotated = (l.source.substitutions || []).map(s =>
-      // A tag click rotates exactly that field, even a `nonrotated` one — the tag
-      // only holds it still against the whole-line ⏩.
-      !isComputed(s) && (tag ? tag == s.tag : !isNonrotated(s))
+      // A tag click rotates exactly that field, even a `nonrotated` or `computed`
+      // one — those flags only hold it still against the whole-line ⏩.
+      (tag ? tag == s.tag : !isComputed(s) && !isNonrotated(s))
         ? { ...s, contents: rotateInterpolateSubst(s.contents) }
         : s
     )
 
     // rotation shifts the clone's lists in place, so the input still holds the old values
-    return refreshComputedSubstitutions(l, l.source, l_.source!.substitutions!, rotated, mem)
+    return refreshComputedSubstitutions(l, l.source, l_.source!.substitutions!, rotated, mem, tag)
   } else return l
 }
 
@@ -691,7 +691,9 @@ function rerunCommand(interpol: Interpolate | undefined, fields: Record<string, 
 // A tag from a multi-tag source that is not `computed` but has `deps-` flags is
 // regenerated the same way — it takes the source's new values and flags when a
 // field it names changed — and otherwise keeps the values its rotation gave it.
-function refreshComputedSubstitutions(l: RenderLine, source: NonNullable<RenderLine['source']>, previous: Substitution[], substitutions: Substitution[], mem: Memory): RenderLine {
+// A clicked `computed` field (`clicked`) keeps the values its click rotated it
+// to, and counts as changed for the fields depending on it.
+function refreshComputedSubstitutions(l: RenderLine, source: NonNullable<RenderLine['source']>, previous: Substitution[], substitutions: Substitution[], mem: Memory, clicked: string | null = null): RenderLine {
   const context = initContext(mem)
   const byMarker = new Map((source.interpols || []).map(i => [i.marker, i]))
   const fields = fieldsContext(substitutions.filter(o => !isComputed(o)))
@@ -715,7 +717,7 @@ function refreshComputedSubstitutions(l: RenderLine, source: NonNullable<RenderL
   }
 
   const changed = new Set(substitutions
-    .filter((s, i) => s.tag && !isComputed(s) && !_.isEqual(s.contents, previous[i]?.contents))
+    .filter((s, i) => s.tag && (!isComputed(s) || s.tag === clicked) && !_.isEqual(s.contents, previous[i]?.contents))
     .map(s => s.tag))
   const stale = (s: Substitution) => {
     const deps = depsOf(s)
@@ -725,7 +727,7 @@ function refreshComputedSubstitutions(l: RenderLine, source: NonNullable<RenderL
   const rederived = substitutions.map(s => {
     const fromSource = s.origin !== undefined && depsOf(s).length > 0
     if (!isComputed(s) && !fromSource) return s
-    const next = stale(s) ? rederive(s) : s
+    const next = stale(s) && s.tag !== clicked ? rederive(s) : s
     if (next.tag) fields[next.tag] = next.contents
     if (next.tag && next !== s) changed.add(next.tag)
     return next

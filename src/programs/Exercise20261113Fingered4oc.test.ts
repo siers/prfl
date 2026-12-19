@@ -80,6 +80,16 @@ describe('Fingered4oc', () => {
     }
   })
 
+  test('shows four fingerings, and clicking the shifts steps to the next', () => {
+    const line = card(['Ab'], 'dia,')
+    expect(line.source?.substitutions?.find(s => s.tag === 'shifts')?.tags).toContain('show-4')
+    const clicked = rotateInterpolableLine(line, 'shifts')
+    const shifts = fields(line).shifts
+    expect(fields(clicked).shifts).toStrictEqual([...shifts.slice(1), shifts[0]])
+    expect(fields(clicked).mode).toStrictEqual(fields(line).mode)
+    consistent(clicked)
+  })
+
   test('a re-roll stays consistent', () => {
     for (let trial = 0; trial < 10; trial++) consistent(evalRenderLine(card(['Ab'], 'dia hm mm')))
   })

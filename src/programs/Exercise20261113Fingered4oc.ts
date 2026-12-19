@@ -32,9 +32,11 @@ const gensOf = (card: Card) => ({
 // The mode prints as its name and first/last fingers (`mix:14`): the scale has
 // its own tag, and the shift count only feeds the shifts. No `additional`: only `pos` has one.
 // The fingers are the lowest mode's own, so no `start` and `end` to pick them.
+// Four fingerings show; clicking the shifts steps through the rest.
 const specs = scales3ocSpecs.flatMap(spec =>
   spec.startsWith('mode:') ? ['scale:show-1:inline', 'mode:computed:hide:deps-key:deps-scale', 'modeShown:computed:inline'] :
-    ['additional:', 'start:', 'end:'].some(name => spec.startsWith(name)) ? [] : [spec])
+    ['additional:', 'start:', 'end:'].some(name => spec.startsWith(name)) ? [] :
+      spec.startsWith('shifts:') ? [spec.replace(':show-1:', ':show-4:')] : [spec])
 
 export function tags(fields: Fields, rotating: boolean, card: Card): SourceTag[] {
   return tagsWith(gensOf(card), fields, rotating, card, specs)

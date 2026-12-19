@@ -527,7 +527,7 @@ back-compat alias for the same map.)
 | Flag | Effect |
 |---|---|
 | `freeze` | resolves first and is **not re-executed** on re-roll — the prior value is reused; holding the field does not re-roll it either |
-| `computed` | resolves last, sees every other field; on ⏩ it is **re-derived**, not rotated |
+| `computed` | resolves last, sees every other field; on ⏩ it is **re-derived**, not rotated; clicking its own tag rotates it, and it keeps those values until a field it depends on changes |
 | `nonrotated` | held still by ⏩ but re-rolled by 🔄; clicking its own tag still rotates it |
 | `deps-<tag>` | on a `computed` field: ⏩, tag clicks and edits re-derive it only when field `<tag>` changed or was itself re-derived; `deps-random` re-derives it every time, and with it every field that depends on it. With no `deps-` flags it re-derives every time. On a tag from a multi-tag source that is *not* `computed`, it makes the tag regenerate from the source — values and flags — when `<tag>` changed — `ExRootMotions` rebuilds its clickable `eq` when you click size — and otherwise rotate as usual |
 | `hide` | renders nothing, but still exists — feeds sheet/tones/image and stays re-rollable |
