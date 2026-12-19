@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { BackingPhase, BackingRange, backingPass, chordAfter, planPass, Progression, parseFragment, parseProgression, spanPass, stretchProgression, styles, voicingChoices, wholeSpan } from './Backing'
+import { BackingPhase, BackingRange, backingPass, chordAfter, planPass, Progression, parseFragment, parseProgression, spanPass, spellChord, stretchProgression, styles, voicingChoices, wholeSpan } from './Backing'
 import { seededRandom } from './Random'
 
 const style = styles['medium-swing']
@@ -22,6 +22,28 @@ describe('parseProgression', () => {
   test('reports unknown chords', () => {
     expect(parseProgression('| H7 |').errors).toEqual(['unknown chord "H7"'])
   })
+
+  test('other spellings are kept as the tables spell them', () => {
+    const { progression, errors } = parseProgression('| Cmaj7 Fm7 | BbΔ | Bø7 E7b9 | Am(maj7)/G |')
+    expect(errors).toEqual([])
+    expect(progression.bars.flat().map(c => `${c.name}:${c.root}:${c.quality}${c.bass === undefined ? '' : `:${c.bass}`}`).join(' '))
+      .toBe('C^7:0:^7 F-7:5:-7 Bb^7:10:^7 Bh7:11:h7 E7b9:4:7b9 A-^7/G:9:-^7:7')
+  })
+})
+
+test('spellChord: the major 7th, minor, half-diminished, diminished and augmented spellings', () => {
+  const written = [
+    'Cmaj7', 'CMaj7', 'Cma7', 'CM7', 'CΔ7', 'CΔ', 'C^', 'Cmaj9', 'CM13', 'Cmaj7#11', 'Cmaj', 'CM',
+    'Cm', 'Cm7', 'Cmi7', 'Cmin7', 'C−7', 'Cm7b5', 'CmM7', 'Cm(maj7)', 'Cm^7', 'C-maj7', 'Cm6',
+    'Cø', 'Cø7', 'C°', 'C°7', 'Cdim', 'Cdim7', 'Caug', 'Caug7',
+    'C', 'C7', 'C^7', 'C-7', 'Ch7', 'Co7', 'C+', 'C7sus', 'F#maj7/A#', 'Ebm7/Db', 'H7',
+  ]
+  expect(written.map(w => `${w}=${spellChord(w)}`).join(' ')).toBe([
+    'Cmaj7=C^7 CMaj7=C^7 Cma7=C^7 CM7=C^7 CΔ7=C^7 CΔ=C^7 C^=C^7 Cmaj9=C^9 CM13=C^13 Cmaj7#11=C^7#11 Cmaj=C CM=C',
+    'Cm=C- Cm7=C-7 Cmi7=C-7 Cmin7=C-7 C−7=C-7 Cm7b5=C-7b5 CmM7=C-^7 Cm(maj7)=C-^7 Cm^7=C-^7 C-maj7=C-^7 Cm6=C-6',
+    'Cø=Ch Cø7=Ch7 C°=Co C°7=Co7 Cdim=Co Cdim7=Co7 Caug=C+ Caug7=C+7',
+    'C=C C7=C7 C^7=C^7 C-7=C-7 Ch7=Ch7 Co7=Co7 C+=C+ C7sus=C7sus F#maj7/A#=F#^7/A# Ebm7/Db=Eb-7/Db H7=H7',
+  ].join(' '))
 })
 
 describe('stretchProgression', () => {

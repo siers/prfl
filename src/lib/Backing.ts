@@ -50,6 +50,24 @@ export interface Progression {
 const ppq = 480
 const pitchClasses: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }
 
+// A chord in the spelling the tables use, from the common others: maj7, ma7, M7 and Δ7
+// as ^7 (Δ alone too, a bare maj or M being the triad); m, mi, min and − as -, with
+// m(maj7), mM7 or m^7 as -^7; ø as h, ° and dim as o, aug as +. The root and a slash
+// bass stay as written.
+export function spellChord(text: string): string {
+  const m = /^([A-G][b#]?)([^/]*)(\/.*)?$/.exec(text)
+  if (!m) return text
+  const major = (q: string) => q
+    .replace(/^\(?(maj|Maj|MAJ|ma|Ma|M|Δ|\^)(\d+)\)?/, '^$2')
+    .replace(/^(Δ|\^)$/, '^7')
+    .replace(/^(maj|Maj|MAJ|ma|Ma|M)$/, '')
+  let q = m[2]
+  const minor = /^(min|mi|m|−|-)(?!a)/.exec(q)
+  q = minor ? '-' + major(q.slice(minor[1].length)) : major(q)
+  q = q.replace(/^ø/, 'h').replace(/^(°|dim)/, 'o').replace(/^aug/, '+')
+  return m[1] + q + (m[3] ?? '')
+}
+
 export function parseChord(text: string): Omit<Chord, 'name' | 'at' | 'beats'> | null {
   const m = /^([A-G])([b#]?)([^/]*)(?:\/([A-G])([b#]?))?$/.exec(text)
   if (!m) return null
@@ -68,7 +86,8 @@ function shares(count: number, beatsPerBar: number): number[] {
   return Array.from({ length: count }, (_, i) => i === 0 ? beatsPerBar - each * (count - 1) : each)
 }
 
-// `| D-7 G7 | C^7 | % |` — bars between barlines, chords split by spaces, `%` or `x`
+// `| D-7 G7 | C^7 | % |` — bars between barlines, chords split by spaces (each spelled
+// as the tables spell it, see spellChord), `%` or `x`
 // repeats the previous bar, `n` or `N.C.` is a bar of silence. 4/4 only for now.
 export function parseProgression(text: string): { progression: Progression, errors: string[] } {
   const beatsPerBar = 4
@@ -85,9 +104,10 @@ export function parseProgression(text: string): { progression: Progression, erro
     const durations = shares(Math.min(names.length, beatsPerBar), beatsPerBar)
     const bar: Chord[] = []
     let at = 0
-    names.slice(0, beatsPerBar).forEach((name, i) => {
+    names.slice(0, beatsPerBar).forEach((written, i) => {
+      const name = spellChord(written)
       const chord = parseChord(name)
-      if (!chord) errors.push(`unknown chord "${name}"`)
+      if (!chord) errors.push(`unknown chord "${written}"`)
       else bar.push({ name, ...chord, at, beats: durations[i] })
       at += durations[i]
     })
