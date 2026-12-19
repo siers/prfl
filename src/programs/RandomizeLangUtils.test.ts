@@ -29,6 +29,7 @@ import {
   powerBuckets,
   powerInner,
   powerInnerBuckets,
+  powerBoolsInnerBallsFair,
   interleavingEvery,
   after,
   metroHalves,
@@ -273,6 +274,15 @@ test('powerInner', () => {
     [1, 3],
     [2, 3],
   ])
+})
+
+test('powerBoolsInnerBallsFair', () => {
+  const balls = powerBoolsInnerBallsFair(3)
+  expect([...balls].sort()).toStrictEqual(['○○●', '○●○', '○●●', '●○○', '●○●', '●●○'])
+  // one on, two on, interleaved
+  expect(balls.map(b => b.split('●').length - 1)).toStrictEqual([1, 2, 1, 2, 1, 2])
+  expect(powerBoolsInnerBallsFair(s('ab'))).toHaveLength(2)
+  expect(powerBoolsInnerBallsFair(1)).toStrictEqual([])
 })
 
 test('zip', () => {

@@ -618,6 +618,16 @@ export function powerInner<A>(a: A[]): A[][] {
   return power(a).slice(1, -1)
 }
 
+// Every on/off pattern over the `names` (a count is that many slots) but all off
+// and all on, as balls: ● on, ○ off. Each bucket (the patterns with as many on)
+// is shuffled and the buckets interleaved, so each count of on comes round evenly.
+// 3 -> e.g. ●○○ ●●○ ○○● ●○● ○●○ ○●●
+export function powerBoolsInnerBallsFair(names: string[] | number): string[] {
+  const slots = typeof names === 'number' ? range(1, names) : names
+  const balls = (on: string[]) => slots.map(n => on.includes(n) ? '●' : '○').join('')
+  return zipInterleave(...powerInnerBuckets(slots).map(bucket => shuffle(bucket.map(balls))))
+}
+
 export function frets(upTo?: number): string[] {
   return fretsLib(upTo).flat()
 }
