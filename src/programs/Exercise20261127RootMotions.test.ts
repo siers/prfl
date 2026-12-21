@@ -52,10 +52,10 @@ describe('RootMotions', () => {
 
   test('eqOptions: the class ids in eqOrder, from a random one', () => {
     for (let i = 0; i < 20; i++) {
-      expect(rotations('eq1 eq2 eq3')).toContain(eqOptions('rm3m', 'eqFw').join(' '))
-      expect(rotations('eq1 eq3 eq2')).toContain(eqOptions('rm3m', 'eqBw').join(' '))
-      expect(rotations('eq1 eq6 eq5 eq4 eq3 eq2')).toContain(eqOptions('rm4#', 'eqBw').join(' '))
-      expect([...eqOptions('rm3M', 'eqRand')].sort().join(' ')).toBe('eq1 eq2 eq3 eq4')
+      expect(rotations('eq1 eq2 eq3 eqAll')).toContain(eqOptions('rm3m', 'eqFw').join(' '))
+      expect(rotations('eq1 eq3 eq2 eqAll')).toContain(eqOptions('rm3m', 'eqBw').join(' '))
+      expect(rotations('eq1 eq6 eq5 eq4 eq3 eq2 eqAll')).toContain(eqOptions('rm4#', 'eqBw').join(' '))
+      expect([...eqOptions('rm3M', 'eqRand')].sort().join(' ')).toBe('eq1 eq2 eq3 eq4 eqAll')
       expect(eqOptions('rm4', 'eqFw').join(' ')).toBe('eq1')
     }
   })
@@ -176,10 +176,30 @@ describe('RootMotions', () => {
   })
 
   test('eqOptions keeps the current class first when the size has it', () => {
-    expect(eqOptions('rm3m', 'eqFw', 'eq3').join(' ')).toBe('eq3 eq1 eq2')
-    expect(eqOptions('rm3m', 'eqBw', 'eq3').join(' ')).toBe('eq3 eq2 eq1')
+    expect(eqOptions('rm3m', 'eqFw', 'eq3').join(' ')).toBe('eq3 eqAll eq1 eq2')
+    expect(eqOptions('rm3m', 'eqBw', 'eq3').join(' ')).toBe('eq3 eq2 eqAll eq1')
+    expect(eqOptions('rm3m', 'eqFw', 'eqAll').join(' ')).toBe('eqAll eq1 eq2 eq3')
     expect(eqOptions('rm4', 'eqFw', 'eq3').join(' ')).toBe('eq1')
-    expect(rotations('eq1 eq2 eq3')).toContain(eqOptions('rm3m', 'eqFw', 'eq5').join(' '))
+    expect(eqOptions('rm4', 'eqFw', 'eqAll').join(' ')).toBe('eq1')
+    expect(rotations('eq1 eq2 eq3 eqAll')).toContain(eqOptions('rm3m', 'eqFw', 'eq5').join(' '))
+  })
+
+  test('keysOf: eqAll is the chains of the classes after it, one after another, from the class of the current key', () => {
+    const keys = (eq: string, dir: string, current?: string) =>
+      keysOf({ mode: ['maj'], size: ['rm3m'], dir: [dir], eq: eq.split(' '), rng: [seeds[0]], ...(current ? { keys: [current] } : {}) }).join(' ')
+    expect(keys('eqAll eq2 eq3 eq1', 'dirUp', 'E')).toBe(
+      [keys('eq2', 'dirUp', 'E'), keys('eq3', 'dirUp'), keys('eq1', 'dirUp')].join(' '))
+    expect(keys('eqAll eq2 eq3 eq1', 'dirUp', 'E').split(' ').slice(0, 4).join(' ')).toBe('E G Bb Db')
+    // the current key's class goes first, the rest following round
+    expect(keys('eqAll eq1 eq2 eq3', 'dirDown', 'D')).toBe(
+      [keys('eq3', 'dirDown', 'D'), keys('eq1', 'dirDown'), keys('eq2', 'dirDown')].join(' '))
+    // without a current key, the classes in order, each from the key the rng picks
+    expect(keys('eqAll eq1 eq2 eq3', 'dirUp')).toBe([keys('eq1', 'dirUp'), keys('eq2', 'dirUp'), keys('eq3', 'dirUp')].join(' '))
+    // dirChaos shuffles within each class
+    const chaos = keys('eqAll eq1 eq2 eq3', 'dirChaos', 'C').split(' ')
+    expect(chaos[0]).toBe('C')
+    expect([chaos.slice(0, 4), chaos.slice(4, 8), chaos.slice(8)].map(c => c.sort().join(' '))).toStrictEqual(
+      ['A C Eb F#', 'Bb Db E G', 'Ab B D F'])
   })
 
   test('clicking size, eqOrder or the rng rebuilds eq from the class the rng and size pick', () => {
@@ -190,7 +210,7 @@ describe('RootMotions', () => {
         line = rotateInterpolableLine(line, tag)
         const f = fields(line)
         const count = { rm2m: 1, rm2M: 2, rm3m: 3, rm3M: 4, rm4: 1, 'rm4#': 6 }[f.size[0]]!
-        expect([...f.eq].sort()).toStrictEqual(Array.from({ length: count }, (_, j) => `eq${j + 1}`).sort())
+        expect([...f.eq].sort()).toStrictEqual([...Array.from({ length: count }, (_, j) => `eq${j + 1}`), ...(count > 1 ? ['eqAll'] : [])].sort())
         if (tag === 'rng') expect(f.rng).toStrictEqual([...before.rng.slice(1), before.rng[0]])
         if (tag !== 'eq') expect(f.eq[0]).toBe(seededEq(f.rng[0], f.size[0]))
         expectRebuilt(tag, f, before)

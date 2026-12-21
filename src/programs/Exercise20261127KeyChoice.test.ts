@@ -19,7 +19,12 @@ const shape = (f: Record<string, string[]>) => {
   const sorted = [...f.keys].sort().join(' ')
   const rmEmpty = rmTags.every(t => f[t].length === 0)
   if (rmEmpty) return sorted === minors ? 'minors' : sorted === majors ? 'majors' : sorted === [...majors.split(' '), ...minors.split(' ')].sort().join(' ') ? 'both' : sorted
-  return f.keys.every((k, i) => k === keysOf({ ...f, keys: [f.keys[0]] })[i]) ? 'rm' : `bad rm ${f.keys.join(' ')}`
+  // a rebuild from one of its keys, rotated by ⏩: under eqAll that key heads its class, not the list
+  const rebuilt = f.keys.some((_k, i) => {
+    const from = [...f.keys.slice(i), ...f.keys.slice(0, i)]
+    return from.every((k, j) => k === keysOf({ ...f, keys: [from[0]] })[j])
+  })
+  return rebuilt ? 'rm' : `bad rm ${f.keys.join(' ')}`
 }
 
 describe('keyChoice', () => {

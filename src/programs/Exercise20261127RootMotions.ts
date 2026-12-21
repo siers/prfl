@@ -18,7 +18,9 @@ import { arrayRotate, pickRotation, range, s, shuffle, shuffleX } from './Random
 // named by opaque ids eq1 … eqN, fixed per class: eq1 is the one holding C.
 // `eq` offers the ids as options, in `eqOrder` — eqRand shuffled (the default),
 // eqFw a semitone up, eqBw a semitone down — from the class the rng and the
-// size pick: clicking it moves to the next class. Clicking size, eqOrder or the
+// size pick, then eqAll, when the size has more than one class: clicking it
+// moves to the next class. eqAll is every class's chain, one after another, in
+// the order the options go on from it. Clicking size, eqOrder or the
 // rng rebuilds the options. The keys are the class's chain: ⏩ or a click on
 // them moves it on by one key, round the class. Clicking the rng rebuilds them
 // from the key it picks; clicking mode, size, dir or eq, from the same key when
@@ -61,12 +63,15 @@ export function seeded(seed: string, salt: string, n: number): number {
 // the class id the seed picks for the size
 export const seededEq = (seed: string, size: string): string => `eq${seeded(seed, size, classCount(size)) + 1}`
 
-// the class ids in `eqOrder`, from `current` if the size has it, else from a
-// random one: rm3m eqFw = eq1 eq2 eq3, eq2 eq3 eq1 or eq3 eq1 eq2
+const eqIds = (size: string): string[] => range(1, classCount(size)).map(i => `eq${i}`)
+
+// the class ids in `eqOrder`, then eqAll if there is more than one, from
+// `current` if the size has it, else from a random one:
+// rm3m eqFw = eq1 eq2 eq3 eqAll, eq2 eq3 eqAll eq1, …
 export function eqOptions(size: string, eqOrder: string, current?: string): string[] {
-  const count = classCount(size)
-  const ids = range(1, count).map(i => `eq${i}`)
-  const ordered = eqOrder === 'eqRand' ? shuffle(ids) : eqOrder === 'eqBw' ? [ids[0], ...ids.slice(1).reverse()] : ids
+  const ids = eqIds(size)
+  const all = ids.length > 1 ? ['eqAll'] : []
+  const ordered = [...(eqOrder === 'eqRand' ? shuffle(ids) : eqOrder === 'eqBw' ? [ids[0], ...ids.slice(1).reverse()] : ids), ...all]
   const at = current === undefined ? -1 : ordered.indexOf(current)
   return at === -1 ? pickRotation(ordered) : arrayRotate(ordered, at)
 }
@@ -76,7 +81,19 @@ export function eqOptions(size: string, eqOrder: string, current?: string): stri
 // when it has one, else from the key the rng picks for the size, class and direction:
 // rm3m dirUp eq2 = Db E G Bb, E G Bb Db or …; with keys E… = E G Bb Db.
 // dirChaos shuffles the chain, the current key first when it has it.
-export function keysOf({ mode, size, dir, rng, eq, keys: current }: Fields): string[] {
+// eqAll is the chains of the classes after it in `eq`, one after another, each
+// as its class alone would be, from the class holding the current key:
+// rm3m dirUp eqAll eq2 eq3 eq1 with keys E… = E G Bb Db D F Ab B C Eb F# A.
+export function keysOf(f: Fields): string[] {
+  if (f.eq[0] !== 'eqAll') return classKeysOf(f)
+  const ids = f.eq.length > 1 ? f.eq.slice(1) : eqIds(f.size[0])
+  const chains = ids.map(eq => classKeysOf({ ...f, eq: [eq] }))
+  const on = f.keys?.[0] && parseModalKey(f.keys[0])
+  const at = on ? chains.findIndex(c => pitchClass(parseModalKey(c[0])!.root) === pitchClass(on.root)) : -1
+  return arrayRotate(chains, Math.max(0, at)).flat()
+}
+
+function classKeysOf({ mode, size, dir, rng, eq, keys: current }: Fields): string[] {
   const count = classCount(size[0])
   const id = (Number(eq[0].slice('eq'.length)) - 1) % count
   const c = parseModalKey(mode[0] === 'min' ? 'Cm' : 'C')!
