@@ -185,7 +185,7 @@ Song-CaroLaccio
 Song-ArcangeloDelLeuto
 LaughingInTheRain
 # MozartSonataFacile: until repetition
-ZiemassvetkuDziesmas2
+ZiemassvetkuDziesmas
 # Warmups
 -=- RhythmicalChains
 OffsetsInto8SubDiv: [ss(`1 2 3 4 5 6 7`)]:show-1 aim metro = 60
@@ -428,6 +428,8 @@ HowHighTheMoon < HHTM@jazz-piece, HHTM-ChartSophie, HHTM-ChartOrig, HHTM-ChartBe
 ::HHTM-ChartOrig: Gypsy Swing, G, 125 #br [`| G^7 | % | G-7 | C7 | F^7 | % | F-7 | Bb7 | Eb | D7 | G- | % | G^7 | A-7 D7 | B-7 Bb7alt | A-7 D7 | G^7 | % | G-7 | C7 | F^7 | % | F-7 | Bb7 | Eb^7 | D7 | G^7 | A-7 D7b9 | B-7 Bb7alt | A-7 D7 | G^7 | D7 |`]chords:hide [125]metro:show-1:inline
 ::HHTM-ChartBenedict: Gypsy Swing, G, 125 #br [`| G^7 | % | G-7 | C7 | F^7 | % | F-7 | Bb7 | Eb | A-7b5 D7 | G- | A-7 D7 | G^7 | C-7 F7| B-7 E7 | A-7 D7 | G^7 | % | G-7 | C7 | F^7 | % | F-7 | Bb7 | Eb^7 | D7 | G^7 | A-7 D7b9 | G^7 E7| A-7 D7 | G^7 | D7 |`]chords:hide [125]metro:show-1:inline
 -=- Productions
+ChristianScottCompletely: transcribe
+FarleySequencesBow
 LaughterInTheRain: video
 Compose-Bb7: music from chord
 YouAndTheNight < YATN@jazz-piece, YATN-Chart
