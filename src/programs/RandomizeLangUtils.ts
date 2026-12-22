@@ -1,6 +1,6 @@
-import { BlockOrder, RenderLine, errorLine } from './RandomizeLangTypes'
+import { BlockOrder, Line, RenderLine, errorLine, renderLine1 } from './RandomizeLangTypes'
 import { CardData, cardMemory, syncedCards } from './RandomizeTypes'
-import { stickyLines } from './CardLattice'
+import { stickyKeys } from './CardLattice'
 import { fsrsDue } from './RandomizeFsrs'
 import { lineQuotaMet } from './RandomizeQuota'
 import type { ImageEntry } from '../lib/PrflAssets'
@@ -1048,6 +1048,19 @@ export function randomizeLangUtils(context: Map<string, any>, memory: Map<string
     })
   }
 
+  // The cards stickied in this session, each evaluated from where the text
+  // writes it. A key the text doesn't write (a spawned card's, a card since
+  // deleted) comes as a bare key: the session's stored card, if it has one.
+  function stickies(): RenderLine[] {
+    const cardLine = context.get('cardLine') as ((key: string) => Line | undefined) | undefined
+    const evalItem = context.get('evalItem') as (item: Line) => RenderLine[]
+    return stickyKeys(syncedCards(memory), context.get('session') ?? '').flatMap(key => {
+      const written = cardLine?.(key)
+      const evaluated = written ? evalItem(written).filter(l => l.key === key) : []
+      return evaluated.length ? evaluated : [{ ...renderLine1(key), key }]
+    })
+  }
+
   return {
     context,
     block,
@@ -1058,7 +1071,7 @@ export function randomizeLangUtils(context: Map<string, any>, memory: Map<string
     zipScheduleBlocks,
     pickTasksStateless,
     remember,
-    stickies: (): RenderLine[] => stickyLines(syncedCards(memory), context.get('session') ?? ''),
+    stickies,
     glob: (pattern: string) => glob(pattern, context.get('images') || []),
     // Scales the WPM the typing field shows: a number, or a function read each
     // time it is shown. Does nothing where no UI supplies the setter (the CLI).

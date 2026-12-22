@@ -1,4 +1,4 @@
-import { Evals, isMainHeader, Header, Line, BlockHeaders, Item, Block, Parsed, Context, Memory, markerAt, Marker, header, interpolate, explode, line, block, RenderLine, renderLineSep, EvaluationResult, EvaluationContext, LineKeyPattern, interpolableLine, RenderLineSchema, renderLine1, errorLine, Interpolate, InterpolateSubstT, Substitution, Explode, toInterpolateSubst, rotateInterpolateSubst, substitution, ContentOrTag, toGeneratedTags, GeneratedTag, subMarkerAt, InterpolableLine, isFrozen, isComputed, depsOf, isNonrotated, isStable, showCount, isLineBreak, BlockOrder, orderField, orderShuffles } from './RandomizeLangTypes'
+import { Evals, isMainHeader, Header, Line, BlockHeaders, Item, Block, Parsed, Context, Memory, markerAt, Marker, header, interpolate, explode, line, block, RenderLine, renderLineSep, EvaluationResult, EvaluationContext, LineKeyPattern, isPointer, interpolableLine, RenderLineSchema, renderLine1, errorLine, Interpolate, InterpolateSubstT, Substitution, Explode, toInterpolateSubst, rotateInterpolateSubst, substitution, ContentOrTag, toGeneratedTags, GeneratedTag, subMarkerAt, InterpolableLine, isFrozen, isComputed, depsOf, isNonrotated, isStable, showCount, isLineBreak, BlockOrder, orderField, orderShuffles } from './RandomizeLangTypes'
 import { shuffleMinDistance, shuffleMinDistanceIndexed } from '../lib/Random.js'
 import { times, intersperse } from '../lib/Array'
 import { mapCopy } from '../lib/Map'
@@ -563,6 +563,7 @@ function evalContentsContext(text: string, oldMemory: Memory, additionalContext:
 
   const evaluationInit: EvaluationContext = [[], initContext(memory, additionalContext), []]
   evaluationInit[1].set('recall', recall)
+  evaluationInit[1].set('cardLine', cardLineIndex([...blocks.flatMap(b => b.items), ...definitions]))
   const evaluated = blocks.reduce(([mainBlocks, context, evaluatedHeaders], b, index) => {
     if (isMainHeader(b.header)) {
       mainBlocks.push(evalBlock(b, context, b.header.shuffle))
@@ -581,6 +582,20 @@ function evalContentsContext(text: string, oldMemory: Memory, additionalContext:
     return [mainBlocks, context, evaluatedHeaders] satisfies EvaluationContext
   }, evaluationInit)
   return [...evaluated, definitions, blockStickies]
+}
+
+// The written line of each card the text holds, by its key, read before any
+// evaluation so that `stickies()` can evaluate a card wherever it is written.
+// The first line per key wins; a line that only points at a card (`Key:`) is
+// none. A key only evaluation makes (an explode in it, an `Nr` hash) isn't here.
+function cardLineIndex(items: Item[]): (key: string) => Line | undefined {
+  const index = new Map<string, Line>()
+  for (const item of items) {
+    if (item.kind != 'line') continue
+    const key = item.key ?? item.contents.match(LineKeyPattern)?.[1]
+    if (key && !isPointer(item.contents, key) && !index.has(key)) index.set(key, item)
+  }
+  return key => index.get(key)
 }
 
 function isStickyLine(item: Item): item is Line {

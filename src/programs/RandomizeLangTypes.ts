@@ -116,6 +116,14 @@ export type _assertOut = Assert<Equals<RenderLine, RenderLineDerived>>
 // pattern for rendered lines that denotes their flashcard identificator
 export const LineKeyPattern = /^ *([a-zA-Z0-9\-#@\[\]]+)(: .*|:|)$/
 
+// Whether a written line (its `[]` as markers) only points at the card `key`:
+// `Key`, `Key:`, or a key list's tagged `Key [tags]`. Tags only ride on a key
+// without the `:`, so `Key: [x]` is a card of its own.
+export function isPointer(contents: string, key: string | null | undefined): boolean {
+  const written = contents.trim()
+  return written === `${key}:` || written.replaceAll(/!![0-9-]+!!/g, '').trim() === key
+}
+
 // The text after the marker is an item line, parsed and evaluated like one; its
 // key names the block. A bare marker leaves it null.
 export type Header = {

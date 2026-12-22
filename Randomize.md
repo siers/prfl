@@ -386,9 +386,13 @@ or entered decks, inserts — it starts out done. Surfacing a banned item lifts 
 
 **Sticky** (the long-press menu) keeps a card for later: `{stickies()}` in the
 text puts every stickied card there, earliest stickied first, from the next
-evaluation on. The card's memory keeps the line as it was when stickied
-(`stickyLine`), so a spawned card comes back too, under its own key, though no
-evaluation makes it. A stickied card gets an eraser button next to its others,
+evaluation on. A sticky is only the card's key: `stickies()` evaluates the line
+the text writes under that key, in whichever block or `::Key:` definition, so an
+edit to the card shows up. Being evaluated where `stickies()` is, it sees only
+the globals assigned before that. A key the text doesn't write — a card since
+deleted, or one only evaluation names (`Rot-{…}`, an `Nr` hash) — comes as a
+bare key: the session's stored card, if any. A spawned card can't be stickied.
+A stickied card gets an eraser button next to its others,
 wherever it shows; erasing takes it out of `stickies()`. A card that is both
 stickied and in the list shows twice.
 

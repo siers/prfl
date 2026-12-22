@@ -294,15 +294,35 @@ describe('reduceRecalc — sticky', () => {
   const TEXT = "-=-\n{stickies()}\nScale: play [s('C,D')]key\nbravo"
   const shown = (s: RState) => resolveDecks(s)[DEFAULT_DECK]?.map(i => [i.key, i.contents, !!i.generated])
 
-  test('a stickied spawned card shows where stickies() is, after the next eval', () => {
+  test('a spawned card is not stickied', () => {
     let s = reduceRecalc({ version: 6 }, { eval: true, contents: TEXT }, deps())
     s = reduceSpawn(s, 'zip', NOW, keepOrder)
     s = reduceRecalc(s, { advance: ['set', 1] }, deps())
     s = reduceRecalc(s, { item: { sticky: true } }, deps())
 
     expect(shown(reduceRecalc(s, { eval: true }, deps()))).toStrictEqual([
-      ['Scale-[D]', 'Scale: play [D]', true],
       ['Scale', 'Scale: play [C D]', false],
+      ['bravo', 'bravo', false],
+    ])
+  })
+
+  test('a stickied card shows as the text now writes it, wherever it is written', () => {
+    const text = "-=-\n{stickies()}\nbravo\n-=- Hidden #unscheduled\nCard: [s('C')]key"
+    let s = reduceRecalc({ version: 6 }, { eval: true, contents: "-=-\nCard: [s('C')]key\nbravo" }, deps())
+    s = reduceRecalc(s, { item: { sticky: true } }, deps())
+    s = reduceRecalc(s, { eval: true, contents: text.replace("[s('C')]key", "[s('C')]key [s('U')]dir") }, deps())
+    expect(shown(s)).toStrictEqual([
+      ['Card', 'Card: [C] [U]', false],
+      ['bravo', 'bravo', false],
+    ])
+  })
+
+  test('a stickied card the text no longer writes shows as its bare key', () => {
+    let s = reduceRecalc({ version: 6 }, { eval: true, contents: "-=-\nCard: etude\nbravo" }, deps())
+    s = reduceRecalc(s, { item: { sticky: true } }, deps())
+    s = reduceRecalc(s, { eval: true, contents: "-=-\n{stickies()}\nbravo" }, deps())
+    expect(shown(s)).toStrictEqual([
+      ['Card', 'Card', false],
       ['bravo', 'bravo', false],
     ])
   })

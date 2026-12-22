@@ -10,13 +10,14 @@ export function reviewDate(time: number): string {
   return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}. ${pad(d.getHours())}h${pad(d.getMinutes())}`
 }
 
-// A long-pressed card's options, over everything.
-export function CardMenu({ onReviews, onUndone, onCommitTime, onSticky, onClose }: { onReviews: () => void, onUndone: () => void, onCommitTime: () => void, onSticky: () => void, onClose: () => void }) {
+// A long-pressed card's options, over everything. A spawned card has no sticky:
+// a sticky is a key, which `stickies()` finds in the text.
+export function CardMenu({ onReviews, onUndone, onCommitTime, onSticky, onClose }: { onReviews: () => void, onUndone: () => void, onCommitTime: () => void, onSticky?: () => void, onClose: () => void }) {
   return <div className="card-menu" onClick={onClose}>
     <button className="card-menu-reviews" onClick={e => { e.stopPropagation(); onReviews() }}>reviews</button>
     <button className="card-menu-undone" onClick={e => { e.stopPropagation(); onUndone() }}>undone</button>
     <button className="card-menu-commit-time" title="record the time as a review, keeping the last reviewed date" onClick={e => { e.stopPropagation(); onCommitTime() }}>commit time</button>
-    <button className="card-menu-sticky" title="show this card in stickies() from the next evaluation on" onClick={e => { e.stopPropagation(); onSticky() }}>sticky</button>
+    {onSticky && <button className="card-menu-sticky" title="show this card in stickies() from the next evaluation on" onClick={e => { e.stopPropagation(); onSticky() }}>sticky</button>}
     <button className="card-menu-close" onClick={e => { e.stopPropagation(); onClose() }}>close</button>
   </div>
 }

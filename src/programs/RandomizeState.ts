@@ -391,7 +391,7 @@ export function stickNew(memory: Map<string, any>, lines: RenderLine[], session:
     .filter(line => line.source?.substitutions?.some(s => s.tag === 'sticky') && !stickiedBefore(cards[line.key], session))
   if (fresh.length === 0) return memory
   const at = cardStamp(memory, now)
-  for (const line of fresh) cardChange(memory, line.key, stickyAt(at, session, line))
+  for (const line of fresh) cardChange(memory, line.key, stickyAt(at, session, true))
   return memory
 }
 
@@ -465,8 +465,9 @@ export function modifyItemState(
     if (controls.ban !== undefined)
       cardChange(memory, key, bannedAt(at, controls.ban))
 
-    if (controls.sticky !== undefined)
-      cardChange(memory, key, stickyAt(at, evalContext.session, controls.sticky ? lines[key] ?? null : null))
+    // A spawned card can't be stickied (see stickies()), only erased.
+    if (controls.sticky === false || controls.sticky && !lines[key]?.generated)
+      cardChange(memory, key, stickyAt(at, evalContext.session, controls.sticky))
   })
 
   // A re-roll refreshes the line itself, so every pointer to it shows it.

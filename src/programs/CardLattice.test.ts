@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { tick } from './Clock'
-import { CardState, bannedAt, stickyAt, stickyLines, bpmAt, card, cardData, cards, cardsClock, fromCardData, fsrsAt, reviewedAt, unacceptedAt, unreviewedAt } from './CardLattice'
+import { CardState, bannedAt, stickyAt, stickyKeys, bpmAt, card, cardData, cards, cardsClock, fromCardData, fsrsAt, reviewedAt, unacceptedAt, unreviewedAt } from './CardLattice'
 import { Lattice } from './Lattice'
 
 const T = Date.UTC(2026, 0, 1)
@@ -59,32 +59,31 @@ describe('card lattice', () => {
 })
 
 describe('sticky', () => {
-  const line = (key: string) => ({ kind: 'renderline' as const, contents: key, key, separator: null, source: null })
   const st = (t: number) => ({ t, r: 'a' })
 
   test('stickied cards come back in the order they were stickied; an erased one does not', () => {
     const cs = cards.join(
-      { x: stickyAt(st(T + 2), 'A', line('x')), y: stickyAt(st(T + 1), 'A', line('y')) },
-      { z: cards.join({ z: stickyAt(st(T + 3), 'A', line('z')) }, { z: stickyAt(st(T + 4), 'A', null) }).z },
+      { x: stickyAt(st(T + 2), 'A', true), y: stickyAt(st(T + 1), 'A', true) },
+      { z: cards.join({ z: stickyAt(st(T + 3), 'A', true) }, { z: stickyAt(st(T + 4), 'A', false) }).z },
     )
-    expect(stickyLines(cs, 'A')).toStrictEqual([line('y'), line('x')])
+    expect(stickyKeys(cs, 'A')).toStrictEqual(['y', 'x'])
     expect([cs.x, cs.z].map(c => cardData(c).stickyIn)).toStrictEqual([['A'], undefined])
   })
 
   test('a card stickied in one session shows only there; erasing it in one leaves the other', () => {
     const cs = cards.join(
-      { x: stickyAt(st(T + 1), 'A', line('x')), y: stickyAt(st(T + 2), 'B', line('y')) },
-      { x: cards.join({ x: stickyAt(st(T + 3), 'B', line('x')) }, { x: stickyAt(st(T + 4), 'A', null) }).x },
+      { x: stickyAt(st(T + 1), 'A', true), y: stickyAt(st(T + 2), 'B', true) },
+      { x: cards.join({ x: stickyAt(st(T + 3), 'B', true) }, { x: stickyAt(st(T + 4), 'A', false) }).x },
     )
-    expect([stickyLines(cs, 'A'), stickyLines(cs, 'B'), stickyLines(cs, 'C')]).toStrictEqual([[], [line('y'), line('x')], []])
+    expect([stickyKeys(cs, 'A'), stickyKeys(cs, 'B'), stickyKeys(cs, 'C')]).toStrictEqual([[], ['y', 'x'], []])
     expect(cardData(cs.x).stickyIn).toStrictEqual(['B'])
   })
 
   test('a sticky from before sessions shows in every session, until erased in any', () => {
-    const before: CardState = { sticky: { on: st(T + 1) }, stickyLine: { at: st(T + 1), value: line('x') } }
-    expect([stickyLines({ x: before }, 'A'), stickyLines({ x: before }, 'B')]).toStrictEqual([[line('x')], [line('x')]])
+    const before: CardState = { sticky: { on: st(T + 1) } }
+    expect([stickyKeys({ x: before }, 'A'), stickyKeys({ x: before }, 'B')]).toStrictEqual([['x'], ['x']])
 
-    const erased = cards.join({ x: before }, { x: stickyAt(st(T + 2), 'A', null) })
-    expect([stickyLines(erased, 'A'), stickyLines(erased, 'B')]).toStrictEqual([[], []])
+    const erased = cards.join({ x: before }, { x: stickyAt(st(T + 2), 'A', false) })
+    expect([stickyKeys(erased, 'A'), stickyKeys(erased, 'B')]).toStrictEqual([[], []])
   })
 })
