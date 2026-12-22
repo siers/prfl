@@ -458,6 +458,40 @@ describe('block subdecks — an item keyed like a named block', () => {
     expect(resolveDecks(s)['scales/'].every(i => !i.done)).toBe(true)
   })
 
+  test('the item that opened a block deck is done once every item of it is, without a review', () => {
+    let s = onScales()
+    s = reduceEnterSubdeck(s, scalesItem(s), NOW)
+    s = reduceRecalc(s, { item: { done: true } }, deps())
+    expect(resolveDecks(s)[DEFAULT_DECK].map(i => !!i.done)).toStrictEqual([false, false])
+
+    s = reduceRecalc(s, { item: { done: true } }, deps())
+    expect(resolveDecks(s)[DEFAULT_DECK].map(i => !!i.done)).toStrictEqual([false, true])
+    expect(cardMemory(mapParse(s.memory!))['scales']?.reviewed).toBeUndefined()
+  })
+
+  test('a block deck whose items all start done marks its item done on enter', () => {
+    let s = onScales()
+    s = reduceEnterSubdeck(s, scalesItem(s), NOW)
+    s = reduceRecalc(s, { item: { done: true, ban: true } }, deps())
+    s = reduceRecalc(s, { item: { done: true, ban: true } }, deps())
+    s = reducePopOne(s, NOW)
+    s = reduceRecalc({ ...s, hideDone: false }, { item: { done: false } }, deps())
+    expect(resolveDecks(s)[DEFAULT_DECK].map(i => !!i.done)).toStrictEqual([false, false])
+
+    s = reduceEnterSubdeck(s, scalesItem(s), NOW)
+    expect(resolveDecks(s)['scales/'].map(i => !!i.done)).toStrictEqual([true, true])
+    expect(resolveDecks(s)[DEFAULT_DECK].map(i => !!i.done)).toStrictEqual([false, true])
+  })
+
+  test('done items propagate up nested block decks', () => {
+    let s = reduceRecalc({ version: 5 }, { eval: true, contents: '-=-\nouter\n-=- outer\ninner\n-=- inner\nX' }, deps())
+    s = reduceEnterSubdeck(s, resolveDecks(s)[DEFAULT_DECK][0], NOW)
+    s = reduceEnterSubdeck(s, resolveAt(s, s.session!.current!)!, NOW)
+    s = reduceRecalc(s, { item: { done: true } }, deps())
+
+    expect([resolveDecks(s)['outer/'][0].done, resolveDecks(s)[DEFAULT_DECK][0].done]).toStrictEqual([true, true])
+  })
+
   test("the pointing item's order overrides the block's", () => {
     const written = 'ABCDEFGHIJKLMNOP'.split('')
     const entered = (text: string) => {

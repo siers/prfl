@@ -684,8 +684,9 @@ export function reduceRecalc(s: RState | undefined, a: Args, deps: RecalcDeps): 
   // breadcrumb), so finishing all items keeps you in the deck.
   // An eval starts over at the top — past any item that comes back banned.
   const nextCursor: DeckCursor = a.eval ? deckSeek(resolvedDecks, [deck, 0], Direction.Zero, excludeSeek)[1] : resolvedCursor
+  const finalDecks = !a.eval && a.item?.done === true ? markExhaustedParents(resolvedDecks, lines, cursorStack, deck, blockHeaders || []) : resolvedDecks
 
-  const newRef = deckGet(resolvedDecks, nextCursor)
+  const newRef = deckGet(finalDecks, nextCursor)
   const newItem = newRef && resolveItem(lines, newRef)
   const newKey = newItem && newItem.key
   const newCard: CardData | null = newKey && findCard(memoryMap, newItem.key || '') || null
@@ -706,7 +707,7 @@ export function reduceRecalc(s: RState | undefined, a: Args, deps: RecalcDeps): 
     session: {
       ...ss,
       text: contentsOr,
-      items: resolvedDecks,
+      items: finalDecks,
       lines,
       defined,
       blockHeaders,
@@ -785,6 +786,28 @@ function subdeckBlock(s: RState | undefined, item: UserItem): string | null {
   return item.key !== null && blockNames(s?.session?.blockHeaders || []).has(blockRef(item.key)[0]) ? item.key : null
 }
 
+// An item that opened a block subdeck is done once every item of that deck is,
+// and so on up the stack: the deck `deck` is checked against the pointer the top
+// cursor stands on, that pointer's deck against the next one, and so on, until
+// a pointer doesn't open the deck below it or that deck still has an item to do.
+// Marking it done records no review, as suspending doesn't.
+function markExhaustedParents(decks: Decks<ItemRef>, lines: Lines, stack: DeckCursor[], deck: string, headers: BlockHeaders): Decks<ItemRef> {
+  const names = blockNames(headers)
+  const skipped = refSkipped(lines)
+  const opens = (ref: ItemRef | undefined, child: string): ref is ItemRef =>
+    ref !== undefined && names.has(blockRef(ref.key)[0]) && child === blockDeckName(ref.key)
+
+  let out = decks
+  let child = deck
+  for (const parent of [...stack].reverse()) {
+    const items = deckItems(out, child)
+    if (!opens(deckGet(out, parent), child) || items.length === 0 || !items.every(skipped)) break
+    out = deckMapAt(out, parent, ref => ({ ...ref, done: true }))
+    child = parent[0]
+  }
+  return out
+}
+
 // Is there anything for the "enter subdeck" button to descend into — a live
 // deck already, or a block to instantiate one from?
 export function hasSubdeck(s: RState | undefined, item: UserItem): boolean {
@@ -811,7 +834,9 @@ export function reduceEnterSubdeck(s: RState | undefined, item: UserItem, now: n
   const [stored, refs] = storeLines(ss.lines || {}, lines)
   const memory = stickNew(memoryFromString(s.memory), lines, sessionName(s), now)
   const items: Decks<ItemRef> = { ...(ss.items || {}), [deckName]: markStartsDone(memory, refs, now, lines) }
-  return reduceEnterDeck(withSession({ ...s, memory: mapSerialize(memory) }, { items, lines: stored }), deckName, now)
+  const entered = reduceEnterDeck(withSession({ ...s, memory: mapSerialize(memory) }, { items, lines: stored }), deckName, now)
+  const es = entered.session || {}
+  return withSession(entered, { items: markExhaustedParents(es.items || {}, es.lines || {}, es.cursorStack || [], deckName, es.blockHeaders || []) })
 }
 
 // Descend into an existing deck by name. Pushes the current cursor on the stack.

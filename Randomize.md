@@ -73,7 +73,12 @@ rolled again and can differ from what the root deck shows. Wrap one in
 `remember('name', () => …)` to keep it: evaluating the text stores its value in
 memory, and a subdeck reads it back instead of rolling it —
 `{keyz=remember('keyz', () => pickKeys()…);}`. A live deck
-is re-entered as-is; an exhausted or 🧹-cleaned one is instantiated fresh. Items
+is re-entered as-is; an exhausted or 🧹-cleaned one is instantiated fresh. The
+item that opened a block subdeck is marked done once every item of the deck is,
+whether you marked them or they started out done (banned, FSRS not due, quota
+met). Like suspend, that records no review. It works its way up nested
+subdecks too, but only down from the item you entered through, and only the
+next time an item is marked done or the deck is entered. Items
 inside a subdeck can open their own block subdecks the same way. `name*` puts the
 block's lines inline instead, ordered exactly as entering its subdeck would —
 including the order. It's a key, so
