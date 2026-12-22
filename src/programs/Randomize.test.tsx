@@ -21,14 +21,20 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { useRef, useState } from 'react'
+import _ from 'lodash'
 
 vi.mock('./SheetOSMD.tsx', () => ({ default: () => null }))
 
 // Synth renders nothing, so it leaves no DOM to assert on. Stand it up as a
 // probe element instead: its presence is "the synth is mounted", and the real
 // Tone.js Transport never starts under test.
+// Each render's backing is recorded: how many bars it was given, and what of them to play.
+const backings = vi.hoisted(() => [] as { bars: number, range: unknown }[])
 vi.mock('./Synth.tsx', () => ({
-  Synth: () => <div data-testid="synth" />,
+  Synth: ({ chords, range }: any) => {
+    if (chords) backings.push({ bars: chords.bars.length, range })
+    return <div data-testid="synth" />
+  },
   unlockAudio: () => {},
 }))
 
@@ -70,6 +76,7 @@ function setupExecuting(text: string) {
 }
 
 beforeEach(() => {
+  backings.length = 0
   vi.useFakeTimers()
   vi.setSystemTime(new Date('2026-06-24T00:00:00Z'))
 })
@@ -232,6 +239,25 @@ describe('Randomize — spawn buttons', () => {
     act(() => { fireEvent.pointerDown(getByText('F')) })
     act(() => { fireEvent.pointerUp(getByText('F')) })
     expect(state()).toStrictEqual([true, true, '⏸️'])
+  })
+
+  // pfx25 has four bars a key, pfxAlt two: the picked chord is past the new chart's end,
+  // and the band must never be handed the two together.
+  test('a param that shortens the progression drops the picked chord with it', () => {
+    const { container } = setupExecuting("-=-\nalpha [keyChoice('kMin')]")
+    const click = (tag: string) => act(() => { fireEvent.click(container.querySelector(`.current-item [data-tag="${tag}"]`)!) })
+    click('back')
+    for (let i = 0; i < 5; i++) click('qual') // id → pfx25
+    const cells = [...container.querySelectorAll('[data-bar]')]
+    const last = cells[cells.length - 1]
+    act(() => { fireEvent.pointerDown(last) })
+    act(() => { fireEvent.pointerUp(last) })
+    const long = { bars: cells.length, range: { kind: 'from', start: { bar: cells.length - 1, chord: 0 } } }
+    expect(backings.at(-1)).toStrictEqual(long)
+
+    backings.length = 0
+    click('qual')
+    expect(_.uniqWith(backings, _.isEqual)).toStrictEqual([{ bars: cells.length / 2, range: { kind: 'whole' } }])
   })
 
   test('breadcrumb shows the deck path and a crumb pops back to its level', () => {

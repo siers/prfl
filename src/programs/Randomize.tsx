@@ -537,7 +537,14 @@ function Randomize(controls: any): JSX.Element {
   const [loopReleased, setLoopReleased] = React.useState(false)
   React.useEffect(() => { setLoopReleased(false) }, [backingRange])
   // New chords on the same card, as when holding `keys`, play on from their top.
-  React.useEffect(() => { setChordAt(null); setBackingRange(wholeRange) }, [writtenChords])
+  // Reset while rendering, not in an effect: the Synth's own effects run before this
+  // component's, and would look the old range up in the new chords, maybe past their end.
+  const [rangedChords, setRangedChords] = React.useState(writtenChords)
+  if (rangedChords !== writtenChords) {
+    setRangedChords(writtenChords)
+    setChordAt(null)
+    setBackingRange(wholeRange)
+  }
   React.useEffect(() => { setBackingOn(false) }, [items[currentIndex]?.key])
   // 2x keeps the backing playing; a picked chord or loop no longer points at the same chords.
   const toggleDoubled = () => {

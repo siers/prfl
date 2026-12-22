@@ -236,10 +236,12 @@ export function Synth(
     const instruments = bandRef.current ?? (bandRef.current = band(master))
 
     // Notes and chord cues share the Part, so a cue lands exactly where its chord does.
+    let cancelled = false
     const part = new Tone.Part<BackingEvent | ChordAt>((time, e) => {
       if ('part' in e) return instruments.play(e, time)
       const report = onChordRef.current
-      if (report) Tone.getDraw().schedule(() => report(e), time)
+      // A cue still queued when the chords change is about the old ones.
+      if (report) Tone.getDraw().schedule(() => { if (!cancelled) report(e) }, time)
     }, [])
     // Passes differ in length — the first may start mid-span, the one after a release
     // runs to the end — so they are laid end to end by their lengths.
@@ -264,7 +266,6 @@ export function Synth(
     const filter = new Tone.Filter({ frequency: 1200, type: 'lowpass', Q: 6 }).connect(master)
     const counter = new Tone.Player(metroWav).connect(filter)
     const scheduled: number[] = []
-    let cancelled = false
     Tone.loaded().then(() => {
       if (cancelled) return
       const nextBeat = Math.ceil(transport.ticks / transport.PPQ) * transport.PPQ

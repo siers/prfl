@@ -323,15 +323,30 @@ export type BackingRange =
 
 export const wholeRange: BackingRange = { kind: 'whole' }
 
+// Whether a place is in the progression: its bar is, and its chord is in that bar (-1,
+// the bar as a whole, always is).
+export function hasChordAt(progression: Progression, at: ChordAt): boolean {
+  const bar = progression.bars[at.bar]
+  return bar !== undefined && at.chord < bar.length
+}
+
+// Whether every place a range names is in the progression: one picked on another,
+// longer progression may not be.
+export function rangeFits(progression: Progression, range: BackingRange): boolean {
+  const places = range.kind === 'whole' ? [] : range.kind === 'from' ? [range.start]
+    : [range.span.from, range.span.to, ...(range.start ? [range.start] : [])]
+  return places.every(at => hasChordAt(progression, at))
+}
+
 // Where a chord starts and ends, in beats from the progression's start; a bar of N.C.
 // (chord -1) spans its whole bar.
 export function chordStart(progression: Progression, at: ChordAt): number {
-  const chord = at.chord < 0 ? undefined : progression.bars[at.bar][at.chord]
+  const chord = progression.bars[at.bar]?.[at.chord]
   return at.bar * progression.beatsPerBar + (chord?.at ?? 0)
 }
 
 export function chordEnd(progression: Progression, at: ChordAt): number {
-  const chord = at.chord < 0 ? undefined : progression.bars[at.bar][at.chord]
+  const chord = progression.bars[at.bar]?.[at.chord]
   return chord ? chordStart(progression, at) + chord.beats : (at.bar + 1) * progression.beatsPerBar
 }
 
@@ -374,6 +389,7 @@ export function spanPass(style: Style, progression: Progression, span: Span, ran
 // The chord after `at`, a bar of N.C. as chord -1; null after the last one.
 export function chordAfter(progression: Progression, at: ChordAt): ChordAt | null {
   const bar = progression.bars[at.bar]
+  if (!bar) return null
   if (at.chord >= 0 && at.chord + 1 < bar.length) return { bar: at.bar, chord: at.chord + 1 }
   const next = at.bar + 1
   if (next >= progression.bars.length) return null
@@ -388,9 +404,11 @@ export type BackingPhase = 'first' | 'looping' | 'released'
 // range, from its `start` when given; a loop then repeats its span until `released`.
 // The pass after the release goes on from the chord after the span to the end of the
 // progression, and every pass after that plays the whole — so letting a loop out
-// keeps the music going forward, never back to the loop's top.
-export function planPass(progression: Progression, range: BackingRange, phase: BackingPhase, released: boolean):
+// keeps the music going forward, never back to the loop's top. A range that doesn't fit
+// the progression plays the whole.
+export function planPass(progression: Progression, picked: BackingRange, phase: BackingPhase, released: boolean):
   { span: Span, start?: ChordAt, phase: BackingPhase } {
+  const range = rangeFits(progression, picked) ? picked : wholeRange
   const whole = wholeSpan(progression)
   const loop = range.kind === 'loop' ? range.span : whole
   if (phase === 'first') return { span: loop, start: range.kind === 'whole' ? undefined : range.start, phase: 'looping' }

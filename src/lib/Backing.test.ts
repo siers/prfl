@@ -105,6 +105,19 @@ describe('spanPass', () => {
 })
 
 describe('planPass', () => {
+  test('a range past the end of the progression plays the whole', () => {
+    const { progression } = parseProgression('| C F | G |')
+    const inside = { bar: 0, chord: 1 }
+    const outside = [{ bar: 2, chord: 0 }, { bar: 1, chord: 1 }]
+    const ranges = outside.flatMap((at): BackingRange[] => [
+      { kind: 'from', start: at },
+      { kind: 'loop', span: { from: inside, to: at } },
+      { kind: 'loop', span: { from: inside, to: inside }, start: at },
+    ])
+    expect(ranges.map(range => planPass(progression, range, 'first', false)))
+      .toStrictEqual(ranges.map(() => ({ span: wholeSpan(progression), start: undefined, phase: 'looping' })))
+  })
+
   const { progression } = parseProgression('| D-7 G7 | C^7 | n | F^7 |')
   const at = (a?: { bar: number, chord: number }) => a ? `${a.bar}.${a.chord}` : '-'
   // The spans of the next passes, the release coming before the pass at `releaseAt`.
