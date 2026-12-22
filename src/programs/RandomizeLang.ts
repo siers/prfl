@@ -162,7 +162,7 @@ function parseLine(lineRaw: string): Item[] {
       const [, relocation = '', keys] = keyList
       const entries = [...keys.matchAll(KeyEntryPattern)].map(m => [m[1], m[2]?.trim() ?? ''] satisfies [string, string])
       const tagsAfterSuffix = entries.some(([key, tags]) => /[:*]$/.test(key) && tags !== '')
-      if (!tagsAfterSuffix && (entries.length > 1 || keys.endsWith('*') || entries[0][1] !== ''))
+      if (!tagsAfterSuffix && (entries.length > 1 || /[*+]$/.test(keys) || entries[0][1] !== ''))
         return entries.map(([key, tags]) => keyLine(relocation, key, tags, times))
     }
 
@@ -175,12 +175,15 @@ function parseLine(lineRaw: string): Item[] {
 // its card. A `name::` prefix and a multiplier apply to every key. `name*`
 // stands for the block `name`'s lines, ordered as its subdeck would be, and
 // `prefix@name*` for them prefixed, as `scheduleBlocks('prefix@name')` would.
+// `name+` is the item `name`, kept only while its block yields a line: the
+// block is evaluated to find out, and the item dropped when it yields none.
+// Unlike `*`, a `+` key takes tags, as a bare key does.
 // `prefix@name`, without the `*`, is one item whose subdeck is that prefixed
 // block (see blockRef). A key without a `:` can carry tags — `Scales3 [`1h/3days`]quota, Arps3` — which
 // ride on its pointer and leave the key alone. Anything else after a key
 // (`Scales: slow, legato`) keeps the line whole.
 const KeyTag = String.raw`(?:\[(?:[^\]\\]|\\.)+\][^\], ]*|#[^\s\[\]{},]+)`
-const KeyName = String.raw`(?:[a-zA-Z0-9\-#]+@[a-zA-Z0-9\-#]+\*?|[a-zA-Z0-9\-#]+[:*]?)`
+const KeyName = String.raw`(?:[a-zA-Z0-9\-#]+@[a-zA-Z0-9\-#]+[*+]?|[a-zA-Z0-9\-#]+[:*+]?)`
 const KeyEntry = String.raw`${KeyName}(?: +${KeyTag})*`
 // Each entry: its key, then its tags.
 const KeyEntryPattern = new RegExp(String.raw`(?:^|, *)(${KeyName})((?: +${KeyTag})*)`, 'g')
@@ -195,6 +198,11 @@ const InlineBlockPattern = new RegExp(String.raw`^((?:\d+x )?([a-zA-Z0-9\-#]+)(?
 function keyLine(relocation: string, key: string, tags: string, times: number): Line {
   const deck = key.match(/^(?:(.*)@)?(.*)\*$/)
   if (deck) return line(...extractEvals(`${relocation}{blockDeck('${deck[2]}'${deck[1] ? `, '${deck[1]}'` : ''})}`), times)
+  const kept = key.match(/^(.*)\+$/)
+  if (kept) {
+    const gate = `{blockLines('${blockRef(kept[1])[0]}').length ? Array.of('') : Array.of()}`
+    return { ...line(...extractEvals(`${relocation}${gate}${kept[1]}${tags === '' ? '' : ` ${tags}`}`), times), key: kept[1] }
+  }
   if (tags === '') return line(`${relocation}${key}`, [], times)
   return { ...line(...extractEvals(`${relocation}${key} ${tags}`), times), key }
 }

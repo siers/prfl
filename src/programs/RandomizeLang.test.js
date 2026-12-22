@@ -662,6 +662,24 @@ describe('block subdecks', () => {
     expect(evalContentsS("-=- sub: #unscheduled\nA\n-shared\n-=-\nX, P@sub*")).toStrictEqual(['X', 'P-A', 'shared'])
   })
 
+  test('`name+` is the item `name` while its block yields lines, and nothing once it yields none', () => {
+    const text = "-=- full\nA\n-=- commented\n# A\n-=- gated\n{Array.of()}\n-=- bare\n-=-\nX, full+, commented+, gated+, bare+, Y"
+
+    expect(evalContents(text).map(l => [l.key, l.contents])).toStrictEqual([['X', 'X'], ['full', 'full'], ['Y', 'Y']])
+    expect(deckS(text, 'full')).toStrictEqual(['A'])
+  })
+
+  test('`name+` stands alone, takes tags, a multiplier, a relocation and a prefix', () => {
+    expect(evalContentsS("-=- full\nA\n-=-\nfull+")).toStrictEqual(['full'])
+    expect(evalContentsS("-=- full\nA\n-=-\n2x full+")).toStrictEqual(['full', 'full'])
+    expect(evalContentsS("-=- full\nA\n-=- w\n-=-\nw::full+\n{block('w')}")).toStrictEqual(['full'])
+    expect(evalContents("-=- full\nA\n-=-\nP@full+").map(l => [l.key, l.contents])).toStrictEqual([['P@full', 'P@full']])
+
+    const [item] = evalContents("-=- full\nA\n-=-\nfull+ [`1h/week`]quota")
+    expect([item.key, item.source.substitutions.map(s => [s.tag, s.contents])]).toStrictEqual(['full', [['quota', ['1h/week']]]])
+    expect(evalContentsS("-=- empty\n-=-\nempty+ [`1h/week`]quota")).toStrictEqual([])
+  })
+
   test('`prefix@name` without `*` is one item keyed `prefix@name`, its deck the block prefixed', () => {
     const text = "-=- sub: #unscheduled\nA\n-shared\n-=-\nX, P@sub\nItem < Q@sub, Item-head"
 

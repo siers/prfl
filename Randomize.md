@@ -79,7 +79,13 @@ block's lines inline instead, ordered exactly as entering its subdeck would —
 including the order. It's a key, so
 it fits a key list (`Scales, warmup*`) and takes a multiplier and `name::`.
 `prefix:name*` puts them in prefixed, as `scheduleBlocks('prefix:name')` would:
-`St:StandardsT*`.
+`St:StandardsT*`. `name+` is the item `name`, 📂 and all, kept only while the
+block yields a line: `focus1+, Drills+` lists the blocks that still hold
+something and drops the ones emptied or commented out. To find out, the block
+is evaluated with the root deck, as `name*` would be, so the cost and any
+assignments it makes are the same. Unlike `name*`, it takes tags. A block whose
+lines all start out done (banned, FSRS not due, quota met) still yields them,
+so its item stays.
 
 <a id="block-order"></a>**`#scheduled` / `#shuffled` / `#unscheduled` / `#unscheduleNew` / `#byReviews` / `#typingSchedule` set a block's order.** They're
 mutually exclusive, and on a header they override the marker:
