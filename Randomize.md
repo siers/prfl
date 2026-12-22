@@ -481,7 +481,9 @@ A source registered in `fieldSources` (`RandomizeLangUtils.ts`) is called with
 its own arguments only; the evaluator passes it the line's `fields` and
 `rotating`: `[rootMotions()]`, `[keyChoice('kRm')]`. `keyChoice` is a clickable
 choice of keys — kMin, kMaj, kMinmaj, or the RootMotions card (kRm) — starting
-on the one given, kMaj by default. Its params are `small`.
+on the one given, kMaj by default. Its params are `small`. Written
+`[keyChoice()]:nonrotated`, a ⏩ leaves all of its fields alone, the keys too, so
+the card's other fields can step under one key; clicking `keys` still rotates them.
 ``[ssUI(`1234567`)]pos:show-1`` is `ss` with a clickable order: `pos` holds
 the values, under the flags written on it, and `posOrder` (🔀 shuffled / 🔢 as
 written) switches them; 🔄 keeps the order. Untagged, it goes by the `tagN` any `[]`

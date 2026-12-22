@@ -572,7 +572,7 @@ import type { GeneratedTag } from './RandomizeLangTypes'
 export type FieldSourceContext = { fields: Fields, rotating: boolean, tag: string | null, tags: string[] }
 export const fieldSources = {
   rootMotions: ({ fields, rotating }: FieldSourceContext) => ExRootMotions.tags(fields, rotating),
-  keyChoice: ({ fields, rotating }: FieldSourceContext, choice?: string) => ExKeyChoice.tags(fields, rotating, choice),
+  keyChoice: ({ fields, rotating, tags }: FieldSourceContext, choice?: string) => ExKeyChoice.tags(fields, rotating, choice, tags.includes('nonrotated')),
   ssUI,
 } satisfies Record<string, (ctx: FieldSourceContext, ...args: any[]) => GeneratedTag[]>
 export { chromaticSlide, octaveFrames } from '../lib/ToneLibViolin'

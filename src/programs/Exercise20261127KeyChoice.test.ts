@@ -28,6 +28,15 @@ const shape = (f: Record<string, string[]>) => {
 }
 
 describe('keyChoice', () => {
+  test('written `nonrotated`, ⏩ leaves every field alone, the keys too; a click on `keys` still rotates them', () => {
+    const plain = card(`'kRm'`)
+    const held = evalContents(`Keys: [keyChoice('kRm')]:nonrotated`)[0]
+
+    expect(fields(rotateInterpolableLine(plain)).keys).toStrictEqual([...fields(plain).keys.slice(1), fields(plain).keys[0]])
+    expect(fields(rotateInterpolableLine(held))).toStrictEqual(fields(held))
+    expect(fields(rotateInterpolableLine(held, 'keys')).keys).toStrictEqual([...fields(held).keys.slice(1), fields(held).keys[0]])
+  })
+
   test('starts on kMaj by default, or on the given choice', () => {
     expect([fields(card()).k, fields(card(`'kRm'`)).k, fields(card(`'kMinmaj'`)).k]).toStrictEqual([
       ['kMaj', 'kMinmaj', 'kRm', 'kMin'],

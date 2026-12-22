@@ -24,7 +24,9 @@ import { allKeys, allKeysMin, allKeysMinMaj, arrayRotate, s } from './RandomizeL
 // except that a rotation of them — ⏩, or a click on `keys` — leaves it alone, so the
 // backing plays on; a click that redraws the keys, or holding `keys`, rebuilds it.
 // A `fold` tag gives the card its 🔼, to hide all of this. The params are `small`,
-// beside the keys.
+// beside the keys. Written `nonrotated` (`[keyChoice()]:nonrotated`), the card's
+// ⏩ leaves every one of its fields alone, the keys too, so a ⏩ meant for the
+// card's other fields keeps the key; a click on `keys` still rotates them.
 // `Keys: #buttons #br [keyChoice('kRm')]`
 
 export const choices = s(`kMin kMaj kMinmaj kRm`)
@@ -73,7 +75,7 @@ const qualBars: Record<string, string[]> = {
 export const progression = (keys: string[], qual: string = 'id'): string =>
   keys.length === 0 ? '' : `| ${keys.flatMap(k => (qualBars[qual] ?? [qual]).map(q => keyChord(k, q))).join(' | ')} |`
 
-export function tags(fields: Fields, rotating: boolean, choice: string = 'kMaj'): GeneratedTag[] {
+export function tags(fields: Fields, rotating: boolean, choice: string = 'kMaj', nonrotated: boolean = false): GeneratedTag[] {
   const k = rotating && fields.k?.length ? fields.k : arrayRotate([...choices], Math.max(0, choices.indexOf(choice)))
   const back = rotating && fields.back?.length ? fields.back : s(`noBack back`)
   const rm = RootMotions.tags(fields, rotating && k[0] === 'kRm')
@@ -88,12 +90,13 @@ export function tags(fields: Fields, rotating: boolean, choice: string = 'kMaj')
   const chords = back[0] === 'back' ? progression(keys, qual[0]) : ''
   // the chords as they stand, while the keys are only rotated
   const kept = rotating && fields.chords?.[0] && chords && isRotation(fields.chords[0], chords) ? fields.chords[0] : chords
+  const held = (g: GeneratedTag): GeneratedTag => nonrotated && !(g.tags || []).includes('nonrotated') ? { ...g, tags: [...(g.tags || []), 'nonrotated'] } : g
   return [
     { tag: 'fold', tags: ['stable', 'nonrotated', 'inline'], contents: [''] },
     { tag: 'k', tags: ['stable', 'nonrotated', 'show-1', 'inline', 'small'], contents: k },
     { tag: 'back', tags: ['stable', 'nonrotated', 'show-1', 'inline', 'small'], contents: back },
     { tag: 'qual', tags: ['stable', 'nonrotated', 'show-1', 'inline', 'small', 'deps-k'], contents: qual },
     { tag: 'chords', tags: ['stable', 'nonrotated', 'hide', ...chordsDeps], contents: [kept] },
-    ...rm.map(g => ({ ...g, tags: [...(g.tags || []), ...rmFlags(g.tag), 'deps-k'], contents: contents(g) })),
+    ...rm.map(g => held({ ...g, tags: [...(g.tags || []), ...rmFlags(g.tag), 'deps-k'], contents: contents(g) })),
   ]
 }
