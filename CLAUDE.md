@@ -136,6 +136,7 @@ not a language one. Those are different rotations; conflating them is easy.
 | `RandomizeDecks.ts` | spawning a subdeck from a line's parameter space (`cartesian` / `zip`) |
 | `Timers.ts` | the timer algebra — start/stop/subtract, `hm`/`ms` formatting |
 | `RandomizeNext.ts` | the `next` programme: parse `4f 4r`, spend clicks, fire actions |
+| `SessionParam.ts` | `?session=`: opens the session it names, then follows the active one |
 | `SwipeHandlers.tsx` | gesture → action |
 | `Synth.tsx` | `SheetNote[]` → Tone.js events, plus the `chords` backing track (samples in `public/samples`); `unlockAudio` for the mobile audio gate |
 

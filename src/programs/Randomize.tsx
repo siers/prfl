@@ -30,6 +30,7 @@ import { DrivePicker } from './DrivePicker.tsx'
 import { DriveFile, fetchFileText } from '../lib/GoogleDrive.ts'
 import { deviceReplica, tick } from './Clock.ts'
 import { useSync } from './RandomizeSync.ts'
+import { useSessionParam } from './SessionParam.ts'
 
 // appended to the current card, on a line of its own
 const APPEND_KEY_CHOICE = '#br [keyChoice()]'
@@ -115,6 +116,9 @@ function Randomize(controls: any): JSX.Element {
   useEffect(() => {
     if (state?.session?.text && items.length == 0) recalc({ eval: true })
   }, [])
+
+  // After the eval above, which would start the session it opens over.
+  useSessionParam(state, setState)
 
   useEffect(() => {
     if (state === null || items.length == 0) return () => { }

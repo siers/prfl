@@ -1017,6 +1017,17 @@ function freeKey(sessions: Record<string, Session>, base: string): string {
   return key
 }
 
+const stashKey = (sessions: Record<string, Session>, name: string | undefined, created: number): string =>
+  freeKey(sessions, name ?? sessionStamp(created))
+
+// The key the active session goes by: the one stashing it would use. The picker
+// has none, nor does an unnamed session that was never stashed.
+export function activeSessionKey(s: RState | undefined): string | undefined {
+  const { name, created, picker } = s?.session || {}
+  if (picker || (name === undefined && created === undefined)) return undefined
+  return stashKey(s?.sessions || {}, name, created ?? 0)
+}
+
 // Put the active session away under its name, or else its creation stamp, with
 // its timers stopped. The picker and an empty session are dropped instead.
 function stashActive(s: RState, now: number): RState {
@@ -1027,7 +1038,7 @@ function stashActive(s: RState, now: number): RState {
   const sessions = s.sessions || {}
   const stopped = reduceTimer(s, 'stop', null, now).session!
   const created = stopped.created ?? now
-  const key = freeKey(sessions, stopped.name ?? sessionStamp(created))
+  const key = stashKey(sessions, stopped.name, created)
   return { ...s, session: undefined, sessions: { ...sessions, [key]: { ...stopped, created, opened: now } } }
 }
 
