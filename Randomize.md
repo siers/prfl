@@ -621,7 +621,15 @@ clicking and the rest of the card is untouched; only parameter-stepping stops.
 Rotating the `next` field by hand (⏩ on the tag itself) moves the spent `s` to
 the back and the programme resumes.
 
-Note that a global ⏩ deliberately **skips** the `next` field — otherwise
-stepping the item would also step its own programme.
+`∞` for a count makes a step that never ends: `∞f` fires ⏩ on every click and
+stays at the head, keeping no count, so nothing after it comes up until the
+field is rotated by hand. `` [s(`s ∞f`)]next:nonrotated `` is a switch: parked
+on the halt, a click on the tag brings up `∞f`, and the next click parks it
+again. Write the steps as separate values, as `s(…)` does: a rotation moves
+whole values, so `` [`s ∞f`] `` doesn't switch until the first click has split it.
+
+A ⏩, the card's or one a step fires, rotates the `next` field like any other,
+so it steps the programme too. A programme that should only move when its own
+tag is clicked, such as that switch, is written `nonrotated`.
 
 The programme requires the metronome powered, since clicks are what drive it.

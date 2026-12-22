@@ -208,3 +208,24 @@ describe('reading the pending action off the state', () => {
     expect(nextStepsAction([])).toBe(null)
   })
 })
+
+describe('endless steps, `∞`', () => {
+  test('`∞f` fires on every click and stays at the head, counting nothing', () => {
+    expect(run('∞f 4r', 3)).toEqual([['∞f 4r', 'f'], ['∞f 4r', 'f'], ['∞f 4r', 'f']])
+    expect(nextStepsAction(parseNextSteps(['∞f']))).toBe('f')
+  })
+
+  test('it parses and renders as written, for any action', () => {
+    expect(parseNextStep('∞f')).toEqual({ total: Infinity, spent: 0, action: 'f' })
+    expect(['∞f', '∞r', '∞n'].map(t => renderNextStep(parseNextStep(t)!))).toEqual(['∞f', '∞r', '∞n'])
+    expect(parseNextStep('1:∞f')).toBe(null)
+  })
+
+  test('`s ∞f` is a switch: parked on the halt, endless once rotated by hand, parked again on the next rotation', () => {
+    expect(run('s ∞f', 2)).toEqual([['s ∞f', 's'], ['s ∞f', '-']])
+
+    const on = parseNextSteps(['∞f', 's'])
+    expect(run(renderNextSteps(on).join(' '), 2)).toEqual([['∞f s', 'f'], ['∞f s', 'f']])
+    expect(run('s ∞f', 1)[0][1]).toBe('s')
+  })
+})

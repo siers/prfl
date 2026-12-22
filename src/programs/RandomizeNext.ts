@@ -15,6 +15,11 @@
 // steps twice, then parks for good on the `s` and stops driving the item. This
 // is the sequence's terminus — without it there is no end.
 //
+// `∞` for a count makes a step that never ends: `∞f` fires ⏩ on every click
+// and stays at the head, so nothing after it is reached until the `next` field
+// is rotated by hand. `[s(`s ∞f`)]next:nonrotated` is a switch: parked on the
+// halt until a click on the tag brings `∞f` up, and back off with the next.
+//
 // The steps may arrive one per value or several to a value: `[`4f 4r`]next` and
 // `[s(`4f 4r`)]next` are the same programme, since parseNextSteps splits on
 // whitespace. Stepping rewrites the field one token per value regardless.
@@ -29,7 +34,7 @@ export const NEXT_TAG = 'next'
 export type NextAction = 'f' | 'r' | 'n' | 's'
 
 export type NextStep = {
-  total: number,   // clicks the step lasts
+  total: number,   // clicks the step lasts; Infinity for `∞`
   spent: number,   // clicks already spent on it, 0 <= spent <= total
   action: NextAction,
 }
@@ -42,7 +47,13 @@ export type NextStep = {
 // on the very next click. Only the count may be dropped: `:3f` has no reading.
 const STEP_PATTERN = /^(?:(\d+):)?(\d*)([frns])$/
 
+// `∞f`: a step with no end, which keeps no count of what it has spent.
+const ENDLESS_PATTERN = /^∞([frns])$/
+
 export function parseNextStep(s: string): NextStep | null {
+  const endless = s.trim().match(ENDLESS_PATTERN)
+  if (endless) return { total: Infinity, spent: 0, action: endless[1] as NextAction }
+
   const m = s.trim().match(STEP_PATTERN)
   if (!m) return null
 
@@ -65,6 +76,7 @@ export function parseNextStep(s: string): NextStep | null {
 // it reads back unspent and fires its halt again on each click, which is
 // harmless.
 export function renderNextStep(s: NextStep): string {
+  if (s.total === Infinity) return `∞${s.action}`
   if (s.total === 1) return s.action
   return s.spent === 0 ? `${s.total}${s.action}` : `${s.total - s.spent}:${s.spent}${s.action}`
 }
@@ -101,6 +113,7 @@ export function stepNext(steps: NextStep[]): [NextStep[], NextAction | null] {
 
   const [head, ...rest] = steps
   if (isHalted(head)) return [steps, null]
+  if (head.total === Infinity) return [steps, head.action]
 
   const spent = head.spent + 1
 
@@ -130,6 +143,7 @@ export function findNextSubstitution(substitutions: Substitution[] | undefined):
 export function nextStepsAction(steps: NextStep[]): NextAction | null {
   const head = steps[0]
   if (isHalted(head)) return null // parked at the terminus: clicks fire nothing
+  if (head?.total === Infinity) return head.action
   return head && head.spent + 1 >= head.total ? head.action : null
 }
 
