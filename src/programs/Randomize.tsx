@@ -18,7 +18,7 @@ import { ErrorBoundary } from 'react-error-boundary'
 import {
   Args, Metro, RState, RStateV6, RStateV7, RecalcDeps, TimerCommand,
   defaultBpm, defaultState,
-  deckPath, hasSubdeck, liveSubdeckName, migrateV5, migrateV6, migrateV7, migrateV8, migrateV9, reduceLoadDrive, reduceOpenPicker, reduceLoadSession, reduceDeleteSession, resolveDecks, reduceRefresh, reduceNewText, itemMetroAccents, itemMetroChords, itemMetroTones, itemSkipped, reduceMetro, reduceMetroClick, reducePopOne, reducePopTo, reduceRecalc, reduceSpawn, reduceCleanSubdeck, reduceEnterSubdeck, reduceAppendToCurrent, reduceTimer, sessionName,
+  deckPath, driveFileOf, hasSubdeck, liveSubdeckName, migrateV5, migrateV6, migrateV7, migrateV8, migrateV9, reduceLoadDrive, reduceOpenPicker, reduceLoadSession, reduceDeleteSession, resolveDecks, reduceRefresh, reduceNewText, itemMetroAccents, itemMetroChords, itemMetroTones, itemSkipped, reduceMetro, reduceMetroClick, reducePopOne, reducePopTo, reduceRecalc, reduceSpawn, reduceCleanSubdeck, reduceEnterSubdeck, reduceAppendToCurrent, reduceTimer, sessionName,
 } from './RandomizeState.ts'
 import { SpawnMode } from './RandomizeDecks.ts'
 import { findNextSubstitution, nextAction, parseNextSteps } from './RandomizeNext.ts'
@@ -200,13 +200,19 @@ function Randomize(controls: any): JSX.Element {
     setState((s: RState | undefined) => reduceLoadDrive(s, text, file, depsOf(s), autoLoad))
   }
 
+  const driveFile = driveFileOf(state)
+  // Named after a Drive file that isn't known: nothing to reload from.
+  const canRefresh = !!driveFile || !sessionName(state)
+
   // Reload the items without resetting progress: from Drive when the text came
   // from there, else from the editor.
   async function refreshItems() {
+    if (!canRefresh) return
     try {
-      const file = state?.driveFile
+      const file = driveFile
       const text = file ? await fetchFileText(file.id, file.mimeType) : state?.session?.text || ''
-      setState((s: RState | undefined) => reduceRefresh(s, text, Date.now()))
+      // The session may have been switched during the download.
+      setState((s: RState | undefined) => s && driveFileOf(s)?.id !== file?.id ? s : reduceRefresh(s, text, Date.now()))
     } catch (e) {
       alert(`reload failed: ${e instanceof Error ? e.message : e}`)
     }
@@ -228,7 +234,7 @@ function Randomize(controls: any): JSX.Element {
     return <>
       { /* <a className="pr-[0.6075rem] select-none" style={state?.nextMemory ? {} : { opacity: '50%' }} onClick={() => recalc({ save: true })}>💾</a> */}
       <a className="pr-[0.6075rem] select-none" onClick={() => recalc({ eval: true, })}>🔄</a>
-      <a className="pr-[0.6075rem] select-none" title={state?.driveFile ? `reload ${state.driveFile.name}, keeping progress` : 'reload items, keeping progress'} onClick={() => refreshItems()}>♻️</a>
+      <a className="pr-[0.6075rem] select-none" style={{ opacity: canRefresh ? '1' : '0.5' }} title={driveFile ? `reload ${driveFile.name}, keeping progress` : canRefresh ? 'reload items, keeping progress' : 'no Drive file known for this session: load it with 📁'} onClick={() => refreshItems()}>♻️</a>
       <a className="pr-[0.6075rem] select-none" onClick={() => confirm('delete?') && (recalc({ eval: true, contents: '', execute: false }), setState((s: RState | undefined) => s && { ...s, driveFile: undefined }))}>❌{/* right now this breaks history of textarea */}</a>
       <DrivePicker
         onLoad={(text, file) => loadFromDrive(text, file)}

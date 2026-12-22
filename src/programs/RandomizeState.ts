@@ -49,6 +49,8 @@ export type Session = {
   created?: number,
   // When it was last the active one; the picker lists the newest first.
   opened?: number,
+  // The Drive file, while stashed; the active session's is `RState.driveFile`.
+  driveFile?: DriveFile,
   // The session picker itself: rebuilt from `sessions` on opening, never stashed.
   picker?: boolean,
 
@@ -89,7 +91,8 @@ export type RState = {
   // The sessions not active right now, by stash key.
   sessions?: Record<string, Session>,
 
-  // The Drive file the text was loaded from, for ♻️ to fetch again.
+  // The Drive file the active session was loaded from, for ♻️ to fetch again.
+  // Read it with driveFileOf.
   driveFile?: DriveFile,
 
   // Images gathered from the Drive folder, as [filename, rawUrl]. The URL is a frameless media URL with the key embedded.
@@ -400,6 +403,11 @@ const stickiedBefore = (card: CardState | undefined, session: string): boolean =
 
 // A session is named after its Drive file; the unnamed ones share ''.
 export const sessionName = (s: RState | undefined): string => s?.session?.name ?? ''
+
+// The active session's Drive file. A state saved when switching sessions kept
+// the file can hold another session's, which its name gives away.
+export const driveFileOf = (s: RState | undefined): DriveFile | undefined =>
+  s?.driveFile && s.driveFile.name === s.session?.name ? s.driveFile : undefined
 
 type EvalContext = AdditionalContext & { session: string }
 
@@ -1033,13 +1041,15 @@ export function activeSessionKey(s: RState | undefined): string | undefined {
 function stashActive(s: RState, now: number): RState {
   const active = s.session
   const empty = !active?.text && Object.values(active?.items || {}).every(deck => deck.length === 0)
-  if (!active || active.picker || empty) return { ...s, session: undefined }
+  const cleared: RState = { ...s, session: undefined, driveFile: undefined }
+  if (!active || active.picker || empty) return cleared
 
   const sessions = s.sessions || {}
   const stopped = reduceTimer(s, 'stop', null, now).session!
   const created = stopped.created ?? now
   const key = stashKey(sessions, stopped.name, created)
-  return { ...s, session: undefined, sessions: { ...sessions, [key]: { ...stopped, created, opened: now } } }
+  const driveFile = driveFileOf(s)
+  return { ...cleared, sessions: { ...sessions, [key]: { ...stopped, created, opened: now, ...(driveFile && { driveFile }) } } }
 }
 
 // Without any state there's no active session to stash.
@@ -1053,7 +1063,8 @@ export function reduceLoadSession(s: RState | undefined, key: string, now: numbe
   if (!s || !loaded) return s ?? defaultState
 
   const { [key]: _loaded, ...sessions } = s.sessions!
-  return { ...stashActive({ ...s, sessions }, now), session: { ...loaded, opened: now } }
+  const { driveFile, ...session } = loaded
+  return { ...stashActive({ ...s, sessions }, now), session: { ...session, opened: now }, driveFile }
 }
 
 // A Drive file names its session, and keeps a single one. Loading the file the

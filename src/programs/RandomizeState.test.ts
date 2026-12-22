@@ -11,7 +11,7 @@ import {
   RState, RecalcDeps, ItemActions,
   reduceRecalc, reduceTimer, reduceSetBpm, reduceMetro, reduceMetroClick, reduceSpawn, reduceCleanSubdeck, reduceEnterDeck, reduceEnterSubdeck, hasSubdeck, liveSubdeckName, reducePopOne, reducePopTo, deckPath,
   defaultBpm, defaultState, Scheduler, itemMetroAccents, itemMetroBpm, itemMetroTones, recalcMetro,
-  RStateV6, Session, migrateV5, migrateV6, migrateV7, migrateV8, migrateV9, withSession, reduceOpenPicker, reduceLoadSession, reduceDeleteSession, reduceLoadDrive, sessionStamp, resolveDecks, resolveAt, reduceRefresh, reduceNewText, reduceInsertItem, reduceAppendToCurrent,
+  RStateV6, Session, migrateV5, migrateV6, migrateV7, migrateV8, migrateV9, withSession, reduceOpenPicker, reduceLoadSession, reduceDeleteSession, reduceLoadDrive, driveFileOf, sessionStamp, resolveDecks, resolveAt, reduceRefresh, reduceNewText, reduceInsertItem, reduceAppendToCurrent,
 } from './RandomizeState.ts'
 
 const keepOrder: Scheduler = items => items
@@ -1684,6 +1684,25 @@ describe('sessions — stashing, the picker, loading', () => {
 
       s = reduceOpenPicker(s, deps({ now: T }))
       expect(keys(s).sort()).toStrictEqual(['A.rndl', 'B.rndl'])
+    })
+
+    test('each session keeps its own Drive file through switches; the picker and a typed one have none', () => {
+      let s = drive(evaluated('-=-\ntyped'), 'A.rndl', '-=-\na')
+      s = drive(s, 'B.rndl', '-=-\nb')
+      s = reduceLoadSession(s, 'A.rndl', T)
+      expect(s.driveFile).toStrictEqual(file('A.rndl'))
+      s = reduceOpenPicker(s, deps({ now: T }))
+      expect(s.driveFile).toBeUndefined()
+      s = reduceLoadSession(s, 'B.rndl', T)
+      expect(s.driveFile).toStrictEqual(file('B.rndl'))
+      s = reduceLoadSession(s, 'session-20261024-1407', T)
+      expect(s.driveFile).toBeUndefined()
+    })
+
+    test('a Drive file left over from another session is not the active one\'s, nor stashed with it', () => {
+      const s: RState = { ...withSession(evaluated('-=-\na'), { name: 'A.rndl' }), driveFile: file('B.rndl') }
+      expect(driveFileOf(s)).toBeUndefined()
+      expect(reduceOpenPicker(s, deps({ now: T })).sessions!['A.rndl'].driveFile).toBeUndefined()
     })
 
     test('a session not from Drive is stashed too', () => {
