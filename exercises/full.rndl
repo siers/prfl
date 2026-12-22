@@ -68,7 +68,11 @@ S-Direction2: [allKeysMinMaj()]:inline:show-1 [zipLongestShuf(shuffleX(`uudd`, 8
 S-Direction3: [allKeysMinMaj()]:inline:show-1 [zipLongestShuf(shuffleX(`uudd`, 8), `/`, ss(`ABCDEFG`), `/`, ss(`I II III IV`)).map(x=>x.join(``))]:show-1:inline [`4f`]next:inline
 S-Direction4: [allKeysMinMaj()]:inline:show-1 [zipLongestShuf(shuffleX(`uudd`, 8), `/`, ss(`ABCDEFG`), `/`, ss(`1p 2p 3p 4p 5p 6p 7p`)).map(x=>x.join(``))]:show-1:inline [`4f`]next:inline
 S-DirectionSub: [allKeysMinMaj()]key:hide [zipLongestShuf(shuffleX(`uudd`, 8), `/`, shuffleX(\[fields.key.at(0), fields.key.at(0), modulateModalKeyString(fields.key.at(0), 'sub') ?? '-', modulateModalKeyString(fields.key.at(0), 'sub') ?? '-'\], 8)).map(x=>x.join(``))]:show-1:inline [`4f`]next:inline
-PositionNotes: [keyChoice()]:nonrotated #br [(f => { const ps = ToneLibViolin.positionsForKey(ToneLib.modeScale(ToneLib.parseModalKey(f.keys.at(0)))); const pos = f.pos?.length ? f.pos : range(1, ps.length).map(String); return { pos: { tags: s(`show-1 inline nonrotated stable`), contents: pos }, notes: { tags: s(`show-1 deps-keys deps-pos`), contents: shuffle(ps.at(Number(pos.at(0)) - 1).flat().map(n => ToneLib.render(n))) } } })(fields)] [s(`s ∞f`)]next:nonrotated [60]metro:show-1:inline #sticky
+PositionNotes: [keyChoice(`kMinmaj`)]:nonrotated #br [(f => { const ps = ToneLibViolin.positionsForKey(ToneLib.modeScale(ToneLib.parseModalKey(f.keys.at(0)))); const pos = f.pos?.length ? f.pos : range(1, ps.length).map(String); return { pos: { tags: s(`show-1 inline nonrotated stable`), contents: pos }, notes: { tags: s(`show-1 deps-keys deps-pos`), contents: shuffle(ps.at(Number(pos.at(0)) - 1).flat().map(n => ToneLib.render(n))) } } })(fields)] [s(`s ∞f`)]next:nonrotated [60]metro:show-1:inline #sticky
+# example backing track Am https://www.youtube.com/watch?v=DmZnyWg3_8o
+# ex bt Db https://www.youtube.com/watch?v=C6jDzw0DKfM
+-=- S-Restriction
+S-OctaveRestriction: [keyChoice(`kMinmaj`)]:nonrotated #br [(f => { const inKey = new Map(ToneLib.modeScale(ToneLib.parseModalKey(f.keys.at(0))).map(n => \[ToneLib.pitchClass(n), n\])); return { notes: { tags: s(`show-1 deps-keys`), contents: shuffle(range(0, 11).map(Number).map(pc => ToneLib.renderN(inKey.get(pc) ?? pick(ToneLib.enharmonics(pc).filter(n => Math.abs(n.alter) <= 1))))) } } })(fields)] [s(`s ∞f`)]next:nonrotated #sticky
 # Scales
 -=- S-ChromArp #unscheduled
 S-Pos-ChromArp1: [zipLongest(ss(`↑↓`), ss(`p1,p2a,p2b,p3a,p3b,p4,p5a,p5b,p6a,p6b,p7`))] [metroS(50, 8)]metro:show-1:inline
@@ -104,7 +108,7 @@ S-4ocFingered: [allKeysMinMaj()]key:show-1:inline:nonrotated [ExFingered4oc.tags
 S-String: [allKeysMinMaj()]key:freeze:show-1 [ss(`G D A E`)]string:show-1:inline [ss(`(3214)(), (231)(), (111234)()`)]inventory:show-1:nonrotated:inline [stringShiftsFingered(fields.key.at(0), fields.string.at(0), fields.inventory.at(0))]:computed:show-1
 # , -4321, -421, -321, 1233-4, -1, -1-2
 -=- ViolinScales
-S-Oc, S-Direction, S-Cues, S-StringB*, S-ChromArp, S-Positions
+S-Oc, S-Direction, S-Cues, S-StringB*, S-ChromArp, S-Positions, S-Restriction
 # S-CuePositions: all chromatic mediants
 S-DimDbl: [allKeysMinMaj()]:show-1 [zipLongestShuf(ss(`3rd:13 3rd:24 6th:12 6th:23 6th:34`), `:`, ss(`GD DA AE`))]:show-3
 S-ChromaticSlide: [ExChromaticSlide.slides(shuffleX(`GDAE`, 4))]:show-4
@@ -180,6 +184,7 @@ Song-CaroLaccio
 Song-ArcangeloDelLeuto
 LaughingInTheRain
 # MozartSonataFacile: until repetition
+ZiemassvetkuDziesmas2
 # Warmups
 -=- RhythmicalChains
 OffsetsInto8SubDiv: [ss(`1 2 3 4 5 6 7`)]:show-1 aim metro = 60
@@ -345,6 +350,8 @@ S-Pos-Whole: [allKeys()]key:inline:show-4 [ss(`1234567`)]:computed [`s 28r`]next
 -=- Diminished
 # Diminished-Free: piano, doms, chunk [ss(`2 3 4 5 6b 7b 7 1#`)]:show-1 [allKeys()]:show-1
 Diminished-EC: play scales #br [ss(`hd-L hd-M hd-H hd-all`)]hd:show-1:nonrotated:inline [ToneLib.filterEquivalent(allKeys(), fields.hd.at(0))]:computed:deps-hd:show-1:inline [ss(`2 3 4 5 6b 7b 7 1#`)]:show-1:inline
+-=- Enclosures
+Enc-Thirds-LN: [keyChoice()] [`https://www.instagram.com/reels/Dg-MZF0HMmA/`]instagram:link:covered
 -=- Jazz #unscheduled
 YouNightMusic
 Jazz1*
@@ -354,6 +361,7 @@ Altered [`30m/1w`]quota
 Whole [`30m/1w`]quota
 VL
 Licks
+Enclosures
 Problem-FindRecognition: [keyChoice()]
 Problem-OctaveFrameRestriction: key:[allKeys()] restrict:[allKeys()]
 Problem-DomFind: [ss(`6b 7b`)]:show-1 [keyChoice()] #sticky
@@ -399,6 +407,12 @@ Lick-Kuzak-Min-251: [keyChoice('kMin')] [`https://www.instagram.com/reels/DhHKzs
 Lick-20261222-OutlineShred: [keyChoice()] [`https://drive.google.com/file/d/16ujan093GLTuO-7tj53Ao_RryzQLip0Z/view`]drive:link:covered
 SwingRhythm-20261222: [`https://drive.google.com/file/d/16EwMRnfgVxBGz-7Cwla-NmIeeuengyiz/view`]drive:link:covered
 CharlieTranRhythm-20261222: [`https://youtube.com/shorts/YWyIwB_LSfg`]youtube:link:covered [`https://drive.google.com/file/d/1voL_sb6SGXCCmAJ5dSta7a4NPB1zFwrw/view`]rhythm1:link:covered [`https://drive.google.com/file/d/1D2mAx3lRpe77D9SnUTyblz9HfnVXUtdt/view`]rhythm2:link:covered
+Lick-20261222-TritoneMario: [keyChoice()] [`https://drive.google.com/file/d/1rU7cX1FH5b725BSdEkWVN9zWKCrCNUgC/view`]drive:link:covered
+Lick-TedRogr1625-Triplet: [keyChoice()] [`https://www.instagram.com/reels/DgrrfKzIiYk/`]instagram:link:covered
+Lick-TedRogr-32nds: [keyChoice()] [`https://www.instagram.com/reels/Dgp9Ay0NrQc/`]instagram:link:covered
+Lick-SwingMarchis: [keyChoice()] [`https://www.instagram.com/reels/Dgkf7V2q4Nm/`]instagram:link:covered
+# Lick-DiminishedHard: [keyChoice()] [`https://www.instagram.com/reels/DgTjXHNs-Kc/`]instagram:link:covered
+Lick-PentShfit-20261122: [keyChoice()] [`https://drive.google.com/file/d/1b2vQVjYTJwavoLY92pJe8YfjZoVKoJfD/view`]drive:link:covered
 -=- DrillsUntested
 -=- MorningRecall
 AmyBeach1, Bach1, Kayser1, FSRS-Test20261019
