@@ -772,6 +772,7 @@ export default Randomize
 // TODO: Clock.ts has imperative operations
 // TODO: has Lattice.ts been tested for CRDT rules?
 // TODO: is the typeclass implementation of Lattice.ts good?
+// TODO: timers could have ids and subdeck items could inherit the parent review ids in addition to their own
 
 // TODO: scheduling: flag to switch to a task on time interval basis (Learn Faster, Perform Better strategy)
 // TODO: execution: view with one item
