@@ -204,6 +204,26 @@ describe('reduceRecalc — item actions', () => {
     expect(card(commit(reviewed, 0))).toStrictEqual(card(reviewed))
   })
 
+  test('an item marked done loses the time on its timer, running or not; a buried one keeps it', () => {
+    const timerAfter = (item: ItemActions, timer: Timer, hideDone: boolean) => {
+      const s = stateOf(['a', 'b'])
+      s.session!.totalTimer = timer
+      s.session!.items![DEFAULT_DECK][0].timer = timer
+      const after = reduceRecalc(s, { item, hideDone }, deps({ hideDone }))
+      return [after.session!.items![DEFAULT_DECK].find(i => i.key === 'a')!.timer, after.session!.totalTimer]
+    }
+    const stopped = (length: number): Timer => ({ kind: 'stopped', length, running: false })
+    const started = (start: number): Timer => ({ kind: 'started', start, running: true })
+    const ran = started(NOW - 60_000)
+
+    expect(timerAfter({ reviewed: true, done: true }, ran, true)).toStrictEqual([stopped(0), ran])
+    expect(timerAfter({ reviewed: false, done: true }, ran, true)).toStrictEqual([stopped(0), ran])
+    // done ones shown: the card stays current, its timer starting over
+    expect(timerAfter({ reviewed: true, done: true }, ran, false)).toStrictEqual([started(NOW), ran])
+    expect(timerAfter({ reviewed: true, done: true }, stopped(60_000), false)).toStrictEqual([stopped(0), stopped(60_000)])
+    expect(timerAfter({ reviewed: false, done: false, bury: true }, ran, true)).toStrictEqual([stopped(60_000), ran])
+  })
+
   test('a ✅ with a finished typing passage stores its wpm, typing time and accuracy on the review', () => {
     const s = stateOf(['a', 'b'])
     s.session!.items![DEFAULT_DECK][0].timer = { kind: 'stopped', length: 60 * 1000, running: false }

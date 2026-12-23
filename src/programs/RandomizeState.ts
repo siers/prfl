@@ -494,6 +494,8 @@ export function modifyItemState(
     return {
       ...item,
       done: controls.done === undefined ? item.done : controls.done,
+      // Its time went into the review above, so a later one doesn't count it again.
+      ...(controls.done === true && { timer: freshTimerOrRestart(now, item.timer ?? null) }),
       dropped: (dropped + (controls.bury === true ? 1 : 0)) * (controls.unreview === true ? 0 : 1),
       ...(controls.fold !== undefined && { folded: controls.fold }),
     } satisfies ItemRef
