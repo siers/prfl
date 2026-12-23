@@ -107,11 +107,16 @@ describe('keyChoice', () => {
       .toBe('| G7alt | C^7 | E7alt | A-7 | C#7alt | F#^7 | Bb7alt | Eb-7 |')
   })
 
+  test('progression: pfxDim leads into each key\'s seventh chord by the diminished seventh on its leading tone, double sharps respelled', () => {
+    expect(progression(['C', 'Am', 'F#', 'Cb', 'Ebm', 'G#m', 'D#m', 'A#m'], 'pfxDim'))
+      .toBe('| Bo7 | C^7 | G#o7 | A-7 | E#o7 | F#^7 | Bbo7 | Cb^7 | Do7 | Eb-7 | Go7 | G#-7 | Do7 | D#-7 | Ao7 | A#-7 |')
+  })
+
   test('a card stored with the old quals takes the new ones on a k click, keeping its qual', () => {
     let line = rotateInterpolableLine(card(`'kRm'`), 'qual')
     line = { ...line, source: { ...line.source!, substitutions: line.source!.substitutions!.map(s => s.tag === 'qual' ? { ...s, contents: ['add7', 'dom', 'id'] } : s) } }
     line = rotateInterpolableLine(line, 'k')
-    expect(fields(line).qual).toStrictEqual(['add7', 'dom', 'pfx2', 'pfx5', 'pfx25', 'pfxAlt', 'id'])
+    expect(fields(line).qual).toStrictEqual(['add7', 'dom', 'pfx2', 'pfx5', 'pfx25', 'pfxAlt', 'pfxDim', 'id'])
   })
 
   test('qual shows under every choice, id by default, and keeps its choice across k clicks', () => {
@@ -122,7 +127,7 @@ describe('keyChoice', () => {
       seen.push(`${f.k[0]}:${f.qual.join(' ')}:${f.chords[0] === progression(f.keys, f.qual[0])}`)
       line = rotateInterpolableLine(line, j === 1 ? 'qual' : 'k')
     }
-    expect(seen).toStrictEqual(['kMin:id add7 dom pfx2 pfx5 pfx25 pfxAlt:true', 'kMaj:id add7 dom pfx2 pfx5 pfx25 pfxAlt:true', 'kMaj:add7 dom pfx2 pfx5 pfx25 pfxAlt id:true', 'kMinmaj:add7 dom pfx2 pfx5 pfx25 pfxAlt id:true'])
+    expect(seen).toStrictEqual(['kMin:id add7 dom pfx2 pfx5 pfx25 pfxAlt pfxDim:true', 'kMaj:id add7 dom pfx2 pfx5 pfx25 pfxAlt pfxDim:true', 'kMaj:add7 dom pfx2 pfx5 pfx25 pfxAlt pfxDim id:true', 'kMinmaj:add7 dom pfx2 pfx5 pfx25 pfxAlt pfxDim id:true'])
   })
 
   test('noBack by default leaves chords empty, so no chart; back charts the keys as they stand', () => {
@@ -148,7 +153,7 @@ describe('keyChoice', () => {
       for (const tag of ['k', 'qual', 'k', 'k', 'size', 'qual', 'rng', 'eqOrder', 'eq', 'mode', 'dir', 'qual', 'k']) {
         line = rotateInterpolableLine(line, tag)
         const f = fields(line)
-        expect([f.back[0], f.qual.length, f.chords]).toStrictEqual(['back', 7, [progression(f.keys, f.qual[0])]])
+        expect([f.back[0], f.qual.length, f.chords]).toStrictEqual(['back', 8, [progression(f.keys, f.qual[0])]])
       }
     }
   })
