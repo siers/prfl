@@ -22,6 +22,15 @@ function writeSessionParam(key: string): void {
   }
 }
 
+// The stashed session the parameter names: its exact key, else the one key
+// that matches ignoring case, as a hand-typed ?session=typing means Typing.
+function sessionKeyFor(state: RState, asked: string): string | undefined {
+  const keys = Object.keys(state.sessions ?? {})
+  if (keys.includes(asked)) return asked
+  const folded = keys.filter(k => k.toLowerCase() === asked.toLowerCase())
+  return folded.length === 1 ? folded[0] : undefined
+}
+
 export function useSessionParam(state: RState, setState: (f: (s: RState | undefined) => RState) => void) {
   const active = activeSessionKey(state) ?? ''
   // The parameter picks the session only on opening; from then on it follows.
@@ -31,10 +40,11 @@ export function useSessionParam(state: RState, setState: (f: (s: RState | undefi
     const asked = sessionParam()
     if (asked === null) return
 
-    if (!opened.current && asked && asked !== active) {
-      if (state.sessions?.[asked]) {
+    if (!opened.current && asked && asked.toLowerCase() !== active.toLowerCase()) {
+      const key = sessionKeyFor(state, asked)
+      if (key !== undefined) {
         opened.current = true
-        setState(s => reduceLoadSession(s, asked, Date.now()))
+        setState(s => reduceLoadSession(s, key, Date.now()))
         return
       }
       console.warn(`?session=${asked}: no such session`)

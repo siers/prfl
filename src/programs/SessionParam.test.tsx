@@ -58,6 +58,16 @@ test('the picker empties the parameter, picking a session fills it again', () =>
   expect(seen()).toStrictEqual(['b', '?session=typing'])
 })
 
+test('the parameter matches a session ignoring case, then names it as stored', () => {
+  open('?session=Typing')
+  expect(seen()).toStrictEqual(['b', '?session=typing'])
+})
+
+test('naming the active session in another case keeps it', () => {
+  open('?session=FULL')
+  expect(seen()).toStrictEqual(['a', '?session=full'])
+})
+
 test('an unknown session leaves the active one, and the parameter names that', () => {
   open('?session=nope')
   expect(seen()).toStrictEqual(['a', '?session=full'])
