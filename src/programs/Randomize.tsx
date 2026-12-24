@@ -30,6 +30,8 @@ import { DrivePicker } from './DrivePicker.tsx'
 import { DriveFile, fetchFileText } from '../lib/GoogleDrive.ts'
 import { deviceReplica, tick } from './Clock.ts'
 import { useSync } from './RandomizeSync.ts'
+import { signInError, useProfile, useSyncKey } from './Account.ts'
+import { signIn, signOut } from '../lib/SyncServer.ts'
 import { useSessionParam } from './SessionParam.ts'
 
 // appended to the current card, on a line of its own
@@ -38,7 +40,10 @@ const APPEND_KEY_CHOICE = '#br [keyChoice()]'
 function Randomize(controls: any): JSX.Element {
   const { setState, advanceRef } = controls
 
-  const [switcherOpen, setSwitcherOpen] = useState(false)
+  // Opened on coming back from a failed sign-in, to say why.
+  const [switcherOpen, setSwitcherOpen] = useState(!!signInError)
+  const signedIn = !!useSyncKey()
+  const profile = useProfile()
   // Clicking the sheet, or the chart's ⛶, swaps the whole UI for the slim view.
   const [sheetFocus, setSheetFocus] = useState(false)
   // The item's panels are the sheet, the chord chart and the images below the
@@ -277,21 +282,46 @@ function Randomize(controls: any): JSX.Element {
       .then(() => burstEmojiNotif('📋'), e => { console.warn('copy failed', e); burstEmojiNotif('❌') })
   }
 
-  // Program switcher, ported from the old App sidebar. Its toggle and panel are
-  // position:fixed, so it renders at the top of the element. The panel hosts the
-  // one-off commands.
-  // The sidebar's toggle, at the toolbar's right end; it stays above the open sidebar
-  // so it closes it too.
+  // The sidebar, ported from the old App program switcher: the profile, and the
+  // one-off commands. Its toggle and panel are position:fixed, so it renders at
+  // the top of the element.
+  // The sidebar's toggle, at the toolbar's right end: the profile's picture (or
+  // initial), 👤 when signed out. It stays above the open sidebar so it closes it too.
   function sidebarToggle(): JSX.Element {
-    const bars = <svg viewBox="0 0 16 16" width="1em" height="1em" aria-hidden="true">
-      <path d={switcherOpen ? 'M3 3l10 10M13 3L3 13' : 'M2 3h12M2 8h12M2 13h12'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    const close = <svg viewBox="0 0 16 16" width="1em" height="1em" aria-hidden="true">
+      <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
     </svg>
-    return <a className="sidebar-toggle select-none justify-self-end" title="switch program" onClick={_ => setSwitcherOpen(o => !o)}>{bars}</a>
+    return <a className="sidebar-toggle select-none justify-self-end" title={profile?.name || (signedIn ? 'signed in' : 'signed out')} onClick={_ => setSwitcherOpen(o => !o)}>
+      {switcherOpen ? close : avatar()}
+    </a>
+  }
+
+  function avatar(): JSX.Element {
+    if (profile?.picture) return <img className="avatar" src={profile.picture} referrerPolicy="no-referrer" alt="" />
+    if (signedIn) return <span className="avatar avatar-initial">{(profile?.name || '?').slice(0, 1)}</span>
+    return <span>👤</span>
+  }
+
+  // Signed out, the cards stay on this device; signed in, they sync with the
+  // account's other devices (a dev server's with its dev space).
+  function profileItems(): JSX.Element {
+    const error = signInError && <div className="sidebar-note sidebar-error">{signInError}</div>
+    if (!signedIn) return <>
+      <div className="sidebar-item select-none" title="sync cards across devices, read Google Drive" onClick={signIn}>🔑 sign in with Google</div>
+      <div className="sidebar-note">cards stay on this device</div>
+      {error}
+    </>
+    return <>
+      <div className="sidebar-profile">{avatar()}<span className="truncate">{profile?.name || 'signed in'}</span>{profile?.dev && <span className="sidebar-dev">dev</span>}</div>
+      <div className="sidebar-item select-none" title="stop syncing on this device" onClick={_ => signOut()}>🚪 sign out</div>
+    </>
   }
 
   function programSwitcher(): JSX.Element {
     return <>
       <div className={`sidebar ${switcherOpen ? 'sidebar-open' : ''}`}>
+        {profileItems()}
+        <div className="sidebar-rule" />
         <div className="sidebar-item select-none" title="pick a session" onClick={_ => { openPicker(); setSwitcherOpen(false) }}>🗂️ sessions</div>
         <div className="sidebar-item select-none" title="add a key choice to the current card" onClick={_ => { appendToCurrent(APPEND_KEY_CHOICE); setSwitcherOpen(false) }}>🔁 key choice</div>
         <div className="sidebar-item select-none" title="copy the stored state, as localStorage holds it" onClick={_ => { copyState(); setSwitcherOpen(false) }}>📋 copy state</div>

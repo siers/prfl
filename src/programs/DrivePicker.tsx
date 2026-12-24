@@ -1,5 +1,7 @@
 import { JSX, useEffect, useRef, useState } from 'react'
-import { DriveFile, fetchFileText, findFileByName, isSignedIn, listFolder, NeedsSignIn, normalizeFolderId, signIn, takeSignInFromUrl } from '../lib/GoogleDrive.ts'
+import { DriveFile, fetchFileText, findFileByName, listFolder, NeedsSignIn, normalizeFolderId } from '../lib/GoogleDrive.ts'
+import { signIn } from '../lib/SyncServer.ts'
+import { signInError, useSyncKey } from './Account.ts'
 import { ImageEntry, listImages } from '../lib/PrflAssets.ts'
 
 // The folder to browse: the one last chosen with 📂 (kept in localStorage),
@@ -77,6 +79,7 @@ export function DrivePicker({ onLoad, onAutoLoad, onImages }: Props): JSX.Elemen
   const [open, setOpen] = useState(false)
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
   const [folderId, setFolderId] = useState(savedFolder)
+  const signedIn = !!useSyncKey()
 
   // `?load=<name>`: list the folder, take the best name match, load it. Runs at
   // most once per mount (React 18 mounts twice in StrictMode, and the picker
@@ -84,8 +87,7 @@ export function DrivePicker({ onLoad, onAutoLoad, onImages }: Props): JSX.Elemen
   // is what makes that true.
   const autoLoaded = useRef(false)
   useEffect(() => {
-    // Back from Google's sign-in, which returns here with `?load=` intact.
-    const signInError = takeSignInFromUrl()
+    // Back from a failed Google sign-in, which returns here with `?load=` intact.
     if (signInError) {
       setStatus({ kind: 'error', message: signInError })
       setOpen(true)
@@ -222,7 +224,7 @@ export function DrivePicker({ onLoad, onAutoLoad, onImages }: Props): JSX.Elemen
             <div className="mt-1 flex gap-3 border-t pt-1 text-xs text-gray-500">
               <span className="cursor-pointer select-none" onClick={() => refreshList(folderId)}>🔄 refresh</span>
               <span className="cursor-pointer select-none" onClick={() => chooseFolder()}>📂 folder</span>
-              {status.kind !== 'signin' && !isSignedIn() && <span className="cursor-pointer select-none" title="read Drive as your Google account" onClick={signIn}>🔑 sign in</span>}
+              {status.kind !== 'signin' && !signedIn && <span className="cursor-pointer select-none" title="read Drive as your Google account" onClick={signIn}>🔑 sign in</span>}
               {onImages && <span className="cursor-pointer select-none" onClick={() => loadImages()}>🖼️ load images</span>}
             </div>
           )}

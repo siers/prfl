@@ -2,19 +2,21 @@ import { useEffect, useMemo, useRef } from 'react'
 import { mapParse, mapSerialize } from '../lib/Map.ts'
 import { type CardState, cards } from './CardLattice.ts'
 import { deviceReplica } from './Clock.ts'
-import { CLIENT, SERVER } from '../lib/SyncServer.ts'
+import { serverFetch } from '../lib/SyncServer.ts'
+import { useSyncKey } from './Account.ts'
 import { type RState, currentStateVersion } from './RandomizeState.ts'
 import { syncedCards } from './RandomizeTypes.ts'
 
 // Syncs the cards with the server (server/main.js), and backs the state up
-// there. Only the deployed app does: a dev server's cards stay its own.
+// there, while the device is signed in. A dev server's key reaches the
+// account's dev space, so its cards stay apart from the deployed app's.
 const BACKUP_EVERY = 12 * 60 * 60 * 1000
 
 const cardsOf = (s?: RState): Record<string, CardState> => s?.memory ? syncedCards(mapParse(s.memory)) : {}
 
 async function post<A>(path: string, body: string): Promise<A> {
   const headers = { 'Content-Type': 'application/json', 'X-Replica': deviceReplica() }
-  const res = await fetch(`${SERVER}/${CLIENT}/${path}`, { method: 'POST', headers, body })
+  const res = await serverFetch(path, { method: 'POST', headers, body })
   if (!res.ok) throw new Error(`${path}: ${res.status}`)
   return res.json()
 }
@@ -26,7 +28,7 @@ async function post<A>(path: string, body: string): Promise<A> {
 //
 // The state is backed up on coming into view, once `BACKUP_EVERY` has passed.
 export function useSync(state: RState | undefined, setState: (f: (s: RState) => RState) => void) {
-  const enabled = import.meta.env.PROD && state?.version === currentStateVersion
+  const enabled = !!useSyncKey() && state?.version === currentStateVersion
 
   const latest = useRef(state)
   latest.current = state
