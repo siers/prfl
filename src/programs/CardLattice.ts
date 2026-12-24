@@ -26,6 +26,8 @@ export type CardState = {
   // Sticky in each session, by the session's name. A sticky is only the
   // card's key: `stickies()` finds the card in the text when it shows it.
   stickyIn?: Record<string, Toggle>,
+  // The card's notes: the last text saved wins. Saving it empty clears them.
+  notes?: Lww<string>,
 }
 
 const reviewId = (r: SyncedReview) => `${r.time}:${r.replica ?? ''}`
@@ -42,6 +44,7 @@ export const card: Lattice<CardState> = struct<CardState>({
   fsrs: optional(min),
   sticky: optional(toggle),
   stickyIn: optional(record(toggle)),
+  notes: latest<Lww<string>>((a, b) => compareStamps(a.at, b.at)),
 })
 
 export const cards: Lattice<Record<string, CardState>> = record(card)
@@ -59,6 +62,7 @@ export function cardData(s: CardState): CardData {
     ...(s.fsrs !== undefined && { fsrs: s.fsrs }),
     ...(isOn(s.sticky) && { sticky: true }),
     ...(stuckIn(s).length > 0 && { stickyIn: stuckIn(s) }),
+    ...(s.notes?.value && { notes: s.notes.value }),
   }
 }
 
@@ -116,6 +120,8 @@ export const bannedAt = (at: Stamp, ban: boolean): CardState => ({ banned: ban ?
 
 export const bpmAt = (at: Stamp, bpm: number): CardState => ({ bpm: { at, value: bpm } })
 
+export const notesAt = (at: Stamp, text: string): CardState => ({ notes: { at, value: text } })
+
 export const fsrsAt = (at: Stamp): CardState => ({ fsrs: at.t })
 
 // Unstickying in `session` also erases a sticky from before sessions kept
@@ -147,7 +153,7 @@ export function cardsClock(cs: Record<string, CardState>, replica: string): Cloc
   const toggleT = (toggle?: Toggle) => Math.max(toggle?.on?.t ?? 0, toggle?.off?.t ?? 0)
   const last = Object.values(cs).reduce((t, c) => (c.reviews || []).reduce(
     (t, r) => Math.max(t, r.time),
-    Math.max(t, toggleT(c.reviewed), toggleT(c.banned), toggleT(c.sticky), ...Object.values(c.stickyIn ?? {}).map(toggleT), c.bpm?.at.t ?? 0, c.fsrs ?? 0),
+    Math.max(t, toggleT(c.reviewed), toggleT(c.banned), toggleT(c.sticky), ...Object.values(c.stickyIn ?? {}).map(toggleT), c.bpm?.at.t ?? 0, c.notes?.at.t ?? 0, c.fsrs ?? 0),
   ), 0)
   return { replica, last }
 }

@@ -56,6 +56,7 @@ export type CardData = {
   fsrs?: number, // Date.now() of the opt-in: scheduled by FSRS from then on
   sticky?: boolean, // shown by `stickies()` in every session until erased
   stickyIn?: string[], // the sessions whose `stickies()` show it until erased there
+  notes?: string, // the user's own notes on the card, never empty
 }
 
 export const isStickyIn = (card: CardData | null, session: string): boolean =>

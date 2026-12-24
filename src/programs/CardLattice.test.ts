@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { tick } from './Clock'
-import { CardState, bannedAt, stickyAt, stickyKeys, bpmAt, card, cardData, cards, cardsClock, fromCardData, fsrsAt, reviewedAt, unacceptedAt, unreviewedAt } from './CardLattice'
+import { CardState, bannedAt, stickyAt, stickyKeys, bpmAt, card, cardData, cards, cardsClock, fromCardData, fsrsAt, notesAt, reviewedAt, unacceptedAt, unreviewedAt } from './CardLattice'
 import { Lattice } from './Lattice'
 
 const T = Date.UTC(2026, 0, 1)
@@ -19,6 +19,8 @@ const samples: CardState[] = [
   bpmAt(b(T + 4), 100),
   fsrsAt(a(T + 5)),
   fsrsAt(b(T)),
+  notesAt(a(T + 7), 'bow lighter'),
+  notesAt(b(T + 8), ''),
   fromCardData({ reviewed: T - 1, bpm: 80, reviews: [{ time: T - 1, ...try_ }] }, a(T + 6)),
 ]
 
@@ -46,6 +48,11 @@ describe('card lattice', () => {
 
   test('the earliest fsrs opt-in wins', () => {
     expect(cardData(card.join(fsrsAt(a(T + 5)), fsrsAt(b(T))))).toStrictEqual({ fsrs: T })
+  })
+
+  test('the later notes win; empty notes read as none', () => {
+    expect(cardData(card.join(notesAt(b(T + 1), 'slower'), notesAt(a(T), 'bow lighter')))).toStrictEqual({ notes: 'slower' })
+    expect(cardData(card.join(notesAt(a(T), 'bow lighter'), notesAt(b(T + 1), '')))).toStrictEqual({})
   })
 
   test('an unban made after syncing a ban wins, though its phone\'s clock is behind', () => {

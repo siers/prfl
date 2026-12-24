@@ -9,7 +9,7 @@ import { type Timer, timerLength } from './Timers.ts'
 import * as ToneLib from '../lib/ToneLib.ts'
 import {
   RState, RecalcDeps, ItemActions,
-  reduceRecalc, reduceTimer, reduceSetBpm, reduceMetro, reduceMetroClick, reduceSpawn, reduceCleanSubdeck, reduceEnterDeck, reduceEnterSubdeck, hasSubdeck, liveSubdeckName, reducePopOne, reducePopTo, deckPath,
+  reduceRecalc, reduceTimer, reduceSetBpm, reduceNotes, reduceMetro, reduceMetroClick, reduceSpawn, reduceCleanSubdeck, reduceEnterDeck, reduceEnterSubdeck, hasSubdeck, liveSubdeckName, reducePopOne, reducePopTo, deckPath,
   defaultBpm, defaultState, Scheduler, itemMetroAccents, itemMetroBpm, itemMetroTones, recalcMetro,
   RStateV6, Session, migrateV5, migrateV6, migrateV7, migrateV8, migrateV9, withSession, reduceOpenPicker, reduceLoadSession, reduceDeleteSession, reduceLoadDrive, driveFileOf, sessionStamp, resolveDecks, resolveAt, reduceRefresh, reduceNewText, reduceInsertItem, reduceAppendToCurrent,
 } from './RandomizeState.ts'
@@ -770,6 +770,14 @@ describe('reduceTimer', () => {
     s = reduceTimer(s, 'subtract-and-restart', null, NOW + 1000)
     expect(resolveDecks(s)[DEFAULT_DECK][0].timer?.running).toBe(false) // outer ancestor resynced to totalTimer (stopped)
     expect(resolveDecks(s)['Scale/zip'][0].timer?.running).toBe(false) // inner ancestor resynced too
+  })
+})
+
+describe('reduceNotes', () => {
+  test('saves the notes on the card, and an empty text clears them', () => {
+    const noted = reduceNotes(stateOf(['a', 'b']), 'b', 'bow lighter')
+    expect(cardMemory(mapParse(noted.memory!))['b']).toStrictEqual({ notes: 'bow lighter' })
+    expect(cardMemory(mapParse(reduceNotes(noted, 'b', '').memory!))['b']).toStrictEqual({})
   })
 })
 

@@ -1,4 +1,5 @@
 import './CardOverlay.css'
+import { useState } from 'react'
 import type { CardData, Review } from './RandomizeTypes'
 import type { Bans } from './CardLattice'
 import { ms } from './Timers.ts'
@@ -12,13 +13,41 @@ export function reviewDate(time: number): string {
 
 // A long-pressed card's options, over everything. A spawned card has no sticky:
 // a sticky is a key, which `stickies()` finds in the text.
-export function CardMenu({ onReviews, onUndone, onCommitTime, onSticky, onClose }: { onReviews: () => void, onUndone: () => void, onCommitTime: () => void, onSticky?: () => void, onClose: () => void }) {
+export function CardMenu({ onReviews, onNotes, onUndone, onCommitTime, onSticky, onClose }: { onReviews: () => void, onNotes: () => void, onUndone: () => void, onCommitTime: () => void, onSticky?: () => void, onClose: () => void }) {
   return <div className="card-menu" onClick={onClose}>
     <button className="card-menu-reviews" onClick={e => { e.stopPropagation(); onReviews() }}>reviews</button>
+    <button className="card-menu-notes" onClick={e => { e.stopPropagation(); onNotes() }}>notes</button>
     <button className="card-menu-undone" onClick={e => { e.stopPropagation(); onUndone() }}>undone</button>
     <button className="card-menu-commit-time" title="record the time as a review, keeping the last reviewed date" onClick={e => { e.stopPropagation(); onCommitTime() }}>commit time</button>
     {onSticky && <button className="card-menu-sticky" title="show this card in stickies() from the next evaluation on" onClick={e => { e.stopPropagation(); onSticky() }}>sticky</button>}
     <button className="card-menu-close" onClick={e => { e.stopPropagation(); onClose() }}>close</button>
+  </div>
+}
+
+// A card's notes, being written: in place of the items and their panels.
+// Saving an empty text clears them.
+export function NotesEditor({ notes, onSave, onClose }: { notes: string, onSave: (text: string) => void, onClose: () => void }) {
+  const [text, setText] = useState(notes)
+  return <div className="notes-editor">
+    <textarea autoFocus value={text} onChange={e => setText(e.target.value)} />
+    <div className="notes-editor-buttons">
+      <button className="notes-editor-save" onClick={() => onSave(text.trim())}>save</button>
+      <button className="notes-editor-cancel" onClick={onClose}>cancel</button>
+    </div>
+  </div>
+}
+
+// A card's notes, read: a pane under the items, like the review table. Its
+// buttons float in the text's corner, taking no line of their own.
+export function NotesPane({ notes, onEdit, onClose }: { notes: string, onEdit: () => void, onClose: () => void }) {
+  return <div className="notes-pane">
+    <div className="notes-pane-text">
+      <span className="notes-pane-buttons">
+        <a title="edit the notes" onClick={onEdit}>✏️</a>
+        <a title="close" onClick={onClose}>✕</a>
+      </span>
+      {notes}
+    </div>
   </div>
 }
 

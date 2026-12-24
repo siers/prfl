@@ -3,7 +3,7 @@
 import { type AdditionalContext, appendInterpolations, blockDeckName, blockNames, blockRef, evalBlockDeck, evalContentsMem, evalRenderLine, hashKey, interpolateSubtToStringPlain, rerollSubstitution, rotateInterpolableLine, scheduleItems, setSubstitutionContents, setSubstitutionHead } from './RandomizeLang.js'
 import { BlockHeaders, RenderLine, isSounded, makeEmptyMemory, orderField } from './RandomizeLangTypes.js'
 import { CardData, ItemRef, Lines, UserItem, cardChange, cardStamp, findCard, markStartsDone, resolveItem, syncedCards } from './RandomizeTypes.js'
-import { type CardState, bannedAt, bpmAt, committedAt, fromCardsData, fsrsAt, reviewedAt, stickyAt, unacceptedAt, unreviewedAt } from './CardLattice.ts'
+import { type CardState, bannedAt, bpmAt, committedAt, fromCardsData, fsrsAt, notesAt, reviewedAt, stickyAt, unacceptedAt, unreviewedAt } from './CardLattice.ts'
 import type { Stamp } from './Clock.ts'
 import { Timer, timerLength, logicalTimerLength, freshTimer, freshTimerOrRestart, toStartedTimer, toStoppedTimer, timerSubtract, zeroedStoppedTimer } from './Timers.ts'
 import { mapParse, mapSerialize } from '../lib/Map.js'
@@ -615,6 +615,16 @@ export function reduceTimer(s: RState | undefined, commandIn: TimerCommand, targ
   }), ss.items || {})
 
   return withSession(s, { totalTimer, items, ...(commandIn == 'restart-global' ? { totalCarried: 0 } : {}) })
+}
+
+// ── notes ───────────────────────────────────────────────────────────────────
+
+// Saves `text` as the notes of the card `key`; an empty text clears them.
+export function reduceNotes(s: RState | undefined, key: string, text: string, now: number = Date.now()): RState {
+  const memory = withMemory(s?.memory, memory => {
+    if ((findCard(memory, key)?.notes ?? '') !== text) cardChange(memory, key, notesAt(cardStamp(memory, now), text))
+  })
+  return { ...s, memory } as RState
 }
 
 // ── bpm / metro ──────────────────────────────────────────────────────────────

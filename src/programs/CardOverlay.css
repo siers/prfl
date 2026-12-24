@@ -14,7 +14,7 @@
   font-size: 1.2em; text-transform: uppercase; letter-spacing: 0.05em;
   box-shadow: 0 2px 10px rgba(0,0,0,0.15);
 }
-.card-menu-reviews, .card-menu-undone, .card-menu-commit-time, .card-menu-sticky { color: black; font-weight: 700; }
+.card-menu-reviews, .card-menu-notes, .card-menu-undone, .card-menu-commit-time, .card-menu-sticky { color: black; font-weight: 700; }
 .card-menu-close { color: #4796e6; font-weight: 400; }
 
 .review-table {
@@ -33,3 +33,35 @@
 .review-table table { border-collapse: collapse; white-space: nowrap; font-variant-numeric: tabular-nums; margin: 0 auto; }
 .review-table-total td { font-weight: 700; }
 .review-table th, .review-table td { border: 1px solid #ddd; padding: 0.2em 0.6em; text-align: left; }
+
+/* notes — the editor takes the items' whole space, the pane sits under them */
+
+.notes-editor {
+  flex: 1; min-height: 0;
+  display: flex; flex-direction: column; gap: 0.6em;
+  padding: 10px;
+}
+.notes-editor textarea {
+  flex: 1; min-height: 0; width: 100%;
+  padding: 0.5em; border: 1px solid #ccc; border-radius: 6px;
+  font-size: 16px; resize: none;
+}
+.notes-editor-buttons { display: flex; gap: 0.6em; justify-content: center; }
+.notes-editor-buttons button {
+  background: white; border: none; border-radius: 8px;
+  min-width: 7em; padding: 0.5em 1.2em;
+  text-transform: uppercase; letter-spacing: 0.05em;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+}
+.notes-editor-save { color: black; font-weight: 700; }
+.notes-editor-cancel { color: #4796e6; font-weight: 400; }
+
+.notes-pane {
+  position: relative; flex: none;
+  background: white; color: black;
+  font-size: 16px; font-weight: 400;
+  padding: 0.5em 1em;
+}
+.notes-pane-buttons { float: right; margin-left: 0.6em; }
+.notes-pane-buttons a { color: black; font-size: 1.4em; padding: 0 0.3em; cursor: pointer; }
+.notes-pane-text { white-space: pre-wrap; text-align: left; max-height: 33dvh; overflow: auto; }

@@ -3,7 +3,7 @@ import React, { JSX, MouseEventHandler, RefObject, useEffect, useRef, useState }
 
 import { interpolateSubtToStringPlain } from './RandomizeLang.js'
 import { hasButtons, hasFold, isTyped, Substitution } from './RandomizeLangTypes.js'
-import { UserItem, findBans } from './RandomizeTypes.js'
+import { UserItem, findBans, findCard } from './RandomizeTypes.js'
 import { quotaSummary } from './RandomizeQuota.ts'
 import { Timer, padRight, timerLength, hm_ms, ms } from './Timers.ts'
 
@@ -18,13 +18,13 @@ import { ErrorBoundary } from 'react-error-boundary'
 import {
   Args, Metro, RState, RStateV6, RStateV7, RecalcDeps, TimerCommand,
   defaultBpm, defaultState,
-  deckPath, driveFileOf, hasSubdeck, liveSubdeckName, migrateV5, migrateV6, migrateV7, migrateV8, migrateV9, reduceLoadDrive, reduceOpenPicker, reduceLoadSession, reduceDeleteSession, resolveDecks, reduceRefresh, reduceNewText, itemMetroAccents, itemMetroChords, itemMetroTones, itemSkipped, reduceMetro, reduceMetroClick, reducePopOne, reducePopTo, reduceRecalc, reduceSpawn, reduceCleanSubdeck, reduceEnterSubdeck, reduceAppendToCurrent, reduceTimer, sessionName,
+  deckPath, driveFileOf, hasSubdeck, liveSubdeckName, migrateV5, migrateV6, migrateV7, migrateV8, migrateV9, reduceLoadDrive, reduceNotes, reduceOpenPicker, reduceLoadSession, reduceDeleteSession, resolveDecks, reduceRefresh, reduceNewText, itemMetroAccents, itemMetroChords, itemMetroTones, itemSkipped, reduceMetro, reduceMetroClick, reducePopOne, reducePopTo, reduceRecalc, reduceSpawn, reduceCleanSubdeck, reduceEnterSubdeck, reduceAppendToCurrent, reduceTimer, sessionName,
 } from './RandomizeState.ts'
 import { SpawnMode } from './RandomizeDecks.ts'
 import { findNextSubstitution, nextAction, parseNextSteps } from './RandomizeNext.ts'
 import { useWipe } from './SwipeHandlers.tsx'
 import { CurrentSubdeck, ItemContent, ItemHandlers, ItemList, findCardFromMemory, memoryFromString } from './RandomizeItems.tsx'
-import { CardMenu, ReviewTable } from './CardOverlay.tsx'
+import { CardMenu, NotesEditor, NotesPane, ReviewTable } from './CardOverlay.tsx'
 import { burstEmojiNotif } from './Burst.tsx'
 import { DrivePicker } from './DrivePicker.tsx'
 import { DriveFile, fetchFileText } from '../lib/GoogleDrive.ts'
@@ -50,6 +50,10 @@ function Randomize(controls: any): JSX.Element {
   // review table beside the items.
   const [menuOpen, setMenuOpen] = useState(false)
   const [tableOpen, setTableOpen] = useState(false)
+  // The current card's notes: the menu's notes opens the editor, in place of
+  // the items and their panels, on the card it was opened on; ✏️ opens them
+  // in a pane under the items.
+  const [notesOpen, setNotesOpen] = useState<{ edit: string } | 'pane' | null>(null)
   // When the running microbreak began, null outside one.
   const [breakStart, setBreakStart] = useState<number | null>(null)
   const breakKey = useRef(0)
@@ -344,6 +348,7 @@ function Randomize(controls: any): JSX.Element {
     suspend: itemSuspend,
     ban: itemBan,
     unsticky: () => recalc({ item: { sticky: false } }),
+    notes: () => setNotesOpen(open => open === 'pane' ? null : 'pane'),
     fold: folded => recalc({ item: { fold: folded } }),
     surface: itemSurface,
     bury: itemBury,
@@ -706,6 +711,44 @@ function Randomize(controls: any): JSX.Element {
     </div>
   }
 
+  const notesEditing = typeof notesOpen === 'object' && notesOpen ? notesOpen.edit : null
+  const notesShown = notesOpen === 'pane' ? findCardFromMemory(state.memory, currentItem)?.notes : undefined
+
+  // Keyed by the card, so opening another card's notes starts from its text.
+  function notesEditor(key: string): JSX.Element {
+    return <NotesEditor key={key}
+      notes={findCard(memoryFromString(state.memory), key)?.notes ?? ''}
+      onSave={text => { setState((s: RState) => reduceNotes(s, key, text)); setNotesOpen(text ? 'pane' : null) }}
+      onClose={() => setNotesOpen(null)} />
+  }
+
+  // The current item between its neighbours, with its panels under it.
+  function itemSpace(): JSX.Element {
+    return <div className={`relative w-full flex flex-col flex-grow min-h-0 select-none ${tableOpen || notesShown ? 'overflow-y-auto' : ''}`}>
+      <div className={currentOnly ? 'shrink-0' : 'flex-1 content-center'}>
+        <ItemList items={items} currentIndex={currentIndex} memory={state.memory} session={sessionName(state)} subdeck={currentSubdeck} hideDone={hideDone} currentOnly={currentOnly} on={itemHandlers} />
+      </div>
+
+      {tableOpen && <ReviewTable
+        card={findCardFromMemory(state.memory, items[currentIndex])}
+        bans={findBans(memoryFromString(state.memory), items[currentIndex]?.key || '')}
+        quota={quotaSummary(items[currentIndex] ?? null, findCardFromMemory(state.memory, items[currentIndex]), Date.now())}
+        onClose={() => setTableOpen(false)} />}
+
+      {notesShown && <NotesPane notes={notesShown} onEdit={() => currentItem?.key && setNotesOpen({ edit: currentItem.key })} onClose={() => setNotesOpen(null)} />}
+
+      {sheetPanel(items[currentIndex]?.source?.substitutions || [])}
+
+      {chartPanel()}
+
+      {imagePanel(items[currentIndex]?.source?.substitutions || [])}
+
+      {typeDisplay(items[currentIndex]?.source?.substitutions || [])}
+
+      {metro.opened && metroUI()}
+    </div>
+  }
+
   function fullUI(): JSX.Element {
     return <>
       {inExecution && programSwitcher()}
@@ -728,27 +771,7 @@ function Randomize(controls: any): JSX.Element {
           {breadcrumb()}
 
           <ErrorBoundary fallback={<>item render crash</>}>
-            <div className={`relative w-full flex flex-col flex-grow min-h-0 select-none ${tableOpen ? 'overflow-y-auto' : ''}`}>
-              <div className={currentOnly ? 'shrink-0' : 'flex-1 content-center'}>
-                <ItemList items={items} currentIndex={currentIndex} memory={state.memory} session={sessionName(state)} subdeck={currentSubdeck} hideDone={hideDone} currentOnly={currentOnly} on={itemHandlers} />
-              </div>
-
-              {tableOpen && <ReviewTable
-                card={findCardFromMemory(state.memory, items[currentIndex])}
-                bans={findBans(memoryFromString(state.memory), items[currentIndex]?.key || '')}
-                quota={quotaSummary(items[currentIndex] ?? null, findCardFromMemory(state.memory, items[currentIndex]), Date.now())}
-                onClose={() => setTableOpen(false)} />}
-
-              {sheetPanel(items[currentIndex]?.source?.substitutions || [])}
-
-              {chartPanel()}
-
-              {imagePanel(items[currentIndex]?.source?.substitutions || [])}
-
-              {typeDisplay(items[currentIndex]?.source?.substitutions || [])}
-
-              {metro.opened && metroUI()}
-            </div>
+            {notesEditing ? notesEditor(notesEditing) : itemSpace()}
           </ErrorBoundary>
         </div>
       }
@@ -758,7 +781,7 @@ function Randomize(controls: any): JSX.Element {
   return (
     <>
       {inExecution && sheetFocus ? slimUI() : fullUI()}
-      {menuOpen && <CardMenu onReviews={() => { setTableOpen(true); setMenuOpen(false) }} onUndone={() => { itemUndone(); setMenuOpen(false) }} onCommitTime={() => { commitTime(); setMenuOpen(false) }} onSticky={currentItem?.generated ? undefined : () => { recalc({ item: { sticky: true } }); setMenuOpen(false) }} onClose={() => setMenuOpen(false)} />}
+      {menuOpen && <CardMenu onReviews={() => { setTableOpen(true); setMenuOpen(false) }} onNotes={() => { currentItem?.key && setNotesOpen({ edit: currentItem.key }); setMenuOpen(false) }} onUndone={() => { itemUndone(); setMenuOpen(false) }} onCommitTime={() => { commitTime(); setMenuOpen(false) }} onSticky={currentItem?.generated ? undefined : () => { recalc({ item: { sticky: true } }); setMenuOpen(false) }} onClose={() => setMenuOpen(false)} />}
       {audible && <Synth bpm={metroBpm} breakStart={breakStart} tones={metroTones} chords={backingChords} range={backingRange} loopReleased={loopReleased} onChord={setChordAt} accents={metroAccents} click={metroPower} onClick={driven && metroPower ? metroClick : undefined} />}
     </>
   )

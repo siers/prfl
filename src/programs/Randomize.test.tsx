@@ -342,7 +342,7 @@ describe('Randomize — item long-press', () => {
   test('opens the card menu without moving the cursor; reviews swaps it for the table beside the items, ✕ closes it', () => {
     const { container, getByText } = setupExecuting(THREE_LINES)
     hold(container.querySelectorAll('.rendered-item')[1])
-    expect(menuText()).toBe('reviewsundonecommit timestickyclose')
+    expect(menuText()).toBe('reviewsnotesundonecommit timestickyclose')
     expect(currentItemText(container)).toBe('alpha')
 
     act(() => { fireEvent.click(getByText('reviews')) })
@@ -353,6 +353,35 @@ describe('Randomize — item long-press', () => {
     act(() => { fireEvent.click(getByText('✕')) })
     expect(tableText()).toBe(null)
     expect(currentItemText(container)).toBe('alpha')
+  })
+
+  test('notes open an editor in place of the items; saved, they show a ✏️ that opens them under the items', () => {
+    const { container, getByText } = setupExecuting(THREE_LINES)
+    const notesText = () => document.querySelector('.notes-pane-text')?.textContent ?? null
+    const paneButton = (title: string) => document.querySelector(`.notes-pane-buttons a[title="${title}"]`)!
+    const editor = () => document.querySelector<HTMLTextAreaElement>('.notes-editor textarea')
+    hold(container.querySelector('div.current-item')!)
+    act(() => { fireEvent.click(getByText('notes')) })
+    expect(renderedItems(container)).toStrictEqual([])
+    expect(editor()!.value).toBe('')
+
+    act(() => { fireEvent.change(editor()!, { target: { value: 'bow lighter\n' } }) })
+    act(() => { fireEvent.click(getByText('save')) })
+    expect(editor()).toBe(null)
+    expect(renderedItems(container)).toStrictEqual(['alpha✏️', 'bravo', 'charlie'])
+    expect(notesText()).toBe('✏️✕bow lighter')
+
+    act(() => { fireEvent.click(paneButton('close')) })
+    expect(notesText()).toBe(null)
+    act(() => { fireEvent.click(container.querySelector('div.current-item a[title="the card\'s notes"]')!) })
+    expect(notesText()).toBe('✏️✕bow lighter')
+
+    act(() => { fireEvent.click(paneButton('edit the notes')) })
+    expect(editor()!.value).toBe('bow lighter')
+    act(() => { fireEvent.change(editor()!, { target: { value: '' } }) })
+    act(() => { fireEvent.click(getByText('save')) })
+    expect(renderedItems(container)).toStrictEqual(['alpha', 'bravo', 'charlie'])
+    expect(notesText()).toBe(null)
   })
 
   test('the review table follows the current card', () => {

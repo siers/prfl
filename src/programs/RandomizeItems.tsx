@@ -33,6 +33,7 @@ export type ItemHandlers = {
   suspend: () => void,
   ban: () => void | false,
   unsticky: () => void,
+  notes: () => void,
   surface: () => void,
   bury: () => void,
   toLast: () => void,
@@ -159,7 +160,9 @@ export function ItemList({ items, currentIndex, memory, session, subdeck, hideDo
       const showEnter = isCurrent && subdeck.enterable
       const showSpawn = isCurrent && visibleTags && isSpawnable(item) && !deckName
       const showCheckmark = isCurrent && itemSeekExcluded(item)
-      const sticky = isCurrent && isStickyIn(findCardFromMemory(memory, item), session)
+      const card = isCurrent ? findCardFromMemory(memory, item) : null
+      const sticky = isCurrent && isStickyIn(card, session)
+      const noted = isCurrent && !!card?.notes
       const foldable = isCurrent && hasFold(item)
       const folded = foldable && !!item.folded
 
@@ -179,6 +182,7 @@ export function ItemList({ items, currentIndex, memory, session, subdeck, hideDo
         {showEnter && <a className="pl-3 select-none" title="enter subdeck" onClick={e => { e.stopPropagation(); on.enter(item) }}>📂</a>}
         {deckName && <a className="pl-3 select-none" title="clean this subdeck" onClick={e => { e.stopPropagation(); on.clean(item) }}>🧹</a>}
         {foldable && <a className="pl-3 select-none" title={folded ? 'show the params' : 'hide the params'} onClick={e => { e.stopPropagation(); on.fold(!folded) }}>{folded ? '🔽' : '🔼'}</a>}
+        {noted && <a className="pl-3 select-none" title="the card's notes" onClick={e => { e.stopPropagation(); on.notes() }}>✏️</a>}
         {sticky && <a className="pl-3 select-none" title="erase the sticky" onClick={e => { e.stopPropagation(); on.unsticky() }}><img src="eraser.webp" alt="erase" className="inline-block h-[1.1em] w-[1.1em] object-contain align-[-0.125em]" /></a>}
       </>
 
